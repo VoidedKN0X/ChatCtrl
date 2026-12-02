@@ -194,7 +194,7 @@ fun CtrlStatusDot(color: Color, modifier: Modifier = Modifier, size: Dp = 8.dp) 
 fun CtrlCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
-    padding: PaddingValues = PaddingValues(vertical = 18.dp),
+    padding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 18.dp),
     shape: Shape = CtrlShapes.Card,
     color: Color = CtrlColors.Surface,
     content: @Composable ColumnScope.() -> Unit,
