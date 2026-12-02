@@ -183,7 +183,7 @@ fun HomeScreen(
 
     Scaffold(
         modifier = Modifier.pulseBackground(),
-        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground,
         // On phones the list runs under the floating glass tab bar (which pads for the navigation bar itself).
         contentWindowInsets = if (LocalBottomClearance.current > 0.dp) androidx.compose.foundation.layout.WindowInsets.statusBars
         else androidx.compose.material3.ScaffoldDefaults.contentWindowInsets,

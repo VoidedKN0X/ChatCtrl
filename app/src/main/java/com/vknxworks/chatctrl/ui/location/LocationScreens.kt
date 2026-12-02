@@ -179,7 +179,7 @@ private fun LocationPicker(onDismiss: () -> Unit, onSend: (LocationToSend) -> Un
     Scaffold(
         modifier = Modifier.pulseBackground(),
         topBar = { ScreenTopBar(stringResource(R.string.location_send_title), onBack = onDismiss) },
-        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground,
     ) { pad ->
         Column(Modifier.fillMaxSize().padding(pad)) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -300,7 +300,7 @@ fun LocationViewerDialog(title: String, geoUri: String, onDismiss: () -> Unit, n
             modifier = Modifier.pulseBackground(),
             snackbarHost = { SnackbarHost(snackbar) },
             topBar = { ScreenTopBar(title, onBack = onDismiss) },
-            containerColor = androidx.compose.ui.graphics.Color.Transparent,
+            containerColor = androidx.compose.ui.graphics.Color.Transparent, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground,
         ) { pad ->
             Column(Modifier.fillMaxSize().padding(pad)) {
                 Box(Modifier.weight(1f).fillMaxWidth()) {

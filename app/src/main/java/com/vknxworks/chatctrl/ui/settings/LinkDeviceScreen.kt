@@ -98,7 +98,7 @@ fun LinkDeviceScreen(session: MatrixSession, onBack: () -> Unit) {
         )
     }
 
-    Scaffold(containerColor = androidx.compose.ui.graphics.Color.Transparent, modifier = Modifier.pulseBackground(), topBar = { ScreenTopBar(stringResource(R.string.link_device_title), onBack = ::back) }) { pad ->
+    Scaffold(containerColor = androidx.compose.ui.graphics.Color.Transparent, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground, modifier = Modifier.pulseBackground(), topBar = { ScreenTopBar(stringResource(R.string.link_device_title), onBack = ::back) }) { pad ->
         Column(
             Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,

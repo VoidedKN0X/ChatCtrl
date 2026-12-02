@@ -81,7 +81,7 @@ fun SearchScreen(session: MatrixSession, roomId: String, roomName: String?, onBa
 
     Scaffold(
         modifier = Modifier.pulseBackground(),
-        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground,
         topBar = {
             com.vknxworks.chatctrl.ui.components.CtrlSubBar(
                 onBack = onBack,

@@ -208,7 +208,7 @@ fun MainNav(session: MatrixSession) {
     if (wide) {
         Row(Modifier.fillMaxSize().pulseBackground()) {
             NavigationRail(
-                containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                containerColor = androidx.compose.ui.graphics.Color.Transparent, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.fillMaxHeight().statusBarsPadding(),
             ) {
                 Spacer(Modifier.weight(1f))

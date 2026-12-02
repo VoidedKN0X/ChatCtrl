@@ -204,7 +204,7 @@ fun RoomScreen(
     val room = vm.room
     val timeline = vm.timeline
     if (room == null || timeline == null) {
-        Scaffold(modifier = Modifier.pulseBackground(), topBar = { ScreenTopBar(stringResource(R.string.room_2), onBack = onBack) }, containerColor = androidx.compose.ui.graphics.Color.Transparent) { pad ->
+        Scaffold(modifier = Modifier.pulseBackground(), topBar = { ScreenTopBar(stringResource(R.string.room_2), onBack = onBack) }, containerColor = androidx.compose.ui.graphics.Color.Transparent, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground) { pad ->
             Box(Modifier.fillMaxSize().padding(pad), contentAlignment = Alignment.Center) {
                 Text(stringResource(R.string.this_room_isn_t_available_yet_it_may), modifier = Modifier.padding(32.dp))
             }
@@ -517,7 +517,7 @@ fun RoomScreen(
             )
         },
         contentWindowInsets = WindowInsets(0),
-        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground,
     ) { pad ->
         Box(Modifier.fillMaxSize().padding(pad)) {
             if (entries.isEmpty() && !atStart) {

@@ -225,7 +225,6 @@ fun CtrlHeroCard(
     Column(
         modifier
             .fillMaxWidth()
-            .clip(CtrlShapes.Hero)
             .padding(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {

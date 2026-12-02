@@ -105,7 +105,7 @@ fun DevicesScreen(session: MatrixSession, onBack: () -> Unit, onLinkDevice: () -
 
     val others = devices.filter { !it.isCurrent }
     Scaffold(
-        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground,
         modifier = Modifier.pulseBackground(),
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {

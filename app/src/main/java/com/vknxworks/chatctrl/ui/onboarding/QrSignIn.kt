@@ -81,7 +81,7 @@ fun QrSignInScreen(onBack: () -> Unit) {
 
     if (scanning) QrScanDialog(stringResource(R.string.qr_scan_prompt_sign_in), onResult = ::start, onDismiss = { scanning = false })
 
-    Scaffold(containerColor = androidx.compose.ui.graphics.Color.Transparent, modifier = Modifier.pulseBackground(), topBar = { ScreenTopBar(stringResource(R.string.qr_sign_in_title), onBack = ::back) }) { pad ->
+    Scaffold(containerColor = androidx.compose.ui.graphics.Color.Transparent, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground, modifier = Modifier.pulseBackground(), topBar = { ScreenTopBar(stringResource(R.string.qr_sign_in_title), onBack = ::back) }) { pad ->
         Column(
             Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,

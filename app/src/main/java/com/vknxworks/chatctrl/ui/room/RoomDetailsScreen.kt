@@ -123,7 +123,7 @@ fun RoomDetailsScreen(
 
     val h = header
     Scaffold(
-        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground,
         modifier = Modifier.pulseBackground(),
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
@@ -319,7 +319,7 @@ fun MembersScreen(session: MatrixSession, roomId: String, onBack: () -> Unit, on
     val groups = filtered.groupBy { it.membership }
 
     Scaffold(
-        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground,
         modifier = Modifier.pulseBackground(),
         topBar = {
             ScreenTopBar(
@@ -393,7 +393,7 @@ fun UserScreen(
     }
 
     Scaffold(
-        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground,
         modifier = Modifier.pulseBackground(),
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = { ScreenTopBar(stringResource(R.string.profile), onBack = onBack) },
@@ -469,7 +469,7 @@ fun UserScreen(
 
 @Composable
 private fun UnavailableRoom(onBack: () -> Unit) {
-    Scaffold(containerColor = androidx.compose.ui.graphics.Color.Transparent, modifier = Modifier.pulseBackground(), topBar = { ScreenTopBar(stringResource(R.string.room_2), onBack = onBack) }) { pad ->
+    Scaffold(containerColor = androidx.compose.ui.graphics.Color.Transparent, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground, modifier = Modifier.pulseBackground(), topBar = { ScreenTopBar(stringResource(R.string.room_2), onBack = onBack) }) { pad ->
         Box(Modifier.fillMaxSize().padding(pad), contentAlignment = Alignment.Center) {
             Text(stringResource(R.string.this_room_isn_t_available_yet), modifier = Modifier.padding(32.dp))
         }
