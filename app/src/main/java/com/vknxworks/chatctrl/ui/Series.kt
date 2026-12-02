@@ -82,7 +82,7 @@ import androidx.compose.ui.text.font.FontWeight
 
 // ---------- Top bars ----------
 
-/** Top bar for pushed screens: the square Ctrl back button and the title in Instrument Sans. */
+/** Top bar for pushed screens: the square Ctrl back button and the title in the system font. */
 @Composable
 fun ScreenTopBar(
     title: String,
@@ -110,7 +110,7 @@ fun TabTitle(
         CtrlTopBar(name = "Element", trailing = trailing) { ProfileButton(session, onProfile) }
         Text(
             title,
-            style = MaterialTheme.typography.headlineLarge,
+            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(start = Gutter, end = Gutter, top = 10.dp, bottom = 6.dp),
@@ -240,7 +240,9 @@ fun GroupRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            Icon(icon, null, Modifier.size(20.dp), tint = iconTint)
+            Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(PulseColors.Tile), contentAlignment = Alignment.Center) {
+                Icon(icon, null, Modifier.size(18.dp), tint = if (iconTint == CtrlColors.Muted) CtrlColors.Text else iconTint)
+            }
             Spacer(Modifier.width(14.dp))
         }
         Column(Modifier.weight(1f)) {

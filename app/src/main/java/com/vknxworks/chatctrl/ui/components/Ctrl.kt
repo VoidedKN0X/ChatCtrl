@@ -1,5 +1,6 @@
 package com.vknxworks.chatctrl.ui.components
 
+import androidx.compose.ui.draw.shadow
 import com.vknxworks.chatctrl.ui.PulseColors
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
@@ -258,46 +259,48 @@ fun CtrlBottomBar(
     modifier: Modifier = Modifier,
 ) {
     val haptics = LocalHapticFeedback.current
-    Row(
-        modifier
-            .fillMaxWidth()
-            .height(64.dp)
-            .clip(CtrlShapes.Card)
-            .background(CtrlColors.Surface.copy(alpha = 0.92f))
-            .border(1.dp, CtrlColors.ControlBorder, CtrlShapes.Card)
-            .padding(horizontal = 8.dp)
-            .selectableGroup(),
-        horizontalArrangement = if (items.size < 4) Arrangement.SpaceEvenly else Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        items.forEachIndexed { i, item ->
-            val selected = i == selectedIndex
-            val label = stringResource(item.label)
-            val bg by animateColorAsState(if (selected) PulseColors.Strong else Color.Transparent, label = "tab-bg")
-            val fg by animateColorAsState(if (selected) PulseColors.OnStrong else CtrlColors.Muted, label = "tab-fg")
-            Row(
-                Modifier
-                    .animateContentSize()
-                    .height(48.dp)
-                    .widthIn(min = 48.dp)
-                    .clip(CtrlShapes.Control)
-                    .background(bg)
-                    .selectable(
-                        selected = selected,
-                        role = Role.Tab,
-                        onClick = {
-                            if (!selected) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onSelect(i)
-                        },
-                    )
-                    .padding(horizontal = if (selected) 18.dp else 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-            ) {
-                Icon(item.icon, contentDescription = if (selected) null else label, tint = fg, modifier = Modifier.size(if (selected) 18.dp else 20.dp))
-                if (selected) {
-                    Spacer(Modifier.width(8.dp))
-                    Text(label, style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold), fontFamily = com.vknxworks.chatctrl.ui.InstrumentSans, color = fg, maxLines = 1)
+    // Pulse: a floating pill only as wide as its tabs, centred, translucent, with a soft shadow.
+    Box(modifier.fillMaxWidth().padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
+        Row(
+            Modifier
+                .shadow(24.dp, RoundedCornerShape(percent = 50), ambientColor = Color.Black.copy(alpha = 0.4f), spotColor = Color.Black.copy(alpha = 0.4f))
+                .height(60.dp)
+                .clip(RoundedCornerShape(percent = 50))
+                .background(PulseColors.Bar)
+                .padding(horizontal = 6.dp)
+                .selectableGroup(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            items.forEachIndexed { i, item ->
+                val selected = i == selectedIndex
+                val label = stringResource(item.label)
+                val bg by animateColorAsState(if (selected) PulseColors.Strong else Color.Transparent, label = "tab-bg")
+                val fg by animateColorAsState(if (selected) PulseColors.OnStrong else CtrlColors.Muted, label = "tab-fg")
+                Row(
+                    Modifier
+                        .animateContentSize()
+                        .height(48.dp)
+                        .widthIn(min = 48.dp)
+                        .clip(RoundedCornerShape(percent = 50))
+                        .background(bg)
+                        .selectable(
+                            selected = selected,
+                            role = Role.Tab,
+                            onClick = {
+                                if (!selected) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onSelect(i)
+                            },
+                        )
+                        .padding(horizontal = if (selected) 18.dp else 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    Icon(item.icon, contentDescription = if (selected) null else label, tint = fg, modifier = Modifier.size(if (selected) 18.dp else 20.dp))
+                    if (selected) {
+                        Spacer(Modifier.width(8.dp))
+                        Text(label, style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold), fontFamily = com.vknxworks.chatctrl.ui.SystemSans, color = fg, maxLines = 1)
+                    }
                 }
             }
         }

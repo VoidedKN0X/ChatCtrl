@@ -185,14 +185,8 @@ private fun scheme(p: CtrlPalette) = (if (p.isDark) darkColorScheme() else light
 private val CtrlDarkScheme = scheme(CtrlColors.Dark)
 private val CtrlLightScheme = scheme(CtrlColors.Light)
 
-private fun instrumentSans(weight: Int) = Font(
-    R.font.instrument_sans,
-    FontWeight(weight),
-    variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
-)
-
-/** Instrument Sans: every UI text and heading. */
-val InstrumentSans = FontFamily(instrumentSans(400), instrumentSans(500), instrumentSans(600), instrumentSans(700))
+/** The phone's own system font (Roboto, or the manufacturer's): all UI text and headings. */
+val SystemSans: FontFamily = FontFamily.Default
 
 /** JetBrains Mono: numbers, data readouts, section labels and the wordmark. */
 val JetBrainsMono = FontFamily(
@@ -202,7 +196,7 @@ val JetBrainsMono = FontFamily(
 )
 
 private fun style(size: Int, line: Int, weight: Int, tracking: Double = 0.0) = TextStyle(
-    fontFamily = InstrumentSans,
+    fontFamily = SystemSans,
     fontSize = size.sp,
     lineHeight = line.sp,
     fontWeight = FontWeight(weight),
@@ -230,19 +224,19 @@ private val AppTypography = Typography(
 /** Mono and big-number styles that don't fit Material's type scale. */
 object CtrlType {
     /** Section labels: JetBrains Mono 11sp, upper case (call .uppercase() on the text), wide tracking. */
-    val Label = TextStyle(fontFamily = InstrumentSans, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.em)
+    val Label = TextStyle(fontFamily = SystemSans, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.em)
     /** The "ELEMENT/CTRL" wordmark. */
-    val Wordmark = TextStyle(fontFamily = InstrumentSans, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.em)
+    val Wordmark = TextStyle(fontFamily = SystemSans, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.em)
     /** Small mono readouts: times, server addresses, IDs. */
-    val Meta = TextStyle(fontFamily = InstrumentSans, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Normal)
+    val Meta = TextStyle(fontFamily = SystemSans, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Normal)
     /** Trailing mono status in lists. */
-    val Status = TextStyle(fontFamily = InstrumentSans, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.em)
+    val Status = TextStyle(fontFamily = SystemSans, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.em)
     /** Hero / display headline. */
-    val Display = TextStyle(fontFamily = InstrumentSans, fontSize = 56.sp, lineHeight = 54.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.04).em)
+    val Display = TextStyle(fontFamily = SystemSans, fontSize = 56.sp, lineHeight = 54.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.04).em)
     /** Giant numeric readout on hero cards. */
-    val Number = TextStyle(fontFamily = InstrumentSans, fontSize = 64.sp, lineHeight = 56.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.05).em)
+    val Number = TextStyle(fontFamily = SystemSans, fontSize = 64.sp, lineHeight = 56.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.05).em)
     /** Lock screen keys. */
-    val Key = TextStyle(fontFamily = InstrumentSans, fontSize = 26.sp, lineHeight = 30.sp, fontWeight = FontWeight.Medium)
+    val Key = TextStyle(fontFamily = SystemSans, fontSize = 26.sp, lineHeight = 30.sp, fontWeight = FontWeight.Medium)
 }
 
 /** Corner radii of the Ctrl series. */
