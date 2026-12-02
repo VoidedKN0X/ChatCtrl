@@ -1,5 +1,7 @@
 package com.vknxworks.chatctrl
 
+import com.vknxworks.chatctrl.ui.PulseStatusBarHost
+import com.vknxworks.chatctrl.ui.LocalCtrlColors
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -52,45 +54,47 @@ class MainActivity : ComponentActivity() {
         handleIntent(intent)
         setContent {
             ChatCtrlTheme {
-                val graph = ChatCtrlApp.graph
-                val lock = graph.lock
-                // The old PIN lock is still set: unlock with it once, then choose the app PIN.
-                val legacyLock = lock.legacyPinSet
-                val locked = (legacyLock && !graph.vault.enabled) || (graph.vault.enabled && !AppLock.unlocked)
-                // "Hide in screenshots", screens holding secrets (recovery key, password sign-in) and the lock and
-                // PIN screens keep the window out of screenshots and recordings; "Hide in recent apps" blanks the card.
-                val secure = lock.hideScreenshots || locked || AppLock.request != null || com.vknxworks.chatctrl.ui.ScreenPrivacy.forced > 0
-                // "Hide in recent apps" (off by default). With the app lock on, Recents always shows a blank
-                // card: a preview there would show your chats without the PIN.
-                WindowPrivacy(this@MainActivity, secure, hideRecents = lock.hideRecents || legacyLock || graph.vault.enabled)
-                // The lock and PIN screens and screens holding secrets: no other app's floating window over them. Lifted
-                // again when they close, so overlays keep working in the rest of the app. Only the lock and PIN screens
-                // are also hidden from apps misusing accessibility: sign-in and recovery-key screens stay readable so
-                // password managers can fill them.
-                val lockShown = locked || AppLock.request != null
-                val shielded = lockShown || com.vknxworks.chatctrl.ui.ScreenPrivacy.forced > 0
-                LaunchedEffect(shielded, lockShown) {
-                    if (!isFinishing && !isDestroyed) window.shield(shielded, sensitiveData = lockShown)
-                }
-                Box(Modifier.fillMaxSize()) {
-                    Surface(Modifier.fillMaxSize(), color = androidx.compose.material3.MaterialTheme.colorScheme.background) {
-                        val state by graph.state.collectAsStateWithLifecycle()
-                        // While locked the chats aren't composed at all (so nothing is readable through accessibility
-                        // services); their saved state, including the navigation back stack, is kept here so
-                        // unlocking returns to the same screen.
-                        val savedMain = rememberSaveableStateHolder()
-                        if (!locked) {
-                            when (val s = state) {
-                                AppState.Loading, AppState.Locked -> CenteredLoading()
-                                is AppState.SignedOut -> OnboardingFlow(s.message)
-                                is AppState.SignedIn -> savedMain.SaveableStateProvider("main:${s.session.userId}") {
-                                    // Unverified devices are asked to confirm it's you before the chats appear.
-                                    com.vknxworks.chatctrl.ui.onboarding.VerifyGate(s.session) { MainNav(s.session) }
+                PulseStatusBarHost(LocalCtrlColors.current.isDark) {
+                    val graph = ChatCtrlApp.graph
+                    val lock = graph.lock
+                    // The old PIN lock is still set: unlock with it once, then choose the app PIN.
+                    val legacyLock = lock.legacyPinSet
+                    val locked = (legacyLock && !graph.vault.enabled) || (graph.vault.enabled && !AppLock.unlocked)
+                    // "Hide in screenshots", screens holding secrets (recovery key, password sign-in) and the lock and
+                    // PIN screens keep the window out of screenshots and recordings; "Hide in recent apps" blanks the card.
+                    val secure = lock.hideScreenshots || locked || AppLock.request != null || com.vknxworks.chatctrl.ui.ScreenPrivacy.forced > 0
+                    // "Hide in recent apps" (off by default). With the app lock on, Recents always shows a blank
+                    // card: a preview there would show your chats without the PIN.
+                    WindowPrivacy(this@MainActivity, secure, hideRecents = lock.hideRecents || legacyLock || graph.vault.enabled)
+                    // The lock and PIN screens and screens holding secrets: no other app's floating window over them. Lifted
+                    // again when they close, so overlays keep working in the rest of the app. Only the lock and PIN screens
+                    // are also hidden from apps misusing accessibility: sign-in and recovery-key screens stay readable so
+                    // password managers can fill them.
+                    val lockShown = locked || AppLock.request != null
+                    val shielded = lockShown || com.vknxworks.chatctrl.ui.ScreenPrivacy.forced > 0
+                    LaunchedEffect(shielded, lockShown) {
+                        if (!isFinishing && !isDestroyed) window.shield(shielded, sensitiveData = lockShown)
+                    }
+                    Box(Modifier.fillMaxSize()) {
+                        Surface(Modifier.fillMaxSize(), color = androidx.compose.material3.MaterialTheme.colorScheme.background) {
+                            val state by graph.state.collectAsStateWithLifecycle()
+                            // While locked the chats aren't composed at all (so nothing is readable through accessibility
+                            // services); their saved state, including the navigation back stack, is kept here so
+                            // unlocking returns to the same screen.
+                            val savedMain = rememberSaveableStateHolder()
+                            if (!locked) {
+                                when (val s = state) {
+                                    AppState.Loading, AppState.Locked -> CenteredLoading()
+                                    is AppState.SignedOut -> OnboardingFlow(s.message)
+                                    is AppState.SignedIn -> savedMain.SaveableStateProvider("main:${s.session.userId}") {
+                                        // Unverified devices are asked to confirm it's you before the chats appear.
+                                        com.vknxworks.chatctrl.ui.onboarding.VerifyGate(s.session) { MainNav(s.session) }
+                                    }
                                 }
                             }
                         }
+                        AppLockOverlay(legacyLock)
                     }
-                    AppLockOverlay(legacyLock)
                 }
             }
         }

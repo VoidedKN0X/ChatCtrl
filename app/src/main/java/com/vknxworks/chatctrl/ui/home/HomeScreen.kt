@@ -1,5 +1,6 @@
 package com.vknxworks.chatctrl.ui.home
 
+import com.vknxworks.chatctrl.ui.PulseRingHero
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -359,11 +360,13 @@ fun HomeScreen(
                         // The one number that matters on the chat list: how many chats have something new.
                         val unread = rooms.count { !it.isSpace && (it.hasUnread || it.isInvite) }
                         val chats = rooms.count { !it.isSpace }
-                        CtrlHeroCard(
-                            label = stringResource(R.string.hero_unread),
-                            trailingLabel = pluralStringResource(R.plurals.hero_chats, chats, chats),
+                        // Pulse: chats with something new as one glowing ring, lit for their share of all chats.
+                        PulseRingHero(
                             value = unread.toString(),
-                            modifier = Modifier.padding(horizontal = Gutter, vertical = 8.dp),
+                            label = stringResource(R.string.hero_unread),
+                            fraction = if (chats > 0) unread.toFloat() / chats else 0f,
+                            line = pluralStringResource(R.plurals.hero_chats, chats, chats),
+                            modifier = Modifier.padding(vertical = 4.dp),
                         )
                     }
                 }
