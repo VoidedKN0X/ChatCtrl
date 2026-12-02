@@ -58,11 +58,11 @@ data class CtrlPalette(
  */
 object CtrlColors {
     /** ChatCtrl's accent fill (hero cards, primary buttons, the selected tab, switch tracks, PIN dots, your bubbles). */
-    val Accent = Color(0xFFA78BFA)
+    val Accent get() = PulseAccent.fill(Color(0xFFA78BFA))
     /** Text and icons on accent fills, in both palettes. */
     val OnAccent = Color(0xFF000000)
 
-    val Dark = CtrlPalette(
+    val Dark get() = CtrlPalette(
         isDark = true,
         accentText = Accent,
         background = Color(0xFF000000),
@@ -86,10 +86,10 @@ object CtrlColors {
         highlight = Color(0xFF2B2240),
     )
 
-    val Light = CtrlPalette(
+    val Light get() = CtrlPalette(
         isDark = false,
         // #B48CFF is too pale for text on white.
-        accentText = Color(0xFF6D28D9),
+        accentText = PulseAccent.ink(Color(0xFF6D28D9)),
         background = Color(0xFFF3F4F7),
         surface = Color(0xFFFFFFFF),
         raised = Color(0xFFE9EBEF),
@@ -305,6 +305,8 @@ fun isDarkTheme(): Boolean = LocalCtrlColors.current.isDark
  */
 @Composable
 fun ChatCtrlTheme(forceDark: Boolean = false, content: @Composable () -> Unit) {
+    val pulseContext = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.runtime.remember(pulseContext.resources.configuration) { PulseAccent.load(pulseContext); 0 }
     val dark = forceDark || isSystemInDarkTheme()
     val palette = if (dark) CtrlColors.Dark else CtrlColors.Light
     CompositionLocalProvider(LocalCtrlColors provides palette) {

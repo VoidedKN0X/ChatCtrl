@@ -1,5 +1,6 @@
 package com.vknxworks.chatctrl.ui.settings
 
+import com.vknxworks.chatctrl.ui.PulseAccent
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -293,6 +294,14 @@ fun SettingsScreen(
             // ---------- Privacy and security (the shared Ctrl series app lock) ----------
             val lockOn = graph.vault.enabled
             val setupFailed = stringResource(R.string.lock_fingerprint_setup_failed)
+            Group(androidx.compose.ui.res.stringResource(R.string.pulse_appearance)) {
+                GroupSwitch(
+                    androidx.compose.ui.res.stringResource(R.string.pulse_wallpaper),
+                    androidx.compose.ui.res.stringResource(R.string.pulse_wallpaper_subtitle),
+                    checked = PulseAccent.enabled,
+                    onChange = { PulseAccent.set(it) },
+                )
+            }
             Group(
                 stringResource(R.string.group_privacy_security),
                 footer = stringResource(

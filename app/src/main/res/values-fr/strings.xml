@@ -983,4 +983,7 @@
     <string name="live_location_ended_last">Position en direct terminée · dernière position %1$s</string>
     <string name="live_location_ended">Position en direct terminée</string>
     <string name="live_location_no_position">Aucune position reçue pour l\'instant</string>
+    <string name="pulse_appearance">Apparence</string>
+    <string name="pulse_wallpaper">Couleur du fond d\'écran</string>
+    <string name="pulse_wallpaper_subtitle">Utiliser la couleur de votre fond d\'écran comme couleur d\'accent au lieu de celle de l\'app</string>
 </resources>

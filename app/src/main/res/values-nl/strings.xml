@@ -986,4 +986,7 @@
     <string name="live_location_ended_last">Livelocatie gestopt · laatste positie %1$s</string>
     <string name="live_location_ended">Livelocatie gestopt</string>
     <string name="live_location_no_position">Er is nog geen positie binnengekomen</string>
+    <string name="pulse_appearance">Weergave</string>
+    <string name="pulse_wallpaper">Kleur uit je achtergrond</string>
+    <string name="pulse_wallpaper_subtitle">Gebruik de kleur van je achtergrond als accentkleur in plaats van die van de app</string>
 </resources>

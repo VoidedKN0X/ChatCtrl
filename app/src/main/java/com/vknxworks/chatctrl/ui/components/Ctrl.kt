@@ -94,17 +94,7 @@ import com.vknxworks.chatctrl.ui.TabItem
 /** "ELEMENT/CTRL": JetBrains Mono, wide tracking, the slash in the accent colour. */
 @Composable
 fun CtrlWordmark(name: String, modifier: Modifier = Modifier) {
-    Text(
-        buildAnnotatedString {
-            append(name.uppercase())
-            withStyle(SpanStyle(color = CtrlColors.AccentText)) { append("/") }
-            append("CTRL")
-        },
-        style = CtrlType.Wordmark,
-        color = CtrlColors.Text,
-        maxLines = 1,
-        modifier = modifier,
-    )
+    androidx.compose.material3.Text(name.lowercase().replaceFirstChar { it.uppercase() } + "Ctrl", modifier = modifier, style = androidx.compose.material3.MaterialTheme.typography.titleSmall, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
 }
 
 /** Main-screen top bar: wordmark on the left, [trailing] actions and then the profile button on the right. */
@@ -202,7 +192,7 @@ fun CtrlStatusDot(color: Color, modifier: Modifier = Modifier, size: Dp = 8.dp) 
 fun CtrlCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
-    padding: PaddingValues = PaddingValues(18.dp),
+    padding: PaddingValues = PaddingValues(vertical = 18.dp),
     shape: Shape = CtrlShapes.Card,
     color: Color = CtrlColors.Surface,
     content: @Composable ColumnScope.() -> Unit,
@@ -211,7 +201,6 @@ fun CtrlCard(
         modifier
             .clip(shape)
             .background(color)
-            .border(1.dp, CtrlColors.Border, shape)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(padding),
         content = content,
@@ -235,24 +224,23 @@ fun CtrlHeroCard(
         modifier
             .fillMaxWidth()
             .clip(CtrlShapes.Hero)
-            .background(CtrlColors.Accent)
-            .padding(18.dp),
+            .padding(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(label.uppercase(), style = CtrlType.Label.copy(fontWeight = FontWeight.SemiBold), color = CtrlColors.OnAccent, modifier = Modifier.weight(1f))
+            Text(label, style = CtrlType.Label.copy(fontWeight = FontWeight.SemiBold), color = CtrlColors.Text, modifier = Modifier.weight(1f))
             if (trailingLabel != null) {
-                Text(trailingLabel.uppercase(), style = CtrlType.Label.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp), color = CtrlColors.OnAccent)
+                Text(trailingLabel, style = CtrlType.Label.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp), color = CtrlColors.Text)
             }
         }
         Row(verticalAlignment = Alignment.Bottom) {
-            Text(value, style = CtrlType.Number, color = CtrlColors.OnAccent, maxLines = 1)
+            Text(value, style = CtrlType.Number, color = CtrlColors.Text, maxLines = 1)
             if (unit != null) {
                 Spacer(Modifier.width(6.dp))
-                Text(unit, style = CtrlType.Meta.copy(fontSize = 14.sp), color = CtrlColors.OnAccent, modifier = Modifier.padding(bottom = 6.dp))
+                Text(unit, style = CtrlType.Meta.copy(fontSize = 14.sp), color = CtrlColors.Text, modifier = Modifier.padding(bottom = 6.dp))
             }
         }
-        if (footer != null) Text(footer, style = CtrlType.Meta, color = CtrlColors.OnAccent)
+        if (footer != null) Text(footer, style = CtrlType.Meta, color = CtrlColors.Text)
     }
 }
 
