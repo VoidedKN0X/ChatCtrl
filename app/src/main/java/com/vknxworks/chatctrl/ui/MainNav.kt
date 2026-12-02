@@ -206,9 +206,9 @@ fun MainNav(session: MatrixSession) {
 
     val host: @Composable () -> Unit = { MainHost(nav, session, wide, paneRoom, { paneRoom = it }, { showRoom(it) }, { media = it }, { media }, ::selectTab) }
     if (wide) {
-        Row(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        Row(Modifier.fillMaxSize().pulseBackground()) {
             NavigationRail(
-                containerColor = MaterialTheme.colorScheme.background,
+                containerColor = androidx.compose.ui.graphics.Color.Transparent,
                 modifier = Modifier.fillMaxHeight().statusBarsPadding(),
             ) {
                 Spacer(Modifier.weight(1f))
@@ -308,7 +308,7 @@ private fun PhoneShell(showTabs: Boolean, selectedIndex: Int, onSelect: (Int) ->
         LocalHazeState provides hazeState,
         LocalBottomClearance provides if (showTabs) overlayHeight else 0.dp,
     ) {
-        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().pulseBackground()) {
             androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().hazeSource(hazeState)) { content() }
             androidx.compose.foundation.layout.Column(
                 Modifier

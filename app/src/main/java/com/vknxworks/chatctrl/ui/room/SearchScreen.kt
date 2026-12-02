@@ -1,5 +1,6 @@
 package com.vknxworks.chatctrl.ui.room
 
+import com.vknxworks.chatctrl.ui.pulseBackground
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -79,7 +80,8 @@ fun SearchScreen(session: MatrixSession, roomId: String, roomName: String?, onBa
     LaunchedEffect(atEnd, results.size, loading) { if (atEnd && query.isNotBlank() && !loading && !endReached) search.more() }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        modifier = Modifier.pulseBackground(),
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = {
             com.vknxworks.chatctrl.ui.components.CtrlSubBar(
                 onBack = onBack,

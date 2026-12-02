@@ -1,5 +1,6 @@
 package com.vknxworks.chatctrl.ui.lock
 
+import com.vknxworks.chatctrl.ui.pulseBackground
 import android.app.Activity
 import android.app.KeyguardManager
 import android.content.Context
@@ -823,7 +824,7 @@ private fun PinPadScreen(
 ) {
     val cs = MaterialTheme.colorScheme
     val haptics = LocalHapticFeedback.current
-    Surface(Modifier.fillMaxSize().blockTouches(), color = CtrlColors.Background) {
+    Surface(Modifier.fillMaxSize().blockTouches().pulseBackground(), color = androidx.compose.ui.graphics.Color.Transparent) {
         Column(
             Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,

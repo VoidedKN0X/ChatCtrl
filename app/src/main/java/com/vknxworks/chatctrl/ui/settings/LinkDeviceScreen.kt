@@ -1,5 +1,6 @@
 package com.vknxworks.chatctrl.ui.settings
 
+import com.vknxworks.chatctrl.ui.pulseBackground
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -97,7 +98,7 @@ fun LinkDeviceScreen(session: MatrixSession, onBack: () -> Unit) {
         )
     }
 
-    Scaffold(topBar = { ScreenTopBar(stringResource(R.string.link_device_title), onBack = ::back) }) { pad ->
+    Scaffold(containerColor = androidx.compose.ui.graphics.Color.Transparent, modifier = Modifier.pulseBackground(), topBar = { ScreenTopBar(stringResource(R.string.link_device_title), onBack = ::back) }) { pad ->
         Column(
             Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,

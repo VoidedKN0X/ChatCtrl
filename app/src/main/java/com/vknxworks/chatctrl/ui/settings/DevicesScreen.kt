@@ -1,5 +1,6 @@
 package com.vknxworks.chatctrl.ui.settings
 
+import com.vknxworks.chatctrl.ui.pulseBackground
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -104,6 +105,8 @@ fun DevicesScreen(session: MatrixSession, onBack: () -> Unit, onLinkDevice: () -
 
     val others = devices.filter { !it.isCurrent }
     Scaffold(
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        modifier = Modifier.pulseBackground(),
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             ScreenTopBar(

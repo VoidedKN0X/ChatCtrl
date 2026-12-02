@@ -1,5 +1,6 @@
 package com.vknxworks.chatctrl.ui.settings
 
+import com.vknxworks.chatctrl.ui.pulseBackground
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -132,9 +133,10 @@ fun YouScreen(
     }
 
     Scaffold(
+        modifier = Modifier.pulseBackground(),
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = { ScreenTopBar(stringResource(R.string.you_title), onBack = onBack) },
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
     ) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp)) {
             // The Ctrl profile header: a 68 dp accent tile with your picture or initial, your name and, in mono,

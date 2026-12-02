@@ -1,5 +1,6 @@
 package com.vknxworks.chatctrl.call
 
+import com.vknxworks.chatctrl.ui.pulseBackground
 import android.Manifest
 import android.app.PictureInPictureParams
 import android.content.Intent
@@ -623,7 +624,7 @@ class CallActivity : ComponentActivity() {
         val show = ChatCtrlApp.graph.lock.showNotificationContent
         val session = ChatCtrlApp.graph.session
         Column(
-            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).systemBarsPadding().padding(32.dp),
+            Modifier.fillMaxSize().pulseBackground().systemBarsPadding().padding(32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.weight(1f))
@@ -690,7 +691,7 @@ class CallActivity : ComponentActivity() {
     @Composable
     private fun Loading() {
         Column(
-            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+            Modifier.fillMaxSize().pulseBackground(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
@@ -702,7 +703,7 @@ class CallActivity : ComponentActivity() {
 
     @Composable
     private fun LockedPip() {
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize().pulseBackground(), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(Icons.Outlined.Lock, null, tint = MaterialTheme.colorScheme.primary)
                 Text(stringResource(R.string.call_locked_pip), style = MaterialTheme.typography.labelMedium)
@@ -713,7 +714,7 @@ class CallActivity : ComponentActivity() {
     @Composable
     private fun Message(title: String, body: String, link: String? = null) {
         Column(
-            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).systemBarsPadding().padding(32.dp),
+            Modifier.fillMaxSize().pulseBackground().systemBarsPadding().padding(32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {

@@ -1,5 +1,6 @@
 package com.vknxworks.chatctrl.ui.components
 
+import com.vknxworks.chatctrl.ui.pulseBackground
 import androidx.compose.ui.draw.shadow
 import com.vknxworks.chatctrl.ui.PulseColors
 import androidx.compose.animation.animateColorAsState
@@ -107,7 +108,7 @@ fun CtrlTopBar(
     profile: @Composable () -> Unit,
 ) {
     Row(
-        modifier.fillMaxWidth().background(CtrlColors.Background).statusBarsPadding()
+        modifier.fillMaxWidth().pulseBackground().statusBarsPadding()
             .padding(start = Gutter, end = Gutter, top = 12.dp, bottom = 8.dp)
             .heightIn(min = 44.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -158,7 +159,7 @@ fun CtrlSubBar(
     title: @Composable RowScope.() -> Unit,
 ) {
     Row(
-        modifier.fillMaxWidth().background(CtrlColors.Background).statusBarsPadding()
+        modifier.fillMaxWidth().pulseBackground().statusBarsPadding()
             .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp)
             .heightIn(min = 48.dp),
         verticalAlignment = Alignment.CenterVertically,

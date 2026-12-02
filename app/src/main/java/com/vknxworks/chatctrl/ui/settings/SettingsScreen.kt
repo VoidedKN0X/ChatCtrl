@@ -1,5 +1,6 @@
 package com.vknxworks.chatctrl.ui.settings
 
+import com.vknxworks.chatctrl.ui.pulseBackground
 import com.vknxworks.chatctrl.ui.PulseAccent
 import android.Manifest
 import android.content.pm.PackageManager
@@ -151,9 +152,10 @@ fun SettingsScreen(
     }
 
     Scaffold(
+        modifier = Modifier.pulseBackground(),
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = { ScreenTopBar(stringResource(R.string.settings), onBack = onBack) },
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
     ) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp)) {
             // ---------- Appearance ----------

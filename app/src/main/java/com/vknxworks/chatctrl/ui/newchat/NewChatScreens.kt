@@ -1,5 +1,6 @@
 package com.vknxworks.chatctrl.ui.newchat
 
+import com.vknxworks.chatctrl.ui.pulseBackground
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -108,6 +109,8 @@ fun NewChatScreen(
     }
 
     Scaffold(
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        modifier = Modifier.pulseBackground(),
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = { ScreenTopBar(stringResource(R.string.chats_new), onBack = onBack) },
     ) { pad ->
@@ -183,6 +186,8 @@ fun CreateRoomScreen(session: MatrixSession, onBack: () -> Unit, onCreated: (Str
     var busy by remember { mutableStateOf(false) }
 
     Scaffold(
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        modifier = Modifier.pulseBackground(),
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             ScreenTopBar(
@@ -269,8 +274,9 @@ fun ExploreScreen(session: MatrixSession, onBack: () -> Unit, onOpenRoom: (Strin
 
     val clearance = com.vknxworks.chatctrl.ui.LocalBottomClearance.current
     Scaffold(
+        modifier = Modifier.pulseBackground(),
         snackbarHost = { SnackbarHost(snackbar) },
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         contentWindowInsets = if (clearance > 0.dp) androidx.compose.foundation.layout.WindowInsets.statusBars
         else androidx.compose.material3.ScaffoldDefaults.contentWindowInsets,
         topBar = {

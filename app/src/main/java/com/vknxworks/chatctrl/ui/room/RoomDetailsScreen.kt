@@ -1,5 +1,6 @@
 package com.vknxworks.chatctrl.ui.room
 
+import com.vknxworks.chatctrl.ui.pulseBackground
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -122,6 +123,8 @@ fun RoomDetailsScreen(
 
     val h = header
     Scaffold(
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        modifier = Modifier.pulseBackground(),
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             ScreenTopBar(
@@ -316,6 +319,8 @@ fun MembersScreen(session: MatrixSession, roomId: String, onBack: () -> Unit, on
     val groups = filtered.groupBy { it.membership }
 
     Scaffold(
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        modifier = Modifier.pulseBackground(),
         topBar = {
             ScreenTopBar(
                 title = stringResource(R.string.filter_people),
@@ -388,6 +393,8 @@ fun UserScreen(
     }
 
     Scaffold(
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        modifier = Modifier.pulseBackground(),
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = { ScreenTopBar(stringResource(R.string.profile), onBack = onBack) },
     ) { pad ->
@@ -462,7 +469,7 @@ fun UserScreen(
 
 @Composable
 private fun UnavailableRoom(onBack: () -> Unit) {
-    Scaffold(topBar = { ScreenTopBar(stringResource(R.string.room_2), onBack = onBack) }) { pad ->
+    Scaffold(containerColor = androidx.compose.ui.graphics.Color.Transparent, modifier = Modifier.pulseBackground(), topBar = { ScreenTopBar(stringResource(R.string.room_2), onBack = onBack) }) { pad ->
         Box(Modifier.fillMaxSize().padding(pad), contentAlignment = Alignment.Center) {
             Text(stringResource(R.string.this_room_isn_t_available_yet), modifier = Modifier.padding(32.dp))
         }

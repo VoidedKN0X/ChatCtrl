@@ -1,5 +1,6 @@
 package com.vknxworks.chatctrl.ui.room
 
+import com.vknxworks.chatctrl.ui.pulseBackground
 import android.content.Intent
 import androidx.compose.foundation.layout.fillMaxHeight
 import com.vknxworks.chatctrl.ui.formatDuration
@@ -203,7 +204,7 @@ fun RoomScreen(
     val room = vm.room
     val timeline = vm.timeline
     if (room == null || timeline == null) {
-        Scaffold(topBar = { ScreenTopBar(stringResource(R.string.room_2), onBack = onBack) }, containerColor = MaterialTheme.colorScheme.background) { pad ->
+        Scaffold(modifier = Modifier.pulseBackground(), topBar = { ScreenTopBar(stringResource(R.string.room_2), onBack = onBack) }, containerColor = androidx.compose.ui.graphics.Color.Transparent) { pad ->
             Box(Modifier.fillMaxSize().padding(pad), contentAlignment = Alignment.Center) {
                 Text(stringResource(R.string.this_room_isn_t_available_yet_it_may), modifier = Modifier.padding(32.dp))
             }
@@ -469,6 +470,7 @@ fun RoomScreen(
     val startCall = com.vknxworks.chatctrl.call.rememberCallStarter(session)
 
     Scaffold(
+        modifier = Modifier.pulseBackground(),
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             CtrlSubBar(
@@ -515,7 +517,7 @@ fun RoomScreen(
             )
         },
         contentWindowInsets = WindowInsets(0),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
     ) { pad ->
         Box(Modifier.fillMaxSize().padding(pad)) {
             if (entries.isEmpty() && !atStart) {

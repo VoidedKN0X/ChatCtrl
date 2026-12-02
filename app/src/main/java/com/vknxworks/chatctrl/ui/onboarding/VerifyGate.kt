@@ -1,5 +1,6 @@
 package com.vknxworks.chatctrl.ui.onboarding
 
+import com.vknxworks.chatctrl.ui.pulseBackground
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
@@ -285,6 +286,8 @@ private fun RecoveryKeyEntry(session: MatrixSession, onBack: () -> Unit) {
     }
 
     Scaffold(
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        modifier = Modifier.pulseBackground(),
         topBar = {
             ScreenTopBar(
                 title = stringResource(R.string.recovery_key),

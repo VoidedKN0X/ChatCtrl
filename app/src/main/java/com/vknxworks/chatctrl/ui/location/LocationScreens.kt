@@ -1,5 +1,6 @@
 package com.vknxworks.chatctrl.ui.location
 
+import com.vknxworks.chatctrl.ui.pulseBackground
 import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.GradientDrawable
@@ -176,8 +177,9 @@ private fun LocationPicker(onDismiss: () -> Unit, onSend: (LocationToSend) -> Un
     }
 
     Scaffold(
+        modifier = Modifier.pulseBackground(),
         topBar = { ScreenTopBar(stringResource(R.string.location_send_title), onBack = onDismiss) },
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
     ) { pad ->
         Column(Modifier.fillMaxSize().padding(pad)) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -295,9 +297,10 @@ fun LocationViewerDialog(title: String, geoUri: String, onDismiss: () -> Unit, n
             map.invalidate()
         }
         Scaffold(
+            modifier = Modifier.pulseBackground(),
             snackbarHost = { SnackbarHost(snackbar) },
             topBar = { ScreenTopBar(title, onBack = onDismiss) },
-            containerColor = MaterialTheme.colorScheme.background,
+            containerColor = androidx.compose.ui.graphics.Color.Transparent,
         ) { pad ->
             Column(Modifier.fillMaxSize().padding(pad)) {
                 Box(Modifier.weight(1f).fillMaxWidth()) {

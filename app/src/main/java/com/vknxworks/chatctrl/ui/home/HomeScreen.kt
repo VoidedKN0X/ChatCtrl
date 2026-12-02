@@ -1,5 +1,6 @@
 package com.vknxworks.chatctrl.ui.home
 
+import com.vknxworks.chatctrl.ui.pulseBackground
 import com.vknxworks.chatctrl.ui.PulseRingHero
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
@@ -181,14 +182,15 @@ fun HomeScreen(
     }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        modifier = Modifier.pulseBackground(),
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         // On phones the list runs under the floating glass tab bar (which pads for the navigation bar itself).
         contentWindowInsets = if (LocalBottomClearance.current > 0.dp) androidx.compose.foundation.layout.WindowInsets.statusBars
         else androidx.compose.material3.ScaffoldDefaults.contentWindowInsets,
         topBar = {
             if (searching) {
                 Row(
-                    Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).statusBarsPadding()
+                    Modifier.fillMaxWidth().pulseBackground().statusBarsPadding()
                         .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

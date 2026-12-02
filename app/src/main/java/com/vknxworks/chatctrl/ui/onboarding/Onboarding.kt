@@ -1,5 +1,6 @@
 package com.vknxworks.chatctrl.ui.onboarding
 
+import com.vknxworks.chatctrl.ui.pulseBackground
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
@@ -363,6 +364,8 @@ fun LoginScreen(server: ServerDetails, onBack: () -> Unit) {
     }
 
     Scaffold(
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        modifier = Modifier.pulseBackground(),
         topBar = {
             ScreenTopBar(
                 title = stringResource(R.string.sign_in),

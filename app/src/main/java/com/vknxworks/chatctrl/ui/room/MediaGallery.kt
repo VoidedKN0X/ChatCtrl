@@ -1,5 +1,6 @@
 package com.vknxworks.chatctrl.ui.room
 
+import com.vknxworks.chatctrl.ui.pulseBackground
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -141,6 +142,8 @@ fun MediaGalleryScreen(
     var tab by rememberSaveable { mutableIntStateOf(0) }
 
     Scaffold(
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        modifier = Modifier.pulseBackground(),
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             Column {
