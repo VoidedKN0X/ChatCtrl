@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Ctrl / Signal Light, used while the device is in light mode: #F5F5F1 window, dark bar icons. -->
+    <!-- Ctrl / Signal Light, used while the device is in light mode: #F3F4F7 window, dark bar icons. -->
     <style name="Theme.ChatCtrl" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">#F5F5F1</item>
-        <item name="android:colorBackground">#F5F5F1</item>
+        <item name="android:windowBackground">#F3F4F7</item>
+        <item name="android:colorBackground">#F3F4F7</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">true</item>

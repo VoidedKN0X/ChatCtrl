@@ -1,5 +1,6 @@
 package com.vknxworks.chatctrl.ui.components
 
+import com.vknxworks.chatctrl.ui.PulseColors
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateDpAsState
@@ -187,7 +188,7 @@ fun CtrlSubBar(
 /** Section label: JetBrains Mono 11 sp, upper case, wide tracking, muted. */
 @Composable
 fun CtrlLabel(text: String, modifier: Modifier = Modifier, color: Color = CtrlColors.Muted) {
-    Text(text.uppercase(), style = CtrlType.Label, color = color, modifier = modifier, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    Text(text, style = CtrlType.Label, color = color, modifier = modifier, maxLines = 2, overflow = TextOverflow.Ellipsis)
 }
 
 /** An 8 dp status square (2 dp corners). */
@@ -284,8 +285,8 @@ fun CtrlBottomBar(
         items.forEachIndexed { i, item ->
             val selected = i == selectedIndex
             val label = stringResource(item.label)
-            val bg by animateColorAsState(if (selected) CtrlColors.Accent else Color.Transparent, label = "tab-bg")
-            val fg by animateColorAsState(if (selected) CtrlColors.OnAccent else CtrlColors.Muted, label = "tab-fg")
+            val bg by animateColorAsState(if (selected) PulseColors.Strong else Color.Transparent, label = "tab-bg")
+            val fg by animateColorAsState(if (selected) PulseColors.OnStrong else CtrlColors.Muted, label = "tab-fg")
             Row(
                 Modifier
                     .animateContentSize()
@@ -308,7 +309,7 @@ fun CtrlBottomBar(
                 Icon(item.icon, contentDescription = if (selected) null else label, tint = fg, modifier = Modifier.size(if (selected) 18.dp else 20.dp))
                 if (selected) {
                     Spacer(Modifier.width(8.dp))
-                    Text(label, style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold), fontFamily = com.vknxworks.chatctrl.ui.SpaceGrotesk, color = fg, maxLines = 1)
+                    Text(label, style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold), fontFamily = com.vknxworks.chatctrl.ui.InstrumentSans, color = fg, maxLines = 1)
                 }
             }
         }
@@ -340,11 +341,11 @@ fun CtrlSwitch(
             .minimumInteractiveComponentSize()
             .size(width = 52.dp, height = 32.dp)
             .alpha(if (enabled) 1f else 0.38f)
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(percent = 50))
             .background(track)
             .padding(4.dp),
     ) {
-        Box(Modifier.offset(x = knobX).size(24.dp).clip(RoundedCornerShape(7.dp)).background(knob))
+        Box(Modifier.offset(x = knobX).size(24.dp).clip(RoundedCornerShape(percent = 50)).background(knob))
     }
 }
 
@@ -371,7 +372,7 @@ fun CtrlButton(
         onClick = onClick,
         modifier = modifier.heightIn(min = 48.dp),
         enabled = enabled,
-        shape = CtrlShapes.Button,
+        shape = RoundedCornerShape(percent = 50),
         colors = colors,
         contentPadding = ButtonPadding,
         content = content,
@@ -480,7 +481,7 @@ fun CtrlProgress(
 ) {
     LinearProgressIndicator(
         progress = progress,
-        modifier = modifier.height(6.dp).clip(RoundedCornerShape(3.dp)),
+        modifier = modifier.height(6.dp).clip(RoundedCornerShape(percent = 50)),
         color = color,
         trackColor = trackColor,
         strokeCap = StrokeCap.Butt,

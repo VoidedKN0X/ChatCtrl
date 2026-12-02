@@ -58,29 +58,29 @@ data class CtrlPalette(
  */
 object CtrlColors {
     /** ChatCtrl's accent fill (hero cards, primary buttons, the selected tab, switch tracks, PIN dots, your bubbles). */
-    val Accent = Color(0xFFB48CFF)
+    val Accent = Color(0xFFA78BFA)
     /** Text and icons on accent fills, in both palettes. */
-    val OnAccent = Color(0xFF08080A)
+    val OnAccent = Color(0xFF000000)
 
     val Dark = CtrlPalette(
         isDark = true,
         accentText = Accent,
-        background = Color(0xFF08080A),
-        surface = Color(0xFF141417),
-        raised = Color(0xFF1C1C21),
-        border = Color(0xFF232328),
-        controlBorder = Color(0xFF2A2A2F),
-        divider = Color(0xFF1E1E23),
-        text = Color(0xFFF4F4F2),
-        muted = Color(0xFFA3A3AB),
-        disabled = Color(0xFF8C8C94),
-        switchTrackOff = Color(0xFF2A2A30),
-        switchKnobOff = Color(0xFF8C8C94),
-        progressTrack = Color(0xFF26262C),
-        progressFill = Color(0xFFF4F4F2),
-        pinEmpty = Color(0xFF3A3A41),
-        error = Color(0xFFFF6B6B),
-        onError = Color(0xFF08080A),
+        background = Color(0xFF000000),
+        surface = Color(0xFF111215),
+        raised = Color(0xFF1A1B1F),
+        border = Color(0xFF111215),
+        controlBorder = Color(0xFF1F2025),
+        divider = Color(0xFF1C1D22),
+        text = Color(0xFFF4F5F7),
+        muted = Color(0xFF8E929B),
+        disabled = Color(0xFF7A7E87),
+        switchTrackOff = Color(0xFF26272D),
+        switchKnobOff = Color(0xFF7A7E87),
+        progressTrack = Color(0xFF1F2025),
+        progressFill = Color(0xFFF4F5F7),
+        pinEmpty = Color(0xFF2E2F35),
+        error = Color(0xFFFB7185),
+        onError = Color(0xFF000000),
         errorContainer = Color(0xFF3A1719),
         onErrorContainer = Color(0xFFFFD2D2),
         highlight = Color(0xFF2B2240),
@@ -89,22 +89,22 @@ object CtrlColors {
     val Light = CtrlPalette(
         isDark = false,
         // #B48CFF is too pale for text on white.
-        accentText = Color(0xFF6A3BDB),
-        background = Color(0xFFF5F5F1),
+        accentText = Color(0xFF6D28D9),
+        background = Color(0xFFF3F4F7),
         surface = Color(0xFFFFFFFF),
-        raised = Color(0xFFECECE7),
-        border = Color(0xFFDEDED7),
-        controlBorder = Color(0xFFD2D2CA),
-        divider = Color(0xFFE6E6E0),
-        text = Color(0xFF0B0B0D),
-        muted = Color(0xFF5C5C64),
-        disabled = Color(0xFF74747C),
-        switchTrackOff = Color(0xFFDCDCD5),
-        switchKnobOff = Color(0xFF74747C),
-        progressTrack = Color(0xFFE2E2DC),
-        progressFill = Color(0xFF0B0B0D),
-        pinEmpty = Color(0xFFC9C9C1),
-        error = Color(0xFFD93636),
+        raised = Color(0xFFE9EBEF),
+        border = Color(0xFFFFFFFF),
+        controlBorder = Color(0xFFD9DCE2),
+        divider = Color(0xFFECEEF1),
+        text = Color(0xFF111216),
+        muted = Color(0xFF5E626C),
+        disabled = Color(0xFF747882),
+        switchTrackOff = Color(0xFFDADDE3),
+        switchKnobOff = Color(0xFF747882),
+        progressTrack = Color(0xFFE3E6EA),
+        progressFill = Color(0xFF111216),
+        pinEmpty = Color(0xFFCDD1D8),
+        error = Color(0xFFD12B4A),
         onError = Color(0xFFFFFFFF),
         errorContainer = Color(0xFFFBE3E3),
         onErrorContainer = Color(0xFF5C1010),
@@ -185,14 +185,14 @@ private fun scheme(p: CtrlPalette) = (if (p.isDark) darkColorScheme() else light
 private val CtrlDarkScheme = scheme(CtrlColors.Dark)
 private val CtrlLightScheme = scheme(CtrlColors.Light)
 
-private fun grotesk(weight: Int) = Font(
-    R.font.space_grotesk,
+private fun instrumentSans(weight: Int) = Font(
+    R.font.instrument_sans,
     FontWeight(weight),
     variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
 )
 
-/** Space Grotesk: every UI text and heading. */
-val SpaceGrotesk = FontFamily(grotesk(400), grotesk(500), grotesk(600), grotesk(700))
+/** Instrument Sans: every UI text and heading. */
+val InstrumentSans = FontFamily(instrumentSans(400), instrumentSans(500), instrumentSans(600), instrumentSans(700))
 
 /** JetBrains Mono: numbers, data readouts, section labels and the wordmark. */
 val JetBrainsMono = FontFamily(
@@ -202,7 +202,7 @@ val JetBrainsMono = FontFamily(
 )
 
 private fun style(size: Int, line: Int, weight: Int, tracking: Double = 0.0) = TextStyle(
-    fontFamily = SpaceGrotesk,
+    fontFamily = InstrumentSans,
     fontSize = size.sp,
     lineHeight = line.sp,
     fontWeight = FontWeight(weight),
@@ -230,33 +230,33 @@ private val AppTypography = Typography(
 /** Mono and big-number styles that don't fit Material's type scale. */
 object CtrlType {
     /** Section labels: JetBrains Mono 11sp, upper case (call .uppercase() on the text), wide tracking. */
-    val Label = TextStyle(fontFamily = JetBrainsMono, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.16.em)
+    val Label = TextStyle(fontFamily = InstrumentSans, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.em)
     /** The "ELEMENT/CTRL" wordmark. */
-    val Wordmark = TextStyle(fontFamily = JetBrainsMono, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.14.em)
+    val Wordmark = TextStyle(fontFamily = InstrumentSans, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.em)
     /** Small mono readouts: times, server addresses, IDs. */
-    val Meta = TextStyle(fontFamily = JetBrainsMono, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Normal)
+    val Meta = TextStyle(fontFamily = InstrumentSans, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Normal)
     /** Trailing mono status in lists. */
-    val Status = TextStyle(fontFamily = JetBrainsMono, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.1.em)
+    val Status = TextStyle(fontFamily = InstrumentSans, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.em)
     /** Hero / display headline. */
-    val Display = TextStyle(fontFamily = SpaceGrotesk, fontSize = 56.sp, lineHeight = 54.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.04).em)
+    val Display = TextStyle(fontFamily = InstrumentSans, fontSize = 56.sp, lineHeight = 54.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.04).em)
     /** Giant numeric readout on hero cards. */
-    val Number = TextStyle(fontFamily = SpaceGrotesk, fontSize = 64.sp, lineHeight = 56.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.05).em)
+    val Number = TextStyle(fontFamily = InstrumentSans, fontSize = 64.sp, lineHeight = 56.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.05).em)
     /** Lock screen keys. */
-    val Key = TextStyle(fontFamily = JetBrainsMono, fontSize = 26.sp, lineHeight = 30.sp, fontWeight = FontWeight.Medium)
+    val Key = TextStyle(fontFamily = InstrumentSans, fontSize = 26.sp, lineHeight = 30.sp, fontWeight = FontWeight.Medium)
 }
 
 /** Corner radii of the Ctrl series. */
 object CtrlShapes {
     val Card = RoundedCornerShape(22.dp)
-    val Hero = RoundedCornerShape(26.dp)
+    val Hero = RoundedCornerShape(30.dp)
     val Control = RoundedCornerShape(16.dp)
-    val Button = RoundedCornerShape(16.dp)
+    val Button = RoundedCornerShape(percent = 50)
     val Cta = RoundedCornerShape(18.dp)
     val Field = RoundedCornerShape(16.dp)
     val Square = RoundedCornerShape(14.dp)
     val Badge = RoundedCornerShape(9.dp)
-    val Dot = RoundedCornerShape(2.dp)
-    val Dialog = RoundedCornerShape(26.dp)
+    val Dot = RoundedCornerShape(percent = 50)
+    val Dialog = RoundedCornerShape(30.dp)
     val Bubble = 18.dp
 }
 
