@@ -106,7 +106,8 @@ fun TabTitle(
     modifier: Modifier = Modifier,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
-    Column(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).pulseGlow(LocalCtrlColors.current.isDark)) {
+    // The same window-wide glow as the screen behind it, so the header doesn't show as a darker band.
+    Column(modifier.fillMaxWidth().pulseBackground()) {
         CtrlTopBar(name = "Element", trailing = trailing) { ProfileButton(session, onProfile) }
         Text(
             title,

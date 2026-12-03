@@ -2,6 +2,14 @@
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v2.9.4 (2026-12-03)
+
+Built and checked by CI only: nothing in this release had been run on a phone when it was published.
+
+### Fixed
+
+- **The top of the Chats screen no longer shows a darker band.** The header with the app name and the "Chats" title drew its own glow, which didn't line up with the glow on the rest of the screen, so the header looked like a darker block with a visible edge under the title. It now uses the same glow as the screen behind it, so the background runs smoothly from the status bar down.
+
 ## v2.9.3 (2026-12-03)
 
 Built and checked by CI only: nothing in this release had been run on a phone when it was published.
