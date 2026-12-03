@@ -190,7 +190,7 @@ fun Group(
             CtrlLabel(title, Modifier.padding(start = 16.dp, bottom = 8.dp))
         }
         Column(
-            Modifier.fillMaxWidth().clip(CtrlShapes.Card),
+            Modifier.fillMaxWidth().glass(),
         ) {
             // Every row draws a 1 dp divider above itself; the first one is pulled up out of sight.
             Column(
