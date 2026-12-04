@@ -1,4 +1,6 @@
 package com.vknxworks.chatctrl.ui.room
+import com.vknxworks.chatctrl.ui.EggKind
+import com.vknxworks.chatctrl.ui.rememberEgg
 
 import com.vknxworks.chatctrl.ui.pulseBackground
 import android.content.Intent
@@ -418,8 +420,16 @@ fun RoomScreen(
     // Only GIFs from the phone's pictures; they are sent as they are, so they stay animated.
     val pickGif = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(com.vknxworks.chatctrl.ui.MAX_FILES_AT_ONCE)) { uris -> picked(uris) }
 
+    val egg = rememberEgg()
     fun send() {
-        val text = composer.text.trim()
+        // Easter eggs, as in Element: /shrug and /tableflip put their face in front of the message.
+        val raw = composer.text.trim()
+        val text = when {
+            raw == "/shrug" || raw.startsWith("/shrug ") -> "¯\\_(ツ)_/¯ " + raw.removePrefix("/shrug").trim()
+            raw == "/tableflip" || raw.startsWith("/tableflip ") -> "(╯°□°)╯︵ ┻━┻ " + raw.removePrefix("/tableflip").trim()
+            else -> raw
+        }.trim()
+        if (raw.startsWith("/tableflip")) egg.fire(null, EggKind.Confetti)
         if (text.isEmpty()) return
         val usedMentions = mentions.filter { id -> composer.text.contains(id) }
         when (val m = mode) {
