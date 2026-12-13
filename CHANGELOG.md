@@ -2,6 +2,11 @@
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## Unreleased
+
+### Documentation
+- README: the Ctrl series table now lists DiagCtrl, the new offline phone test and report app. Docs only; the app itself is unchanged.
+
 ## v2.12.0 (2026-12-04)
 
 Built and checked by CI only: nothing in this release had been run on a phone when it was published.
