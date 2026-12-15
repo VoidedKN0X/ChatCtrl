@@ -303,6 +303,8 @@ private fun RecoveryKeyEntry(session: MatrixSession, onBack: () -> Unit) {
                 stringResource(R.string.enter_the_recovery_key_you_saved),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            // A recovery key isn't a login: no "save password?" from another autofill service.
+            com.vknxworks.chatctrl.ui.components.NoAutofillSave()
             com.vknxworks.chatctrl.ui.components.CtrlTextField(
                 value = key,
                 onValueChange = { key = it; error = null },

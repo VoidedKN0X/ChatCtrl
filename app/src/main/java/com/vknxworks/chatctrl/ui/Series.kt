@@ -229,6 +229,7 @@ fun GroupRow(
     showChevron: Boolean = false,
     enabled: Boolean = true,
     onClick: (() -> Unit)? = null,
+    subtitleMaxLines: Int = 4,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     GroupDivider()
@@ -253,7 +254,7 @@ fun GroupRow(
                     subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 4,
+                    maxLines = subtitleMaxLines,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -276,7 +277,8 @@ fun GroupSwitch(
     enabled: Boolean = true,
     onChange: (Boolean) -> Unit,
 ) {
-    GroupRow(title, subtitle, icon, enabled = enabled, onClick = { onChange(!checked) }) {
+    // A switch's explanation is read before turning it on or off: never cut short (large text, long translations).
+    GroupRow(title, subtitle, icon, enabled = enabled, onClick = { onChange(!checked) }, subtitleMaxLines = Int.MAX_VALUE) {
         CtrlSwitch(checked, onCheckedChange = onChange, enabled = enabled)
     }
 }

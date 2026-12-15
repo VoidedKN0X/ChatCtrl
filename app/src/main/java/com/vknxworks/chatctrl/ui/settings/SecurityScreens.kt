@@ -249,6 +249,8 @@ fun SecurityScreen(session: MatrixSession, onBack: () -> Unit, onVerifyDevice: (
             onDismissRequest = { enterKey = false },
             title = { Text(stringResource(R.string.enter_recovery_key)) },
             text = {
+                // A recovery key isn't a login: no "save password?" from another autofill service.
+                com.vknxworks.chatctrl.ui.components.NoAutofillSave()
                 com.vknxworks.chatctrl.ui.components.CtrlTextField(
                     key, { key = it },
                     label = { Text(stringResource(R.string.recovery_key_or_passphrase)) },

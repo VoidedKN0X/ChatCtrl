@@ -1,5 +1,10 @@
 package com.vknxworks.chatctrl.ui
 
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -206,7 +211,7 @@ fun MainNav(session: MatrixSession) {
 
     val host: @Composable () -> Unit = { MainHost(nav, session, wide, paneRoom, { paneRoom = it }, { showRoom(it) }, { media = it }, { media }, ::selectTab) }
     if (wide) {
-        Row(Modifier.fillMaxSize().pulseBackground()) {
+        Row(Modifier.fillMaxSize().pulseBackground().windowInsetsPadding(sideInsets())) {
             NavigationRail(
                 containerColor = androidx.compose.ui.graphics.Color.Transparent, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.fillMaxHeight().statusBarsPadding(),
@@ -308,7 +313,7 @@ private fun PhoneShell(showTabs: Boolean, selectedIndex: Int, onSelect: (Int) ->
         LocalHazeState provides hazeState,
         LocalBottomClearance provides if (showTabs) overlayHeight else 0.dp,
     ) {
-        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().pulseBackground()) {
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().pulseBackground().windowInsetsPadding(sideInsets())) {
             androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().hazeSource(hazeState)) { content() }
             androidx.compose.foundation.layout.Column(
                 Modifier
@@ -556,3 +561,12 @@ private fun ScopedViewModels(content: @Composable () -> Unit) {
     androidx.compose.runtime.DisposableEffect(owner) { onDispose { owner.viewModelStore.clear() } }
     androidx.compose.runtime.CompositionLocalProvider(androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner provides owner) { content() }
 }
+
+/**
+ * Sideways, the navigation buttons and the camera cutout sit at the left or right edge: the screens keep clear of
+ * them (the background still runs edge to edge).
+ */
+@Composable
+private fun sideInsets(): androidx.compose.foundation.layout.WindowInsets =
+    androidx.compose.foundation.layout.WindowInsets.navigationBars.union(androidx.compose.foundation.layout.WindowInsets.displayCutout)
+        .only(androidx.compose.foundation.layout.WindowInsetsSides.Horizontal)
