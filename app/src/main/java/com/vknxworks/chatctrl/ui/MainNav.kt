@@ -316,7 +316,7 @@ private fun PhoneShell(showTabs: Boolean, selectedIndex: Int, onSelect: (Int) ->
                     .fillMaxWidth()
                     .onSizeChanged { overlayHeight = with(density) { it.height.toDp() } }
                     .navigationBarsPadding()
-                    .padding(bottom = 28.dp),
+                    .padding(bottom = 12.dp),
                 horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
             ) {
                 AnimatedVisibility(
