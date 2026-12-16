@@ -104,7 +104,7 @@ import com.vknxworks.chatctrl.ui.TabItem
 /** "ELEMENT/CTRL": JetBrains Mono, wide tracking, the slash in the accent colour. */
 @Composable
 fun CtrlWordmark(name: String, modifier: Modifier = Modifier) {
-    androidx.compose.material3.Text(name.lowercase().replaceFirstChar { it.uppercase() } + "Ctrl", modifier = modifier, style = androidx.compose.material3.MaterialTheme.typography.titleSmall, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+    androidx.compose.material3.Text(name.lowercase().replaceFirstChar { it.uppercase() } + "Ctrl", modifier = modifier, style = androidx.compose.material3.MaterialTheme.typography.titleSmall, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
 /** Main-screen top bar: wordmark on the left, [trailing] actions and then the profile button on the right. */
@@ -243,7 +243,7 @@ fun CtrlHeroCard(
             }
         }
         Row(verticalAlignment = Alignment.Bottom) {
-            Text(value, style = CtrlType.Number, color = CtrlColors.Text, maxLines = 1)
+            Text(value, style = CtrlType.Number, color = CtrlColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = CtrlType.Number.fontSize * 0.6f, maxFontSize = CtrlType.Number.fontSize, stepSize = 1.sp))
             if (unit != null) {
                 Spacer(Modifier.width(6.dp))
                 Text(unit, style = CtrlType.Meta.copy(fontSize = 14.sp), color = CtrlColors.Text, modifier = Modifier.padding(bottom = 6.dp))

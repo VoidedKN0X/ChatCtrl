@@ -691,7 +691,7 @@ fun ReplyQuote(senderName: String?, text: String?, onBubble: Color, modifier: Mo
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.AutoMirrored.Outlined.Reply, null, Modifier.size(12.dp), tint = accentOn(onBubble))
                 Spacer(Modifier.width(4.dp))
-                Text(senderName ?: stringResource(R.string.loading), style = MaterialTheme.typography.labelMedium, color = accentOn(onBubble), maxLines = 1)
+                Text(senderName ?: stringResource(R.string.loading), style = MaterialTheme.typography.labelMedium, color = accentOn(onBubble), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Text(text ?: "", style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis, color = onBubble.copy(alpha = 0.8f))
         }
@@ -897,7 +897,7 @@ private fun LinkPreviewCard(
     ) {
         Box(Modifier.width(3.dp).fillMaxHeight().background(accentOn(onBubble)))
         Column(Modifier.padding(8.dp).weight(1f, fill = false)) {
-            p.siteName?.let { Text(it.uppercase(), style = CtrlType.Status, color = accentOn(onBubble), maxLines = 1) }
+            p.siteName?.let { Text(it.uppercase(), style = CtrlType.Status, color = accentOn(onBubble), maxLines = 1, overflow = TextOverflow.Ellipsis) }
             p.title?.let { Text(it, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis) }
             p.description?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = onBubble.copy(alpha = 0.8f), maxLines = 3, overflow = TextOverflow.Ellipsis) }
             p.imageUrl?.let { img ->

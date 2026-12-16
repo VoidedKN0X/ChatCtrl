@@ -179,7 +179,7 @@ internal fun AttachmentStagingDialog(
                                     if (big) stringResource(R.string.staging_too_big) else info?.size?.let(AttachmentPlan::formatSize).orEmpty(),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = if (big) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }

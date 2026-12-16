@@ -89,7 +89,7 @@ fun SearchScreen(session: MatrixSession, roomId: String, roomName: String?, onBa
                     com.vknxworks.chatctrl.ui.components.CtrlTextField(
                         value = query,
                         onValueChange = { query = it },
-                        placeholder = { Text(roomName?.let { stringResource(R.string.search, it) } ?: stringResource(R.string.search_this_chat), maxLines = 1) },
+                        placeholder = { Text(roomName?.let { stringResource(R.string.search, it) } ?: stringResource(R.string.search_this_chat), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         singleLine = true,
                         leadingIcon = { Icon(Icons.Outlined.Search, null, Modifier.size(20.dp)) },
                         trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Outlined.Close, stringResource(R.string.clear)) } },

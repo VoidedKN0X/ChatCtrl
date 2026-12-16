@@ -602,7 +602,7 @@ private fun RoomRow(room: RoomSummary, draft: String?, selected: Boolean, onClic
                             shortTime(it).uppercase(),
                             style = CtrlType.Status,
                             color = if (room.hasUnread && !room.isMuted) CtrlColors.AccentText else CtrlColors.Disabled,
-                            maxLines = 1,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
                             softWrap = false,
                         )
                     }
