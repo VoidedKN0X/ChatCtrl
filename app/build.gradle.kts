@@ -111,7 +111,7 @@ kotlin {
 }
 
 dependencies {
-    val composeBom = platform("androidx.compose:compose-bom:2026.09.00")
+    val composeBom = platform("androidx.compose:compose-bom:2026.12.00")
     implementation(composeBom)
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
@@ -122,20 +122,20 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.10.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.10.0")
     implementation("androidx.lifecycle:lifecycle-process:2.10.0")
-    implementation("androidx.navigation:navigation-compose:2.9.8")
+    implementation("androidx.navigation:navigation-compose:2.10.2")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
-    implementation("androidx.browser:browser:1.8.0")
-    implementation("androidx.work:work-runtime-ktx:2.10.1")
+    implementation("androidx.browser:browser:1.10.0")
+    implementation("androidx.work:work-runtime-ktx:2.12.0")
 
     // Matrix: the same Rust SDK bindings Element X uses (sync, timeline, end-to-end encryption, verification).
-    implementation("org.matrix.rustcomponents:sdk-android:26.10.15")
-    implementation("net.java.dev.jna:jna:5.18.1@aar")
+    implementation("org.matrix.rustcomponents:sdk-android:26.12.02")
+    implementation("net.java.dev.jna:jna:5.19.1@aar")
     implementation("org.rustls:rustls-platform-verifier:0.2.0@aar")
 
     // Frosted-glass blur behind the floating composer island, as in the other Ctrl apps.
-    implementation("dev.chrisbanes.haze:haze:1.6.0")
+    implementation("dev.chrisbanes.haze:haze:2.2.0")
 
-    val coil = "3.1.0"
+    val coil = "3.7.0"
     implementation("io.coil-kt.coil3:coil-compose:$coil")
     // Plays animated GIFs and stickers other people send.
     implementation("io.coil-kt.coil3:coil-gif:$coil")
@@ -146,7 +146,7 @@ dependencies {
     implementation("androidx.camera:camera-camera2:$camerax")
     implementation("androidx.camera:camera-lifecycle:$camerax")
     implementation("androidx.camera:camera-view:$camerax")
-    implementation("io.github.zxing-cpp:android:2.3.0")
+    implementation("io.github.zxing-cpp:android:3.2.2")
     implementation("io.nayuki:qrcodegen:1.8.0")
 
     // Sending and viewing locations on an OpenStreetMap map (no Google Maps).
