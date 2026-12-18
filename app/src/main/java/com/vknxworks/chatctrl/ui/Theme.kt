@@ -229,7 +229,7 @@ private val AppTypography = Typography(
 object CtrlType {
     /** Section labels: JetBrains Mono 11sp, upper case (call .uppercase() on the text), wide tracking. */
     val Label = TextStyle(fontFamily = SystemSans, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.em)
-    /** The "ELEMENT/CTRL" wordmark. */
+    /** The "ChatCtrl" wordmark. */
     val Wordmark = TextStyle(fontFamily = SystemSans, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.em)
     /** Small mono readouts: times, server addresses, IDs. */
     val Meta = TextStyle(fontFamily = SystemSans, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Normal)
@@ -308,7 +308,7 @@ fun ChatCtrlTheme(forceDark: Boolean = false, content: @Composable () -> Unit) {
     val dark = forceDark || isSystemInDarkTheme()
     val palette = if (dark) CtrlColors.Dark else CtrlColors.Light
     CompositionLocalProvider(LocalCtrlColors provides palette) {
-        MaterialTheme(colorScheme = if (dark) CtrlDarkScheme else CtrlLightScheme, typography = AppTypography, shapes = AppShapes, content = content)
+        MaterialTheme(colorScheme = if (dark) CtrlDarkScheme else CtrlLightScheme, typography = AppTypography, shapes = AppShapes, content = { NoKeyboardLearning(content) })
     }
 }
 
@@ -325,3 +325,26 @@ private fun CtrlPalette.withTonal(t: Tonal) = copy(
     progressTrack = t.raised,
     pinEmpty = t.highest,
 )
+
+/**
+ * Asks the keyboard not to learn from anything typed in the app (EditorInfo's "no personalised learning" flag on
+ * every text field): what you type here don't come back later as suggestions in
+ * other apps and aren't synced by the keyboard's maker. Words the keyboard already knows are still suggested.
+ * It is a request: a keyboard can ignore it.
+ */
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+@Composable
+private fun NoKeyboardLearning(content: @Composable () -> Unit) {
+    androidx.compose.ui.platform.InterceptPlatformTextInput(
+        interceptor = { request, next ->
+            next.startInputMethod(
+                androidx.compose.ui.platform.PlatformTextInputMethodRequest { info ->
+                    request.createInputConnection(info).also {
+                        info.imeOptions = info.imeOptions or android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
+                    }
+                },
+            )
+        },
+        content = content,
+    )
+}

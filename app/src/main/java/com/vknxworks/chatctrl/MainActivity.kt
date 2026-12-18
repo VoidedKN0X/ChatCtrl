@@ -51,7 +51,20 @@ class MainActivity : ComponentActivity() {
             val lockedNow = (g.lock.legacyPinSet && !g.vault.enabled) || (g.vault.enabled && !AppLock.unlocked)
             if (g.lock.hideScreenshots || lockedNow) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         }
-        handleIntent(intent)
+        handledIntents = savedInstanceState?.getStringArrayList(KEY_HANDLED_INTENTS).orEmpty()
+        // The intent this activity was started with is still its intent when Android creates it again (dark theme,
+        // language or text size changed, or the app's process was ended in the background): what it carried (a
+        // share, a matrix.to link, a sign-in redirect) is taken once, not again on every new start of the screen.
+        if (savedInstanceState == null || isNewIntent(intent)) {
+            markHandled(intent)
+            handleIntent(intent)
+        } else if (savedInstanceState.getBoolean(KEY_SHARE_PENDING) && DeepLinks.share.value == null &&
+            (intent?.action == Intent.ACTION_SEND || intent?.action == Intent.ACTION_SEND_MULTIPLE)
+        ) {
+            // You were still choosing a chat for something shared when Android ended the app in the background:
+            // what was shared lived in memory only, so it is taken from the intent once more.
+            handleIntent(intent)
+        }
         setContent {
             ChatCtrlTheme {
                 PulseStatusBarHost(LocalCtrlColors.current.isDark) {
@@ -100,9 +113,33 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    // Intents already taken, kept across process death: a task whose process Android ended in the background comes
+    // back with the intent that reopened it (a notification, a share, a link) as its own, and that one must be taken;
+    // one taken before must not be taken twice. Only a short fingerprint is kept, never the shared text itself.
+    private var handledIntents: List<String> = emptyList()
+
+    private fun intentKey(i: Intent): String {
+        val extras = runCatching { i.extras?.let { b -> b.keySet().sorted().joinToString(",") { k -> "$k=${@Suppress("DEPRECATION") b.get(k)}" } } }.getOrNull()
+        val clip = i.clipData?.let { c -> (0 until c.itemCount).joinToString(",") { n -> c.getItemAt(n)?.uri?.toString().orEmpty() } }
+        return "${i.action}|" + listOf(i.dataString, i.type, extras, clip).joinToString("|").hashCode()
+    }
+
+    private fun isNewIntent(i: Intent?): Boolean = i?.action != null && i.action != Intent.ACTION_MAIN && intentKey(i) !in handledIntents
+
+    private fun markHandled(i: Intent?) {
+        if (i?.action != null && i.action != Intent.ACTION_MAIN) handledIntents = (handledIntents - intentKey(i) + intentKey(i)).takeLast(10)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putStringArrayList(KEY_HANDLED_INTENTS, ArrayList(handledIntents))
+        outState.putBoolean(KEY_SHARE_PENDING, DeepLinks.share.value != null)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        markHandled(intent)
         handleIntent(intent)
     }
 
@@ -135,6 +172,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    private companion object {
+        const val KEY_HANDLED_INTENTS = "handled_intents"
+        const val KEY_SHARE_PENDING = "share_pending"
     }
 
     private fun handleUri(uri: Uri) {

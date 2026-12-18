@@ -78,6 +78,7 @@ import com.vknxworks.chatctrl.ui.Gutter
 import com.vknxworks.chatctrl.ui.SecureDialog
 import com.vknxworks.chatctrl.ui.SecureScreen
 import com.vknxworks.chatctrl.ui.SettingRow
+import com.vknxworks.chatctrl.ui.copySecret
 import com.vknxworks.chatctrl.ui.copyText
 import com.vknxworks.chatctrl.ui.openUrl
 import kotlinx.coroutines.launch
@@ -238,7 +239,7 @@ fun SecurityScreen(session: MatrixSession, onBack: () -> Unit, onVerifyDevice: (
                 }
             },
             confirmButton = { TextButton(onClick = { newKey = null }) { Text(stringResource(R.string.i_ve_saved_it)) } },
-            dismissButton = { TextButton(onClick = { copyText(context, Strings.str(R.string.recovery_key), key, sensitive = true) }) { Text(stringResource(R.string.copy)) } },
+            dismissButton = { TextButton(onClick = { copySecret(context, Strings.str(R.string.recovery_key), key) }) { Text(stringResource(R.string.copy)) } },
             properties = SecureDialog,
         )
     }

@@ -1,0 +1,20 @@
+# The permissions ChatCtrl's release APK asks for (checked in CI by .github/scripts/check-permissions.sh).
+# A change here needs a line in the README's permissions section too.
+android.permission.ACCESS_NETWORK_STATE  # knowing whether there is a connection before trying
+android.permission.BLUETOOTH_CONNECT  # connecting to your Bluetooth devices
+android.permission.CAMERA  # scanning QR codes / taking pictures in the app
+android.permission.FOREGROUND_SERVICE  # work that keeps running with a visible notification
+android.permission.FOREGROUND_SERVICE_CAMERA  # the kind of foreground service the app runs (camera)
+android.permission.FOREGROUND_SERVICE_MICROPHONE  # the kind of foreground service the app runs (microphone)
+android.permission.FOREGROUND_SERVICE_PHONE_CALL  # the kind of foreground service the app runs (phone call)
+android.permission.HIDE_OVERLAY_WINDOWS  # no floating windows of other apps over the lock and PIN screens
+android.permission.INTERNET  # talking to the servers you set up
+android.permission.MANAGE_OWN_CALLS  # a Matrix call rings and shows like a phone call
+android.permission.MODIFY_AUDIO_SETTINGS  # switching the audio route and volume for what the app plays
+android.permission.POST_NOTIFICATIONS  # showing the app's notifications
+android.permission.RECEIVE_BOOT_COMPLETED  # setting alarms, reminders and checks again after a restart
+android.permission.RECORD_AUDIO  # recording sound when you ask for it
+android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS  # asking to run in the background for notifications
+android.permission.USE_BIOMETRIC  # fingerprint unlock of the app lock
+android.permission.USE_FULL_SCREEN_INTENT  # showing a ringing alarm or call over the lock screen
+android.permission.WAKE_LOCK  # finishing background work before the phone sleeps

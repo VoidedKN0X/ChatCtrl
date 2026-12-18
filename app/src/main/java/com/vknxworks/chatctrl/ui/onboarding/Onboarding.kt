@@ -93,6 +93,12 @@ import com.vknxworks.chatctrl.Strings
 import com.vknxworks.chatctrl.R
 import com.vknxworks.chatctrl.ui.ScreenTopBar
 
+/** Whether the server at [url] is on your own network (see [com.vknxworks.chatctrl.net.PrivateHosts]). Looks the name up: off the main thread. */
+private fun isPrivateServer(url: String): Boolean {
+    val host = android.net.Uri.parse(url.trim()).host ?: return false
+    return com.vknxworks.chatctrl.net.PrivateHosts.isPrivateHost(host)
+}
+
 /** Whether [a] and [b] name the same host (scheme and port aside); false when either can't be read. */
 private fun sameHost(a: String, b: String): Boolean {
     val ha = android.net.Uri.parse(a.trim()).host
@@ -151,8 +157,10 @@ fun ServerPickerScreen(message: String?, onServerReady: (ServerDetails) -> Unit,
                     // The http warning was only accepted for the address typed in; plain http to another host
                     // (where .well-known points) needs its own yes.
                     if (isCleartext(details.url) && (!httpConfirmed || !sameHost(details.url, target))) {
-                        // .well-known pointed the server name at plain http: never downgrade silently.
-                        insecureDetails = details
+                        // .well-known pointed the server name at plain http: never downgrade silently, and never to
+                        // a server on the internet.
+                        if (withContext(Dispatchers.IO) { isPrivateServer(details.url) }) insecureDetails = details
+                        else error = Strings.str(R.string.http_public_refused, details.url)
                     } else {
                         if (Servers.standard.none { it.address.equals(target, true) }) rememberServer(target)
                         onServerReady(details)
@@ -167,7 +175,17 @@ fun ServerPickerScreen(message: String?, onServerReady: (ServerDetails) -> Unit,
         val target = Servers.normalise(address)
         if (target.isBlank() || busy != null) return
         focus.clearFocus()
-        if (isCleartext(target)) { insecure = target; return }
+        if (isCleartext(target)) {
+            // Plain http only to a server on your own network (home, VPN): never across the internet.
+            busy = target
+            error = null
+            scope.launch {
+                val private = withContext(Dispatchers.IO) { isPrivateServer(target) }
+                busy = null
+                if (private) insecure = target else error = Strings.str(R.string.http_public_refused, target)
+            }
+            return
+        }
         discover(target, httpConfirmed = false)
     }
 

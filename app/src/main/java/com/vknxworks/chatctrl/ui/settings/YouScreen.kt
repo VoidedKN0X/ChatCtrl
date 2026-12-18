@@ -212,6 +212,7 @@ fun YouScreen(
                         onClick = { openUrl(context, url) },
                     )
                 }
+                val largeText = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f
                 GroupRow(
                     stringResource(R.string.account_homeserver),
                     session.homeserver,
@@ -220,8 +221,10 @@ fun YouScreen(
                         copyText(context, Strings.str(R.string.account_homeserver), session.homeserver)
                         scope.launch { snackbar.showSnackbar(copied) }
                     },
-                    trailing = { if (isCleartext(session.homeserver)) NotEncryptedBadge() },
+                    // Beside the address when there's room; with large text under it, so the address isn't broken into pieces.
+                    trailing = { if (isCleartext(session.homeserver) && !largeText) NotEncryptedBadge() },
                 )
+                if (isCleartext(session.homeserver) && largeText) NotEncryptedBadge(Modifier.padding(start = 56.dp, bottom = 12.dp))
             }
 
             Group {

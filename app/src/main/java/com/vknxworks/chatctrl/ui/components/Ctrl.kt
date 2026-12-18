@@ -101,7 +101,7 @@ import com.vknxworks.chatctrl.ui.TabItem
 
 // ---------- Top bars ----------
 
-/** "ELEMENT/CTRL": JetBrains Mono, wide tracking, the slash in the accent colour. */
+/** The "ChatCtrl" wordmark of the main screens. */
 @Composable
 fun CtrlWordmark(name: String, modifier: Modifier = Modifier) {
     androidx.compose.material3.Text(name.lowercase().replaceFirstChar { it.uppercase() } + "Ctrl", modifier = modifier, style = androidx.compose.material3.MaterialTheme.typography.titleSmall, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)

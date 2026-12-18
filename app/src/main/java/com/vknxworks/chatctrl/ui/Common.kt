@@ -150,6 +150,33 @@ fun copyText(context: Context, label: String, text: String, sensitive: Boolean =
     context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
 }
 
+/** How long a copied secret (the recovery key) stays on the clipboard. */
+const val SECRET_CLIP_MS = 60_000L
+
+private val secretClipHandler = android.os.Handler(android.os.Looper.getMainLooper())
+private var secretClipClear: Runnable? = null
+
+/**
+ * Copies a secret (the recovery key): flagged as sensitive like [copyText], and taken off the clipboard again after
+ * [SECRET_CLIP_MS] unless something else was copied since. When ChatCtrl isn't on screen then, Android doesn't let it
+ * look at the clipboard; it is cleared all the same (the key is the likeliest thing on it). The timer doesn't survive
+ * the app being ended.
+ */
+fun copySecret(context: Context, label: String, text: String) {
+    copyText(context, label, text, sensitive = true)
+    val cm = context.applicationContext.getSystemService(ClipboardManager::class.java)
+    secretClipClear?.let(secretClipHandler::removeCallbacks)
+    val task = Runnable {
+        secretClipClear = null
+        runCatching {
+            val desc = cm.primaryClipDescription
+            if (desc == null || desc.label == label) cm.clearPrimaryClip()
+        }
+    }
+    secretClipClear = task
+    secretClipHandler.postDelayed(task, SECRET_CLIP_MS)
+}
+
 /**
  * Decides whether the window gets FLAG_SECURE (blank screenshots, screen recordings and screen sharing) on top of
  * the app-lock setting: screens that show or take secrets (recovery key, password sign-in) force it while shown.

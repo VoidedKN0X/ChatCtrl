@@ -543,19 +543,25 @@ private fun Banner(
         modifier = Modifier.fillMaxWidth().padding(horizontal = Gutter, vertical = 6.dp),
         padding = PaddingValues(16.dp),
     ) {
+        // With large text the buttons go under the message: beside it they left it a column a few letters wide.
+        val stacked = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f
+        val buttons: @Composable () -> Unit = {
+            CtrlButton(onClick = onClick) { Text(action) }
+            if (onDismiss != null) {
+                androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(R.string.banner_not_now), color = CtrlColors.Muted) }
+            }
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, null, Modifier.size(22.dp), tint = CtrlColors.AccentText)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleSmall)
                 Text(body, style = MaterialTheme.typography.bodySmall, color = CtrlColors.Muted)
+                if (stacked) Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) { buttons() }
             }
-            Spacer(Modifier.width(8.dp))
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                CtrlButton(onClick = onClick) { Text(action) }
-                if (onDismiss != null) {
-                    androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(R.string.banner_not_now), color = CtrlColors.Muted) }
-                }
+            if (!stacked) {
+                Spacer(Modifier.width(8.dp))
+                Column(horizontalAlignment = Alignment.CenterHorizontally) { buttons() }
             }
         }
     }

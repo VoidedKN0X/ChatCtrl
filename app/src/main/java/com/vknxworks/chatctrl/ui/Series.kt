@@ -95,7 +95,7 @@ fun ScreenTopBar(
 }
 
 /**
- * Main-screen top bar: the "ELEMENT/CTRL" wordmark on the left, the screen's [title] as a big headline under it,
+ * Main-screen top bar: the "ChatCtrl" wordmark on the left, the screen's [title] as a big headline under it,
  * and your profile picture at the end.
  */
 @Composable
@@ -108,7 +108,7 @@ fun TabTitle(
 ) {
     // The same window-wide glow as the screen behind it, so the header doesn't show as a darker band.
     Column(modifier.fillMaxWidth().pulseBackground()) {
-        CtrlTopBar(name = "Element", trailing = trailing) { ProfileButton(session, onProfile) }
+        CtrlTopBar(name = "Chat", trailing = trailing) { ProfileButton(session, onProfile) }
         Text(
             title,
             style = MaterialTheme.typography.headlineSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),

@@ -2,6 +2,24 @@
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v2.12.2 (2026-12-18)
+
+Checked on a test phone against a local test server, updating from 2.12.1 with an account signed in.
+
+### Changed
+- **The wordmark at the top of the main screens reads "ChatCtrl"**, the app's own name.
+
+### Security
+- **A homeserver over plain `http://` is only accepted on your own network** (home, VPN, this phone). One on the internet is refused with an explanation, also when a server name points there by itself. Accounts already signed in are not touched.
+- **A copied recovery key leaves the clipboard after a minute**, unless you copied something else in the meantime. That gives you about a minute to paste it into your password manager.
+- The keyboard is asked not to learn from what you type in ChatCtrl, messages included. Words it already knows are still suggested.
+- Releases are signed with APK Signature Scheme v3 as well as v2, with the same key: updates install as before.
+
+### Fixed
+- **Something you shared to ChatCtrl and then cancelled no longer comes back** when the screen is rebuilt (dark theme, language or text size changed) or after Android closed the app in the background. A share you hadn't finished is still there after that.
+- **Large text:** the "Set up recovery" card puts its button under the message instead of squeezing the text into a narrow column, and the "Not encrypted (HTTP)" tag goes under the homeserver's address instead of breaking it into pieces.
+- The tab bar with large text, switch explanations that were cut short, screens on a phone held sideways, and single-line texts that were cut off instead of ending in an ellipsis.
+
 ## v2.12.1 (2026-12-15)
 
 Built and checked by CI only: nothing in this release had been run on a phone when it was published.
@@ -535,7 +553,7 @@ A security update: notification replies respect the app lock, safer file names w
 
 - **Light mode that follows the device theme.** ChatCtrl now switches between the dark Ctrl look and a new light one ("Signal Light") on its own, following your phone's dark/light setting (including scheduled or automatic dark mode). There's no setting for it in the app and wallpaper (Material You) colours are still not used.
   - **Light colours:** a warm off-white background (#F5F5F1), white cards, sheets and dialogs with thin #DEDED7 borders, near-black text (#0B0B0D) and grey secondary text (#5C5C64). Thin dividers between rows (#E6E6E0) and slightly darker borders around buttons, fields, the profile picture and the bottom bar (#D2D2CA).
-  - **Accent:** fills stay the same violet (#B48CFF) with near-black text in both modes: the unread hero card, main buttons, the selected tab, switches that are on, PIN dots, your own message bubbles and the send button. Violet *text and icons* (the slash in the ELEMENT/CTRL wordmark, unread times, links in previews, focused text field borders, the fingerprint key, banner icons, text buttons) use a deeper violet (#6A3BDB) in light mode so they're readable on white.
+  - **Accent:** fills stay the same violet (#B48CFF) with near-black text in both modes: the unread hero card, main buttons, the selected tab, switches that are on, PIN dots, your own message bubbles and the send button. Violet *text and icons* (the slash in the wordmark, unread times, links in previews, focused text field borders, the fingerprint key, banner icons, text buttons) use a deeper violet (#6A3BDB) in light mode so they're readable on white.
   - **Chats:** your own bubbles stay violet with near-black text; other people's bubbles are white with a thin #DEDED7 border. Names in group chats use darker versions of each person's colour so they're readable on light backgrounds.
   - **Switches:** off is a light grey track (#DCDCD5) with a grey knob; on is violet with a dark knob.
   - **Progress bars** use a light grey track with a near-black fill (violet for the main ones).
@@ -560,7 +578,7 @@ ChatCtrl gets the new **Ctrl / Signal** look shared by the whole Ctrl series: ne
 - **New fonts.** All text is set in **Space Grotesk**; times, IDs, server addresses, section labels and the wordmark use **JetBrains Mono**. Both are bundled in the app (nothing is downloaded) and replace Manrope.
 - **New type scale.** Big bold headlines with tight letter spacing (40 sp screen titles, 56 sp display), 18 sp titles, 16 sp body text, and small upper-case mono labels with wide spacing above each settings group.
 - **Squarer shapes.** Cards have 22 dp corners, big cards 26 dp, buttons and controls 14–16 dp, badges 9–10 dp. Status dots and unread markers are small rounded squares instead of circles. Profile pictures and chat avatars are rounded squares.
-- **Top bar.** The chat list and Explore now show an **ELEMENT/CTRL** wordmark (in JetBrains Mono, the slash in the accent colour) with the screen title below it, and your profile picture on the right as a 44 dp rounded square with a thin border. A small accent square on its corner shows you're connected. Tapping it still opens your profile and settings.
+- **Top bar.** The chat list and Explore now show the app's wordmark (in JetBrains Mono, the slash in the accent colour) with the screen title below it, and your profile picture on the right as a 44 dp rounded square with a thin border. A small accent square on its corner shows you're connected. Tapping it still opens your profile and settings.
 - **Detail screens** (chats, settings, room details, search, devices…) have a square 44 dp back button with a border instead of a plain arrow, and the title in Space Grotesk. Top bars have no coloured background.
 - **Unread hero card.** The top of the chat list has a large violet card with the number of chats that have something new (unread messages or invites) and how many chats you have.
 - **Chat list rows** are plain rows separated by thin dividers. The time of the last message is shown in mono, in the accent colour when there's something unread and grey otherwise. Unread counters are small rounded rectangles.
