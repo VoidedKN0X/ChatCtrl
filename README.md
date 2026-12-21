@@ -62,14 +62,6 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks.
 
 If the Obtainium button doesn't open the app, add `https://github.com/VoidedKN0X/ChatCtrl` in Obtainium by hand.
 
-## Getting started
-
-1. Pick a server from the list, or enter your own (`example.com` or `https://matrix.example.com`).
-2. Sign in with whatever your server offers.
-3. Confirm it's you: tap **Use another device** (approve in Element or ChatCtrl and compare emojis) or **Use your recovery key**, and your chats appear.
-
-Your account, devices, security and recovery, **Settings**, **Sign out** and **About** are on the **You** page: tap your profile picture at the top right of **Chats** or **Explore**. Every path below that starts with **Settings** is there.
-
 ## Is it safe to install?
 
 - **Open source:** all of ChatCtrl's code is in this repo, under the GPL-3.0 licence.
@@ -106,6 +98,14 @@ Your account, devices, security and recovery, **Settings**, **Sign out** and **A
 `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` also shows up in the app's details: it's an internal permission Android adds to every app built for Android 13 and newer, and only keeps ChatCtrl's own broadcasts private. ChatCtrl has no location, contacts, phone, SMS or storage permission: files and photos you send are picked with Android's own picker.
 
 See [Privacy](#privacy) for everything ChatCtrl connects to.
+
+## Getting started
+
+1. Pick a server from the list, or enter your own (`example.com` or `https://matrix.example.com`).
+2. Sign in with whatever your server offers.
+3. Confirm it's you: tap **Use another device** (approve in Element or ChatCtrl and compare emojis) or **Use your recovery key**, and your chats appear.
+
+Your account, devices, security and recovery, **Settings**, **Sign out** and **About** are on the **You** page: tap your profile picture at the top right of **Chats** or **Explore**. Every path below that starts with **Settings** is there.
 
 ## Tips and troubleshooting
 
@@ -192,6 +192,10 @@ Password sign-in, the recovery key screens and the lock and PIN screens are alwa
 - **Photo location stays private.** Pictures you send keep no record of where or when they were taken: Android's photo picker (Photos and GIF) already removes it, and for JPEG, PNG and WebP pictures sent through **File** or shared to ChatCtrl from another app (a camera, gallery or file manager), ChatCtrl removes the GPS position, the capture time and the camera's serial number and owner name from its own copy before sending. HEIC/HEIF pictures and videos sent that way are sent as they are, so they can still contain the place they were recorded; pick them with the photo picker if that matters.
 - **Copying** a message, a location or a recovery key marks it as sensitive, so Android hides it from the clipboard preview and keyboards don't keep it in their clipboard history.
 - **Links:** **Install ntfy** (f-droid.org), the GitHub and licence links in About, and links in messages open in your browser only when you tap them.
+
+## Security
+
+Found a security problem? Please don't open a public issue: [report it privately](https://github.com/VoidedKN0X/ChatCtrl/security/advisories/new). [SECURITY.md](SECURITY.md) says what counts, which versions get fixes and how releases are built and protected.
 
 ## How ChatCtrl is made
 
