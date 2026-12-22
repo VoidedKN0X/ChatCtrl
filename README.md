@@ -10,6 +10,15 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks.
 
 <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/VoidedKN0X/ChatCtrl"><img src=".github/assets/badge_obtainium.png" alt="Get it on Obtainium" height="80"></a> <a href="https://voidedkn0x.github.io/CtrlF-Droid/"><img src=".github/assets/badge_ctrlf-droid.png" alt="Get it from our F-Droid repo" height="80"></a>
 
+## Screenshots
+
+<p>
+<img src=".github/assets/screenshots/1-chats.png" width="200" alt="Chats">
+<img src=".github/assets/screenshots/2-group-chat.png" width="200" alt="Group chat">
+<img src=".github/assets/screenshots/3-chat.png" width="200" alt="Chat">
+<img src=".github/assets/screenshots/4-chat-light.png" width="200" alt="Chat light">
+</p>
+
 ## Features
 
 - **Any server**: matrix.org, other public servers, or your own address
