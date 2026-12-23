@@ -2,6 +2,13 @@
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v2.12.4 (2026-12-23)
+
+Checked before this release was published, with test builds on a Samsung Galaxy S9 without a screen lock, a made-up account and a stand-in server: updating from 2.12.3 with the app lock on keeps you signed in; Cancel on the second question goes back to the PIN, and with the PIN the chats are still there; after "Sign out and reset", with the app closed at that very moment, the next start finishes the reset and shows the welcome page. Not tried: a real server, and confirming a reset with the phone's own screen lock.
+
+### Changed
+- **"Forgot PIN?" asks twice before it erases.** One tap on Continue was enough until now; a second question says that it can't be undone.
+
 ## v2.12.3 (2026-12-23)
 
 Checked before this release was published: on a Samsung Galaxy S9 without a screen lock, against a test server with made-up chats: a reset while the server answers, refuses or is slow, and one cut off halfway; the tab bar in dark and light; the second tap on Chats and Explore. Checked after publishing, on a release-like test build: updating from 2.12.2 with an app PIN and an encrypted chat keeps the sign-in, the PIN and the old messages. Not tried: confirming the reset with a phone's screen lock.
