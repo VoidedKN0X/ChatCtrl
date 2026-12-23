@@ -4,7 +4,7 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 
 ## v2.12.3 (2026-12-23)
 
-Checked before this release was published: on a Samsung Galaxy S9 without a screen lock, against a test server with made-up chats: a reset while the server answers, refuses or is slow, and one cut off halfway; the tab bar in dark and light; the second tap on Chats and Explore. Not tried: confirming the reset with a phone's screen lock, and updating from 2.12.2.
+Checked before this release was published: on a Samsung Galaxy S9 without a screen lock, against a test server with made-up chats: a reset while the server answers, refuses or is slow, and one cut off halfway; the tab bar in dark and light; the second tap on Chats and Explore. Checked after publishing, on a release-like test build: updating from 2.12.2 with an app PIN and an encrypted chat keeps the sign-in, the PIN and the old messages. Not tried: confirming the reset with a phone's screen lock.
 
 ### Added
 - **Tap the tab you're on** (Chats or Explore) to go back to the top of its list, as in the other Ctrl apps.
