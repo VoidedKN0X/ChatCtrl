@@ -5,6 +5,7 @@ import com.vknxworks.chatctrl.R
 import com.vknxworks.chatctrl.data.Prefs
 import com.vknxworks.chatctrl.data.SessionStore
 import com.vknxworks.chatctrl.data.StoredSession
+import com.vknxworks.chatctrl.data.lock.LockReset
 import com.vknxworks.chatctrl.data.lock.LockVault
 import com.vknxworks.chatctrl.ui.lock.AppLock
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -19,6 +20,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import com.vknxworks.chatctrl.Strings
 
 sealed interface AppState {
@@ -61,6 +63,11 @@ class AppGraph(val context: Context) {
     /** Opens the saved account, if any. Runs once at app start. */
     fun boot() {
         scope.launch {
+            // "Forgot PIN?" was cut off: it is finished first, and the account isn't opened again.
+            vault.unfinishedReset?.let {
+                runReset(it)
+                if (_state.value != AppState.Loading) return@launch
+            }
             val stored = withContext(Dispatchers.IO) { store.load() }
             // Databases left behind by a sign-in that never finished (or an older account) are removed.
             // (Skipped when a saved session exists but couldn't be read, so a passing Keystore hiccup loses nothing.)
@@ -112,25 +119,43 @@ class AppGraph(val context: Context) {
 
     /**
      * "Forgot PIN?": the sealed sign-in can't be opened any more, so this phone's copy of the account goes.
-     * If the session is running (notifications were on), it signs out on the server too.
+     * If the session is running (notifications were on), it signs out on the server too; when that doesn't work,
+     * the copy goes all the same and the sign-in screen says the session may still be listed there.
+     * Written down first and finished at the next start when it is cut off ([LockReset]); the lock goes last.
      */
-    suspend fun forgetEverything() {
-        val s = session
-        if (s != null) {
-            runCatching { signOut() }.onFailure { runCatching { forgetSession(null) } }
-        } else {
-            runCatching { com.vknxworks.chatctrl.notify.Push.disable(context, null) }
-            withContext(Dispatchers.IO) {
-                store.clear()
-                runCatching { removeOrphanSessions(keep = null) }
-                wipeLocalLeftovers()
-                runCatching { com.vknxworks.chatctrl.notify.Notifier.schedule(context, false) }
+    fun resetLock() {
+        scope.launch { runReset(LockReset.KEEP) }
+    }
+
+    private suspend fun runReset(from: String) {
+        var signedOut = from == SIGNED_OUT
+        val ok = LockReset.run(vault, from, eraseAll = { false }) {
+            val s = session
+            if (!signedOut && s != null) {
+                signedOut = withTimeoutOrNull(SIGN_OUT_MS) {
+                    runCatching { com.vknxworks.chatctrl.notify.Push.disable(context, s) }
+                    s.logout()
+                } == true
+                // Known from here on, also when the app is closed before the rest is done.
+                if (signedOut) vault.startReset(SIGNED_OUT) else runCatching { s.shutdown() }
             }
-            _state.value = AppState.SignedOut()
+            runCatching { com.vknxworks.chatctrl.notify.Push.disable(context, null) }
+            wipe(s)
+            if (hasSessionFiles()) {
+                // Something was still being written while it was deleted.
+                removeOrphanSessions(keep = null)
+                if (hasSessionFiles()) error("not everything could be deleted")
+            }
+            lock.clearLegacyPin()
+            _state.value = AppState.SignedOut(if (signedOut) null else Strings.str(R.string.reset_still_listed))
         }
-        lock.clearLegacyPin()
-        AppLock.markUnlocked()
-        vault.disable()
+        if (ok) {
+            AppLock.markUnlocked()
+        } else {
+            // The lock stays; an account whose sign-in is already gone isn't shown any more.
+            if (!store.hasSaved()) _state.value = AppState.SignedOut()
+            LockReset.tellFailed(context)
+        }
     }
 
     /**
@@ -186,6 +211,7 @@ class AppGraph(val context: Context) {
 
     /** Builds a client for a stored session and starts syncing. */
     suspend fun restore(stored: StoredSession): MatrixSession? = mutex.withLock {
+        if (vault.unfinishedReset != null) return null
         session?.let { if (it.userId == stored.userId) return it }
         withContext(Dispatchers.IO) {
             runCatching {
@@ -265,11 +291,11 @@ class AppGraph(val context: Context) {
      * (messages, crypto store, search index, media cache), decrypted attachments and voice messages, the draft index,
      * notification state, and pictures held in memory.
      */
-    private suspend fun wipe(s: MatrixSession) = withContext(Dispatchers.IO) {
+    private suspend fun wipe(s: MatrixSession?) = withContext(Dispatchers.IO) {
         // The saved session goes first, so the account can never be reopened from a half-wiped device. Anything
         // after it that is cut short (app closed mid-wipe) is finished at the next start (see boot()).
         store.clear()
-        runCatching { s.paths.deleteAll() }
+        runCatching { s?.paths?.deleteAll() }
         runCatching { removeOrphanSessions(keep = null) }
         wipeLocalLeftovers()
         runCatching { com.vknxworks.chatctrl.notify.Notifier.schedule(context, false) }
@@ -295,10 +321,20 @@ class AppGraph(val context: Context) {
         runCatching { java.io.File(context.cacheDir, "osmdroid").deleteRecursively() }
     }
 
+    private fun sessionRoots() = listOf(java.io.File(context.filesDir, "sessions"), java.io.File(context.cacheDir, "sessions"))
+
+    private fun hasSessionFiles(): Boolean = store.hasSaved() || sessionRoots().any { !it.listFiles().isNullOrEmpty() }
+
     /** Deletes every account folder under files/sessions and cache/sessions except [keep]. */
     private fun removeOrphanSessions(keep: String?) {
-        listOf(java.io.File(context.filesDir, "sessions"), java.io.File(context.cacheDir, "sessions")).forEach { root ->
+        sessionRoots().forEach { root ->
             root.listFiles()?.forEach { dir -> if (dir.name != keep) dir.deleteRecursively() }
         }
+    }
+
+    private companion object {
+        /** In the reset's note: the server was told, only this phone's copy is left. */
+        const val SIGNED_OUT = "signed out at the server"
+        const val SIGN_OUT_MS = 15_000L
     }
 }

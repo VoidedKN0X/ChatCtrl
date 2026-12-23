@@ -223,7 +223,7 @@ class CallActivity : ComponentActivity() {
                 val graph = ChatCtrlApp.graph
                 val lock = graph.lock
                 val legacyLock = lock.legacyPinSet
-                val locked = (legacyLock && !graph.vault.enabled) || (graph.vault.enabled && !AppLock.unlocked)
+                val locked = graph.vault.unfinishedReset != null || (legacyLock && !graph.vault.enabled) || (graph.vault.enabled && !AppLock.unlocked)
                 val ringing by CallManager.ringing.collectAsStateWithLifecycle()
                 WindowPrivacy(
                     this@CallActivity,

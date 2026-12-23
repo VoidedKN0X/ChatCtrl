@@ -85,6 +85,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.vknxworks.chatctrl.R
+import com.vknxworks.chatctrl.ui.CenteredLoading
 import com.vknxworks.chatctrl.container
 import com.vknxworks.chatctrl.data.lock.LockVault
 import kotlinx.coroutines.Dispatchers
@@ -342,7 +343,7 @@ tailrec fun Context.findActivity(): Activity? = when (this) {
 
 /** Whether the app is covered by a lock or PIN screen right now. */
 fun lockCovering(lockSetting: Boolean, vault: LockVault): Boolean =
-    (lockSetting && !vault.enabled) || (vault.enabled && !AppLock.unlocked) || AppLock.request != null
+    vault.unfinishedReset != null || (lockSetting && !vault.enabled) || (vault.enabled && !AppLock.unlocked) || AppLock.request != null
 
 /**
  * The lock and PIN screens shown on top of the app. The app underneath stays where it was, so
@@ -357,6 +358,11 @@ fun AppLockOverlay(lockSetting: Boolean) {
     if (host != null && (host.isFinishing || host.isDestroyed)) return
     val c = LocalContext.current.container
     val vault = c.vault
+    // "Forgot PIN?" is erasing, or was cut off and goes on first: nothing to see until it's done.
+    if (vault.unfinishedReset != null) {
+        CenteredLoading()
+        return
+    }
     when {
         // Updated from the old app lock (the phone's screen lock): confirm once, then choose a PIN.
         lockSetting && !vault.enabled -> {
@@ -523,7 +529,7 @@ private fun LegacyPinScreen() {
                 TextButton(
                     onClick = {
                         forgetting = false
-                        AppLock.confirmReset(context, activity, onError = { message = it }) { scope.launch { c.forgetEverything() } }
+                        AppLock.confirmReset(context, activity, onError = { message = it }) { c.resetLock() }
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 ) { Text(stringResource(R.string.lock_forgot_confirm)) }
@@ -681,7 +687,7 @@ private fun PinLockScreen() {
                 TextButton(
                     onClick = {
                         forgetting = false
-                        AppLock.confirmReset(context, activity, onError = { message = it }) { scope.launch { c.forgetEverything() } }
+                        AppLock.confirmReset(context, activity, onError = { message = it }) { c.resetLock() }
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 ) { Text(stringResource(R.string.lock_forgot_confirm)) }

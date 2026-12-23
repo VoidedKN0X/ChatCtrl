@@ -70,6 +70,8 @@
     <string name="lock_prompt_subtitle">Your chats</string>
     <string name="lock_legacy_pin_body">Enter your old ChatCtrl PIN one last time, then choose a new app PIN.</string>
     <string name="lock_forgot_body">The PIN can\'t be recovered, because it encrypts your saved sign-in. ChatCtrl will sign out on this phone and delete its copy of your chats and keys. With recovery set up, your message history comes back after you sign in again; without it, older encrypted messages can\'t be read on this phone any more. If your phone has a screen lock, you\'ll confirm with it first.</string>
+    <string name="lock_erase_failed">The app lock is still on: something couldn\'t be deleted. Try again, or clear ChatCtrl\'s storage in Android\'s settings.</string>
+    <string name="reset_still_listed">The app lock was reset and this phone\'s copy of your chats is gone. Your server couldn\'t be told, so this phone may still be listed in your sessions. Sign it out from another device or at your account\'s website.</string>
     <string name="lock_reset_prompt_title">Reset ChatCtrl\'s app lock</string>
     <string name="lock_reset_prompt_subtitle">Use your phone\'s screen lock to confirm it\'s you</string>
     <string name="lock_reset_prompt_failed">Couldn\'t show the screen lock prompt</string>

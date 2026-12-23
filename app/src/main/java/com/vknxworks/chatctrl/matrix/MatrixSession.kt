@@ -446,11 +446,13 @@ class MatrixSession(
     suspend fun notificationSettings(): NotificationSettings =
         notificationSettings ?: client.getNotificationSettings().also { notificationSettings = it }
 
-    suspend fun logout() = withContext(Dispatchers.IO) {
+    /** Signs out at the server and releases everything. False when the server couldn't be told. */
+    suspend fun logout(): Boolean = withContext(Dispatchers.IO) {
         shuttingDown = true
         runCatching { syncService.stop() }
-        runCatching { client.logout() }
+        val done = runCatching { client.logout() }.isSuccess
         close()
+        done
     }
 
     /** Stops syncing and releases everything without contacting the server (used when the session is already dead). */

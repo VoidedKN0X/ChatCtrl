@@ -264,6 +264,7 @@ fun ExploreScreen(session: MatrixSession, onBack: () -> Unit, onOpenRoom: (Strin
     var server by remember { mutableStateOf("") }
     var joining by remember { mutableStateOf<String?>(null) }
     val listState = rememberLazyListState()
+    com.vknxworks.chatctrl.ui.ScrollToTopOnReselect("explore", listState)
     val atEnd by remember { derivedStateOf { (listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) >= results.size - 3 } }
 
     LaunchedEffect(query, server) {

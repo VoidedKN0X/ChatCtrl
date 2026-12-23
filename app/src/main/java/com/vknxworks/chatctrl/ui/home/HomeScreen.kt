@@ -176,6 +176,7 @@ fun HomeScreen(
     val inviteCount = rooms.count { it.isInvite }
 
     val listState = rememberLazyListState()
+    com.vknxworks.chatctrl.ui.ScrollToTopOnReselect("home", listState)
     val nearEnd by remember { derivedStateOf { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 } }
     LaunchedEffect(nearEnd, rooms.size) {
         if (rooms.size >= MatrixSession.PAGE_SIZE && nearEnd >= rooms.size - 10) session.loadMoreRooms()

@@ -30,7 +30,6 @@ import androidx.compose.ui.res.stringResource
 import com.vknxworks.chatctrl.R
 import kotlinx.coroutines.launch
 import com.vknxworks.chatctrl.ui.settings.YouScreen
-import dev.chrisbanes.haze.hazeSource
 import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -201,7 +200,10 @@ fun MainNav(session: MatrixSession) {
     val tabIndex = MainTabs.indexOfFirst { it.route == route }
     fun selectTab(i: Int) {
         val target = MainTabs[i].route
-        if (route == target) return
+        if (route == target) {
+            TabReselect.fire(target)
+            return
+        }
         nav.navigate(target) {
             popUpTo("home") { saveState = true }
             launchSingleTop = true
@@ -306,15 +308,13 @@ private val MainTabs = listOf(
  */
 @Composable
 private fun PhoneShell(showTabs: Boolean, selectedIndex: Int, onSelect: (Int) -> Unit, content: @Composable () -> Unit) {
-    val hazeState = remember { dev.chrisbanes.haze.HazeState() }
     val density = androidx.compose.ui.platform.LocalDensity.current
     var overlayHeight by remember { mutableStateOf(0.dp) }
     CompositionLocalProvider(
-        LocalHazeState provides hazeState,
         LocalBottomClearance provides if (showTabs) overlayHeight else 0.dp,
     ) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().pulseBackground().windowInsetsPadding(sideInsets())) {
-            androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().hazeSource(hazeState)) { content() }
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().islandSource()) { content() }
             androidx.compose.foundation.layout.Column(
                 Modifier
                     .align(androidx.compose.ui.Alignment.BottomCenter)

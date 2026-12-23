@@ -2,6 +2,18 @@
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v2.12.3 (2026-12-23)
+
+Checked before this release was published: on a Samsung Galaxy S9 without a screen lock, against a test server with made-up chats: a reset while the server answers, refuses or is slow, and one cut off halfway; the tab bar in dark and light; the second tap on Chats and Explore. Not tried: confirming the reset with a phone's screen lock, and updating from 2.12.2.
+
+### Added
+- **Tap the tab you're on** (Chats or Explore) to go back to the top of its list, as in the other Ctrl apps.
+
+### Fixed
+- **"Forgot PIN?" deletes this phone's copy of your chats even when the server can't be reached**, and only then takes the app lock off. The sign-in page then says that this phone may still be listed in your sessions, so you can sign it out from another device.
+- **A reset that is cut off is finished at the next start**, before anything is shown.
+- **The tab bar** is blurred again: chats under it can no longer be read through it.
+
 ## v2.12.2 (2026-12-18)
 
 Checked on a test phone against a local test server, updating from 2.12.1 with an account signed in.

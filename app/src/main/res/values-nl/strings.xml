@@ -64,6 +64,8 @@
     <string name="lock_prompt_subtitle">Je chats</string>
     <string name="lock_legacy_pin_body">Voer je oude ChatCtrl-pincode nog één keer in en kies daarna een nieuwe app-pincode.</string>
     <string name="lock_forgot_body">De pincode kan niet worden hersteld, omdat ze je opgeslagen aanmelding versleutelt. ChatCtrl meldt zich af op deze telefoon en wist zijn kopie van je chats en sleutels. Als herstel is ingesteld, komt je berichtgeschiedenis terug nadat je je opnieuw aanmeldt; zonder herstel kunnen oudere versleutelde berichten op deze telefoon niet meer worden gelezen. Heeft je telefoon een schermvergrendeling, dan bevestig je eerst daarmee.</string>
+    <string name="lock_erase_failed">De app-vergrendeling staat nog aan: iets kon niet verwijderd worden. Probeer het opnieuw, of wis de opslag van ChatCtrl in de instellingen van Android.</string>
+    <string name="reset_still_listed">De app-vergrendeling is gereset en de kopie van je chats op deze telefoon is weg. Je server kon niet op de hoogte gebracht worden, dus deze telefoon kan nog tussen je sessies staan. Meld ze af vanaf een ander toestel of op de website van je account.</string>
     <string name="lock_reset_prompt_title">App-vergrendeling van ChatCtrl resetten</string>
     <string name="lock_reset_prompt_subtitle">Bevestig met de schermvergrendeling van je telefoon dat jij het bent</string>
     <string name="lock_reset_prompt_failed">De schermvergrendeling kon niet getoond worden</string>

@@ -34,37 +34,8 @@ fun Modifier.glassIsland(haze: HazeState, shape: Shape, @Suppress("UNUSED_PARAME
         .border(1.dp, CtrlColors.ControlBorder, shape)
 }
 
-/** The blurred backdrop shared by floating glass surfaces (the tab bar). Null when not available. */
-val LocalHazeState = androidx.compose.runtime.staticCompositionLocalOf<HazeState?> { null }
-
 /**
  * Space taken at the bottom of the screen by the floating tab bar. Scrolling screens add it to their bottom
  * content padding, so their last items can scroll clear of the glass.
  */
 val LocalBottomClearance = androidx.compose.runtime.compositionLocalOf { 0.dp }
-
-/** A floating Ctrl surface: surface colour at ~92 % (blurred behind where available) with a 1 dp border. */
-@Composable
-fun Modifier.glass(
-    shape: Shape,
-    @Suppress("UNUSED_PARAMETER") elevation: androidx.compose.ui.unit.Dp = 18.dp,
-    tint: Color = CtrlColors.Surface,
-): Modifier {
-    val state = LocalHazeState.current
-    val base = this.clip(shape)
-    val filled = if (state != null) {
-        base.hazeEffect(
-            state,
-            HazeStyle(
-                backgroundColor = CtrlColors.Background,
-                tint = HazeTint(tint.copy(alpha = 0.92f)),
-                blurRadius = 20.dp,
-                noiseFactor = 0f,
-                fallbackTint = HazeTint(tint.copy(alpha = 0.96f)),
-            ),
-        )
-    } else {
-        base.background(tint.copy(alpha = 0.96f))
-    }
-    return filled.border(1.dp, CtrlColors.ControlBorder, shape)
-}
