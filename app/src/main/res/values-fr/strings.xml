@@ -62,6 +62,9 @@
     <string name="lock_prompt_subtitle">Vos discussions</string>
     <string name="lock_legacy_pin_body">Saisissez une dernière fois votre ancien code PIN ChatCtrl, puis choisissez un nouveau code PIN d\'appli.</string>
     <string name="lock_forgot_body">Le code PIN ne peut pas être récupéré, car il chiffre votre connexion enregistrée. ChatCtrl se déconnectera sur ce téléphone et supprimera sa copie de vos discussions et clés. Si la récupération est configurée, votre historique revient après la reconnexion ; sinon, les anciens messages chiffrés ne pourront plus être lus sur ce téléphone. Si votre téléphone a un verrouillage d\'écran, vous confirmerez d\'abord avec celui-ci.</string>
+    <string name="lock_erase_continue">Continuer</string>
+    <string name="lock_erase_sure_title">Effacer définitivement ?</string>
+    <string name="lock_erase_sure_body">C\'est irréversible. ChatCtrl se déconnecte, et ses discussions, clés et réglages sur ce téléphone disparaissent définitivement. Sans récupération configurée, les anciens messages chiffrés ne pourront plus être lus ici.</string>
     <string name="lock_erase_failed">Le verrouillage est toujours actif : un élément n\'a pas pu être supprimé. Réessayez, ou effacez le stockage de ChatCtrl dans les paramètres Android.</string>
     <string name="reset_still_listed">Le verrouillage a été réinitialisé et la copie de vos discussions sur ce téléphone a disparu. Votre serveur n\'a pas pu être prévenu : ce téléphone figure peut-être encore dans vos sessions. Déconnectez-le depuis un autre appareil ou sur le site de votre compte.</string>
     <string name="lock_reset_prompt_title">Réinitialiser le verrouillage de ChatCtrl</string>
