@@ -202,7 +202,7 @@ class AuthService(private val graph: AppGraph) {
     private suspend fun finish(c: Client): MatrixSession {
         val p = paths ?: error(Strings.str(R.string.no_session_folder))
         val stored = graph.factory.toStored(c.session(), p)
-        graph.store.save(stored)
+        graph.store.signedIn(stored)
         // The login client and the real one share the same databases, so the first must be closed before the second opens.
         c.close()
         client = null

@@ -227,6 +227,8 @@ fun YouScreen(
                 if (isCleartext(session.homeserver) && largeText) NotEncryptedBadge(Modifier.padding(start = 56.dp, bottom = 12.dp))
             }
 
+            EarlierGroup()
+
             Group {
                 GroupRow(
                     stringResource(R.string.settings),

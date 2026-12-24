@@ -2,6 +2,23 @@
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v2.12.5 (2026-12-24)
+
+Checked before this release was published, with test builds on a Samsung Galaxy S9, a stand-in server, a made-up account and made-up failures of the secure key: one failing start changes nothing, with the keys gone ChatCtrl says so and deletes nothing, and once they work again the same sign-in goes on. Not tried: a real server, encrypted messages from a real account, a real fingerprint, a phone with a separate security chip, and the reset with a real screen lock.
+
+### Fixed
+- **A saved sign-in is never deleted because the phone can't open it for a moment.** When the phone's secure storage failed at a start, ChatCtrl took the account for signed out and deleted its messages and message keys from the phone. Now nothing is deleted: ChatCtrl says that the sign-in can't be opened, and tries again at every start.
+- **Signing in again keeps the earlier sign-in,** with its messages and message keys. When the phone can open it again, you'll find it under You: go back to it, or delete it.
+- **"Wrong PIN" for the right PIN after a phone update.** The PIN is checked with a key in the phone's secure hardware, and after a system update some phones can't use that key any more. ChatCtrl now asks the hardware itself. If the key is lost, the lock screen says so, your fingerprint opens it, and you choose a PIN again. Without a fingerprint, the phone's screen lock lets you reset the lock and keep your settings. If the secure storage only didn't answer, it says that instead of counting a wrong try.
+- After a fingerprint was added on the phone, fingerprint unlock turns itself off once the PIN has opened the app, instead of saying so at every lock. Turn it on again in Settings.
+- With the phone on its side, the PIN digits are next to the dots instead of below the edge of the screen.
+- Unsent messages that can't be opened for a moment are kept and come back later.
+
+### Security
+- The sign-in is encrypted twice, with two separate keys, and either one opens it. New keys are no longer made in the separate security chip but in the phone's ordinary secure hardware; a sign-in that still opens moves over by itself. This gives up some protection against someone who takes the phone apart, for keys that survive a phone update.
+- Recent searches are no longer saved unencrypted when they can't be encrypted.
+- The PIN's key is only replaced after the new copy was read back and opened, and nothing is deleted before that.
+
 ## v2.12.4 (2026-12-23)
 
 Checked before this release was published, with test builds on a Samsung Galaxy S9 without a screen lock, a made-up account and a stand-in server: updating from 2.12.3 with the app lock on keeps you signed in; Cancel on the second question goes back to the PIN, and with the PIN the chats are still there; after "Sign out and reset", with the app closed at that very moment, the next start finishes the reset and shows the welcome page. Not tried: a real server, and confirming a reset with the phone's own screen lock.

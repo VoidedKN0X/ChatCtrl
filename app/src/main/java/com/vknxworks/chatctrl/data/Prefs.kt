@@ -124,10 +124,9 @@ class Prefs(context: Context) {
         }
         @Synchronized set(value) {
             val text = value.take(5).joinToString("\n")
-            // Encrypted only when it reads back the same; otherwise saved as before, in plain text.
-            val enc = runCatching { SecureBox.encrypt(text) }.getOrNull()?.takeIf { SecureBox.decrypt(it) == text }
-            if (enc != null) sp.edit().putString(RECENT_ENC, enc).remove(RECENT_PLAIN).apply()
-            else sp.edit().putString(RECENT_PLAIN, text).remove(RECENT_ENC).apply()
+            // Never in plain text: when it can't be encrypted, what was saved before stays.
+            val enc = runCatching { SecureBox.encrypt(text) }.getOrNull() ?: return
+            sp.edit().putString(RECENT_ENC, enc).remove(RECENT_PLAIN).apply()
         }
 
     @Synchronized

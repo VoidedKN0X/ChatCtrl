@@ -3,6 +3,8 @@ package com.vknxworks.chatctrl.matrix
 import android.content.Context
 import com.vknxworks.chatctrl.R
 import com.vknxworks.chatctrl.data.Prefs
+import com.vknxworks.chatctrl.data.Earlier
+import com.vknxworks.chatctrl.data.Saved
 import com.vknxworks.chatctrl.data.SessionStore
 import com.vknxworks.chatctrl.data.StoredSession
 import com.vknxworks.chatctrl.data.lock.LockReset
@@ -12,7 +14,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -68,30 +72,81 @@ class AppGraph(val context: Context) {
                 runReset(it)
                 if (_state.value != AppState.Loading) return@launch
             }
-            val stored = withContext(Dispatchers.IO) { store.load() }
-            // Databases left behind by a sign-in that never finished (or an older account) are removed.
-            // (Skipped when a saved session exists but couldn't be read, so a passing Keystore hiccup loses nothing.)
+            val saved = readPatiently()
             withContext(Dispatchers.IO) {
                 runCatching {
-                    if (stored != null) removeOrphanSessions(stored.directory)
-                    else if (!store.hasSaved()) {
-                        // Signed out: finish a sign-out wipe that was cut short (e.g. the app was closed halfway),
-                        // so no drafts, decrypted attachments or notification state outlive the account.
-                        removeOrphanSessions(null)
-                        wipeLocalLeftovers()
-                    }
-                    Unit
+                    // Folders of a sign-in that never finished or an account that was signed out. A folder whose
+                    // session can't be opened, or that nothing is known about, stays.
+                    removeDiscarded()
+                    // Signed out: finish a sign-out wipe that was cut short (e.g. the app was closed halfway),
+                    // so no drafts, decrypted attachments or notification state outlive the account.
+                    if (saved == Saved.None) wipeLocalLeftovers()
                 }
+                // Without the lock nothing else moves what is saved to the newest Keystore keys.
+                if (!lockEnabled) runCatching { store.reseal() }
             }
-            if (stored == null && store.isSealedNow()) {
-                // Sealed by the app lock: it's opened after unlocking (onUnlocked).
-                _state.value = AppState.Locked
-            } else if (stored == null) {
-                _state.value = AppState.SignedOut()
-            } else if (restore(stored) == null) {
+            open(saved)
+        }
+    }
+
+    /** What is saved; asked again a few times when the phone's secure storage can't open it. */
+    private suspend fun readPatiently(): Saved = withContext(Dispatchers.IO) {
+        for (wait in RETRY_WAITS_MS) {
+            val saved = store.read()
+            if (saved !is Saved.Unreadable) return@withContext saved
+            // Longer when the storage says itself that it's busy.
+            delay(if (saved.busy) wait * 3 else wait)
+        }
+        store.read()
+    }
+
+    private suspend fun open(saved: Saved) {
+        when (saved) {
+            Saved.None -> _state.value = AppState.SignedOut()
+            // It's opened after unlocking (onUnlocked).
+            Saved.Locked -> _state.value = AppState.Locked
+            // Nothing is thrown away: a new sign-in goes beside it, and it is tried again at every start.
+            is Saved.Unreadable -> _state.value = AppState.SignedOut(Strings.str(R.string.session_unreadable))
+            is Saved.Open -> if (restore(saved.session) == null) {
                 _state.value = AppState.SignedOut(Strings.str(R.string.couldn_t_open_your_saved_session))
             }
         }
+        refreshEarlier()
+    }
+
+    // ---------------------------------------------------------------- an earlier sign-in
+
+    private val _earlier = MutableStateFlow<List<Earlier>>(emptyList())
+
+    /** Sign-ins from before the present one that are still on this phone, with their message keys. */
+    val earlier: StateFlow<List<Earlier>> = _earlier.asStateFlow()
+
+    private suspend fun refreshEarlier() {
+        _earlier.value = withContext(Dispatchers.IO) { runCatching { store.earlier() }.getOrDefault(emptyList()) }
+    }
+
+    /** Back to an earlier sign-in; the present one is kept in its place. The app starts again with it. */
+    suspend fun goBackTo(id: String): Boolean = withContext(NonCancellable) {
+        mutex.withLock {
+            // Shut down first: nothing of the present session may be saved once the other one is in its place.
+            val s = session
+            if (_earlier.value.none { it.id == id && it.session != null }) return@withLock false
+            _state.value = AppState.Loading
+            s?.let { runCatching { com.vknxworks.chatctrl.notify.Push.disable(context, it) }; it.shutdown() }
+            val ok = withContext(Dispatchers.IO) { runCatching { store.goBackTo(id) }.getOrDefault(false) }
+            com.vknxworks.chatctrl.AppRestart.restart(context)
+            ok
+        }
+    }
+
+    suspend fun deleteEarlier(id: String) {
+        withContext(Dispatchers.IO) {
+            runCatching {
+                store.deleteEarlier(id, sessionRoots().flatMap { it.list().orEmpty().toList() })
+                removeDiscarded()
+            }
+        }
+        refreshEarlier()
     }
 
     // ---------------------------------------------------------------- app lock
@@ -113,8 +168,22 @@ class AppGraph(val context: Context) {
 
     /** Turns the app lock off (after the PIN was confirmed): the sign-in goes back to Keystore-only encryption. */
     suspend fun disableLock() {
-        withContext(Dispatchers.IO) { runCatching { store.reseal(seal = false) } }
+        withContext(Dispatchers.IO) {
+            // What the secure storage doesn't open just now may open later, but not without the lock's key.
+            check(!store.anyBusy()) { "secure storage busy" }
+            store.reseal(seal = false)
+        }
         vault.disable()
+    }
+
+    /**
+     * The PIN's key is lost and the phone's owner chose a new [pin]: it takes the place of the old one in one step.
+     * Nothing is deleted. A sign-in that was sealed with the lost lock can't be opened, so ChatCtrl asks to sign in.
+     */
+    suspend fun resetLostLock(pin: String) {
+        withContext(Dispatchers.Default) { vault.setUp(pin) }
+        // Locked while the PIN was being saved: the new PIN counts, and it is asked for now.
+        if (vault.isOpen) onUnlocked() else AppLock.lock()
     }
 
     /**
@@ -140,7 +209,9 @@ class AppGraph(val context: Context) {
                 if (signedOut) vault.startReset(SIGNED_OUT) else runCatching { s.shutdown() }
             }
             runCatching { com.vknxworks.chatctrl.notify.Push.disable(context, null) }
+            store.clearAll()
             wipe(s)
+            removeOrphanSessions(keep = null)
             if (hasSessionFiles()) {
                 // Something was still being written while it was deleted.
                 removeOrphanSessions(keep = null)
@@ -190,10 +261,14 @@ class AppGraph(val context: Context) {
         scope.launch {
             // Notifications may have been turned on or off since the sign-in was last sealed.
             withContext(Dispatchers.IO) { runCatching { store.reseal() } }
-            if (_state.value != AppState.Locked) return@launch
-            val stored = withContext(Dispatchers.IO) { store.load() }
-            if (stored == null || restore(stored) == null) {
-                _state.value = AppState.SignedOut(Strings.str(R.string.couldn_t_open_your_saved_session))
+            if (_state.value != AppState.Locked) {
+                refreshEarlier()
+                return@launch
+            }
+            when (val saved = readPatiently()) {
+                // Locked again meanwhile: the next unlock opens it.
+                Saved.Locked -> Unit
+                else -> open(saved)
             }
         }
     }
@@ -216,7 +291,7 @@ class AppGraph(val context: Context) {
         withContext(Dispatchers.IO) {
             runCatching {
                 val paths = factory.pathsFor(stored.directory, stored.databaseKey)
-                val client = factory.builder(paths, StoringSessionDelegate(store))
+                val client = factory.builder(paths, StoringSessionDelegate(store, stored))
                     .homeserverUrl(stored.homeserverUrl)
                     .build()
                 client.restoreSession(factory.toSession(stored))
@@ -294,9 +369,11 @@ class AppGraph(val context: Context) {
     private suspend fun wipe(s: MatrixSession?) = withContext(Dispatchers.IO) {
         // The saved session goes first, so the account can never be reopened from a half-wiped device. Anything
         // after it that is cut short (app closed mid-wipe) is finished at the next start (see boot()).
-        store.clear()
+        store.signedOut(s?.paths?.directory)
         runCatching { s?.paths?.deleteAll() }
-        runCatching { removeOrphanSessions(keep = null) }
+        // Folders nothing is known about go as well, unless one may belong to an earlier sign-in that is kept.
+        runCatching { if (store.earlier().isEmpty()) removeOrphanSessions(keep = null) else removeDiscarded() }
+        refreshEarlier()
         wipeLocalLeftovers()
         runCatching { com.vknxworks.chatctrl.notify.Notifier.schedule(context, false) }
         runCatching { LinkPreviews.clear() }
@@ -325,6 +402,14 @@ class AppGraph(val context: Context) {
 
     private fun hasSessionFiles(): Boolean = store.hasSaved() || sessionRoots().any { !it.listFiles().isNullOrEmpty() }
 
+    /** Deletes the folders that may go ([SessionStore.discarded]), never that of a session that is saved. */
+    private fun removeDiscarded() {
+        val go = store.discarded() - setOfNotNull(store.load()?.directory) - store.earlier().mapNotNull { it.session?.directory }.toSet()
+        for (dir in go) sessionRoots().forEach { java.io.File(it, dir).deleteRecursively() }
+        val gone = go.filter { dir -> sessionRoots().none { java.io.File(it, dir).exists() } }.toSet()
+        if (gone.isNotEmpty()) store.discardedGone(gone)
+    }
+
     /** Deletes every account folder under files/sessions and cache/sessions except [keep]. */
     private fun removeOrphanSessions(keep: String?) {
         sessionRoots().forEach { root ->
@@ -336,5 +421,6 @@ class AppGraph(val context: Context) {
         /** In the reset's note: the server was told, only this phone's copy is left. */
         const val SIGNED_OUT = "signed out at the server"
         const val SIGN_OUT_MS = 15_000L
+        val RETRY_WAITS_MS = longArrayOf(700, 1_300)
     }
 }

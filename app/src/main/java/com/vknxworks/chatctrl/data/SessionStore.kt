@@ -1,7 +1,9 @@
 package com.vknxworks.chatctrl.data
 
 import android.content.Context
+import android.content.SharedPreferences
 import com.vknxworks.chatctrl.data.lock.LockVault
+import java.util.UUID
 import org.json.JSONObject
 
 /** Everything needed to restore a signed-in account after the app restarts. */
@@ -45,54 +47,220 @@ data class StoredSession(
     }
 }
 
+/** The app lock's vault key. [seal] and [open] give null while locked. */
+interface Sealer {
+    val isOpen: Boolean
+    fun isSealed(plain: String): Boolean
+    fun seal(plain: String): String?
+    fun open(sealed: String): String?
+}
+
+/** What is saved about the signed-in account. */
+sealed interface Saved {
+    data object None : Saved
+    data class Open(val session: StoredSession) : Saved
+
+    /** Sealed by the app lock, which is locked: it opens after unlocking. */
+    data object Locked : Saved
+
+    /** Saved, but it can't be opened now. [busy]: the phone's secure storage didn't answer, so it may soon. */
+    data class Unreadable(val busy: Boolean) : Saved
+}
+
+/** An account from before the one that is signed in now, kept with its databases. [session] is null while it can't be opened. */
+data class Earlier(val id: String, val session: StoredSession?)
+
+/** The [SessionStore] on the phone. */
+fun SessionStore(context: Context, vault: LockVault, sealing: () -> Boolean) = SessionStore(
+    context.getSharedPreferences("session", Context.MODE_PRIVATE),
+    SecureBox,
+    object : Sealer {
+        override val isOpen get() = vault.isOpen
+        override fun isSealed(plain: String) = LockVault.isSealed(plain)
+        override fun seal(plain: String) = vault.seal(plain)
+        override fun open(sealed: String) = vault.open(sealed)
+    },
+    sealing,
+    StoredSession::toJson,
+    StoredSession::fromJson,
+)
+
 /**
  * Keeps the signed-in account (access and refresh token, and the key to the SDK's encrypted databases),
- * encrypted with a Keystore key. One account at a time. With the app lock on and notifications off,
- * it's also sealed with the app lock's key ([sealing]), so it can only be opened while ChatCtrl is unlocked.
+ * encrypted with Keystore keys. With the app lock on and notifications off, it's also sealed with the app lock's
+ * key ([sealing]), so it can only be opened while ChatCtrl is unlocked.
+ *
+ * The saved text is the only way into the databases, and those can hold message keys that are nowhere else. So a text
+ * that can't be opened is never written over or thrown away: a new sign-in puts it beside itself ([earlier]) until
+ * the user goes back to it or deletes it.
  */
-class SessionStore(context: Context, private val vault: LockVault, private val sealing: () -> Boolean) {
-    private val sp = context.getSharedPreferences("session", Context.MODE_PRIVATE)
-
-    /** The saved session, or null when there's none or it's sealed and the app is locked. */
-    @Synchronized
-    fun load(): StoredSession? {
-        val plain = sp.getString("current", null)?.let(SecureBox::decrypt) ?: return null
-        val json = if (LockVault.isSealed(plain)) vault.open(plain) ?: return null else plain
-        return StoredSession.fromJson(json)
+class SessionStore(
+    private val sp: SharedPreferences,
+    private val box: TextBox,
+    private val lock: Sealer,
+    private val sealing: () -> Boolean,
+    private val write: (StoredSession) -> String,
+    private val parse: (String) -> StoredSession?,
+) {
+    private fun open(text: String?): Saved {
+        val plain = when (val s = box.open(text ?: return Saved.None)) {
+            is Secret.Text -> s.value
+            is Secret.Unreadable -> return Saved.Unreadable(s.busy)
+        }
+        val json = if (!lock.isSealed(plain)) plain
+        else lock.open(plain) ?: return if (lock.isOpen) Saved.Unreadable(busy = false) else Saved.Locked
+        return parse(json)?.let { Saved.Open(it) } ?: Saved.Unreadable(busy = false)
     }
 
-    /** A session is saved but sealed by the app lock, and the app is locked: it opens after unlocking. */
-    @Synchronized
-    fun isSealedNow(): Boolean {
-        val plain = sp.getString("current", null)?.let(SecureBox::decrypt) ?: return false
-        return LockVault.isSealed(plain) && !vault.isOpen
+    /** Throws rather than saving it with less protection than asked for. */
+    private fun text(session: StoredSession, seal: Boolean = sealing()): String {
+        val json = write(session)
+        return box.encrypt(if (seal) checkNotNull(lock.seal(json)) { "locked" } else json)
     }
+
+    private fun commit(edit: SharedPreferences.Editor) = check(edit.commit()) { "not saved" }
+
+    /** Tokens renewed while the session itself couldn't be opened belong to it as long as it is the same device. */
+    private fun withRenewed(s: StoredSession, renewed: String?): StoredSession {
+        val r = (open(renewed) as? Saved.Open)?.session ?: return s
+        if (r.userId != s.userId || r.deviceId != s.deviceId) return s
+        return s.copy(accessToken = r.accessToken, refreshToken = r.refreshToken, oauthData = r.oauthData ?: s.oauthData, homeserverUrl = r.homeserverUrl)
+    }
+
+    /** What is saved, and whether it can be opened now. */
+    @Synchronized
+    fun read(): Saved = when (val s = open(sp.getString(CURRENT, null))) {
+        is Saved.Open -> Saved.Open(withRenewed(s.session, sp.getString(RENEWED, null)))
+        else -> s
+    }
+
+    /** The saved session, or null when there's none or it can't be opened now. */
+    fun load(): StoredSession? = (read() as? Saved.Open)?.session
 
     /** Whether a session is saved at all, even one that can't be decrypted right now. */
     @Synchronized
-    fun hasSaved(): Boolean = sp.contains("current")
+    fun hasSaved(): Boolean = sp.contains(CURRENT)
+
+    /** A sign-in has started and gets the folder [directory]: it may go when nothing comes of it. */
+    @Synchronized
+    fun starting(directory: String) = commit(sp.edit().putStringSet(DISCARD, discarded() + directory))
+
+    /** Folders that belong to nothing: a sign-in that never finished, or an account that was signed out. */
+    @Synchronized
+    fun discarded(): Set<String> = sp.getStringSet(DISCARD, null).orEmpty().toSet()
 
     @Synchronized
-    fun save(session: StoredSession) {
-        val json = session.toJson()
-        // A token refresh while the app is locked can't be sealed (the key isn't in memory). It's kept with
-        // the Keystore only rather than lost, and sealed again at the next unlock (see reseal).
-        val inner = if (sealing()) vault.seal(json) ?: json else json
-        sp.edit().putString("current", SecureBox.encrypt(inner)).commit()
+    fun discardedGone(directories: Set<String>) = commit(sp.edit().putStringSet(DISCARD, discarded() - directories))
+
+    /** Saves a new sign-in. A session that was still saved stays beside it, whether it can be opened or not. */
+    @Synchronized
+    fun signedIn(session: StoredSession) {
+        val edit = sp.edit().putString(CURRENT, text(session)).putStringSet(DISCARD, discarded() - session.directory).remove(RENEWED)
+        keepCurrent(edit)
+        commit(edit)
     }
 
-    /** Seals or unseals the saved session to match [seal] (only while unlocked, so it can be read first). */
+    private fun keepCurrent(edit: SharedPreferences.Editor) {
+        val before = sp.getString(CURRENT, null) ?: return
+        val id = UUID.randomUUID().toString()
+        edit.putString(EARLIER + id, before)
+        sp.getString(RENEWED, null)?.let { edit.putString(EARLIER_RENEWED + id, it) }
+    }
+
+    /** The server renewed the tokens of the session that is running. */
+    @Synchronized
+    fun renewed(session: StoredSession) {
+        when (val now = read()) {
+            Saved.None -> Unit
+            is Saved.Open -> {
+                val s = now.session
+                if (s.userId != session.userId || s.deviceId != session.deviceId) return
+                val next = s.copy(accessToken = session.accessToken, refreshToken = session.refreshToken, oauthData = session.oauthData ?: s.oauthData, homeserverUrl = session.homeserverUrl)
+                // Locked with the session still open for reading: kept with the Keystore only rather than lost, and
+                // sealed again at the next unlock (see reseal).
+                val saved = runCatching { text(next) }.getOrElse { text(next, seal = false) }
+                commit(sp.edit().putString(CURRENT, saved).remove(RENEWED))
+            }
+            // It can't be opened now, and the old tokens may be worthless from here on: only the new ones are saved,
+            // beside it and without the key to the databases.
+            Saved.Locked, is Saved.Unreadable -> commit(sp.edit().putString(RENEWED, text(session.copy(databaseKey = ""), seal = false)))
+        }
+    }
+
+    /**
+     * Seals or unseals what is saved to match [seal] and gives it the newest Keystore keys. Only while unlocked.
+     * What can't be opened stays as it is.
+     */
     @Synchronized
     fun reseal(seal: Boolean = sealing()) {
-        val plain = sp.getString("current", null)?.let(SecureBox::decrypt) ?: return
-        if (LockVault.isSealed(plain) == seal) return
-        val json = if (LockVault.isSealed(plain)) vault.open(plain) ?: return else plain
-        val inner = if (seal) vault.seal(json) ?: return else json
-        sp.edit().putString("current", SecureBox.encrypt(inner)).commit()
+        val edit = sp.edit()
+        var changed = false
+        fun one(key: String, renewedKey: String) {
+            val text = sp.getString(key, null) ?: return
+            val s = (open(text) as? Saved.Open)?.session ?: return
+            val renewed = sp.getString(renewedKey, null)
+            if (renewed != null && open(renewed) !is Saved.Open) return
+            val sealed = (box.open(text) as? Secret.Text)?.let { lock.isSealed(it.value) }
+            if (renewed == null && sealed == seal && !box.isOld(text)) return
+            edit.putString(key, text(withRenewed(s, renewed), seal)).remove(renewedKey)
+            changed = true
+        }
+        one(CURRENT, RENEWED)
+        earlierIds().forEach { one(EARLIER + it, EARLIER_RENEWED + it) }
+        if (changed) commit(edit)
     }
 
+    /** Whether the secure storage doesn't answer for something saved here, though it may later. */
     @Synchronized
-    fun clear() {
-        sp.edit().remove("current").commit()
+    fun anyBusy(): Boolean = (listOf(CURRENT) + earlierIds().map { EARLIER + it }).any { (open(sp.getString(it, null)) as? Saved.Unreadable)?.busy == true }
+
+    private fun earlierIds() = sp.all.keys.filter { it.startsWith(EARLIER) }.map { it.removePrefix(EARLIER) }.sorted()
+
+    /** Sessions from before the present one. Tries to open each one again. */
+    @Synchronized
+    fun earlier(): List<Earlier> = earlierIds().map { id ->
+        Earlier(id, (open(sp.getString(EARLIER + id, null)) as? Saved.Open)?.session?.let { withRenewed(it, sp.getString(EARLIER_RENEWED + id, null)) })
+    }
+
+    /** Makes an earlier session the present one; the present one is kept in its place. False when it can't be opened. */
+    @Synchronized
+    fun goBackTo(id: String): Boolean {
+        val s = earlier().firstOrNull { it.id == id }?.session ?: return false
+        val edit = sp.edit().putString(CURRENT, text(s)).remove(RENEWED).remove(EARLIER + id).remove(EARLIER_RENEWED + id)
+        keepCurrent(edit)
+        commit(edit)
+        return true
+    }
+
+    /**
+     * The user deletes earlier session [id]. Its folder can only be named when it opens; otherwise every folder but the
+     * present one goes, and only when nothing else is kept.
+     */
+    @Synchronized
+    fun deleteEarlier(id: String, folders: List<String>) {
+        val directory = earlier().firstOrNull { it.id == id }?.session?.directory
+        val present = load()?.directory
+        val go = when {
+            directory != null -> setOf(directory) - setOfNotNull(present)
+            present != null && earlierIds() == listOf(id) -> folders.toSet() - present
+            else -> emptySet()
+        }
+        commit(sp.edit().remove(EARLIER + id).remove(EARLIER_RENEWED + id).putStringSet(DISCARD, discarded() + go))
+    }
+
+    /** Signed out: the present session goes, and its folder may. */
+    @Synchronized
+    fun signedOut(directory: String?) = commit(sp.edit().remove(CURRENT).remove(RENEWED).putStringSet(DISCARD, discarded() + setOfNotNull(directory)))
+
+    /** "Forgot PIN?": everything goes. */
+    @Synchronized
+    fun clearAll() = commit(sp.edit().clear())
+
+    private companion object {
+        const val CURRENT = "current"
+        const val RENEWED = "renewed"
+        const val EARLIER = "earlier:"
+        const val EARLIER_RENEWED = "renewed:"
+        const val DISCARD = "discard"
     }
 }

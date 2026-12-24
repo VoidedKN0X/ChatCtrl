@@ -40,6 +40,7 @@ class ClientFactory(
 
     fun newPaths(): SessionPaths {
         val dir = UUID.randomUUID().toString()
+        store.starting(dir)
         val keyBytes = ByteArray(32).also { SecureRandom().nextBytes(it) }
         return pathsFor(dir, Base64.encodeToString(keyBytes, Base64.NO_WRAP))
     }
@@ -124,19 +125,18 @@ object NoOpSessionDelegate : ClientSessionDelegate {
 }
 
 /** Saves refreshed tokens (OAuth servers rotate them) so the next app start can restore the session. */
-class StoringSessionDelegate(private val store: SessionStore) : ClientSessionDelegate {
+class StoringSessionDelegate(private val store: SessionStore, private val opened: StoredSession) : ClientSessionDelegate {
     override fun retrieveSessionFromKeychain(userId: String): Session = error("Not used on Android")
 
     override fun saveSessionInKeychain(session: Session) {
-        val current = store.load() ?: return
-        if (current.userId != session.userId) return
-        store.save(
-            current.copy(
+        if (opened.userId != session.userId || opened.deviceId != session.deviceId) return
+        store.renewed(
+            opened.copy(
                 accessToken = session.accessToken,
                 refreshToken = session.refreshToken,
-                oauthData = session.oauthData ?: current.oauthData,
+                oauthData = session.oauthData,
                 homeserverUrl = session.homeserverUrl,
-            )
+            ),
         )
     }
 }

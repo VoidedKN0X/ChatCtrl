@@ -12,8 +12,8 @@ android {
         minSdk = 35
         targetSdk = 36
         // Bump both to publish a new release (see CHANGELOG.md).
-        versionCode = 96
-        versionName = "2.12.4"
+        versionCode = 97
+        versionName = "2.12.5"
 
         // The Rust SDK ships a native library per CPU type (~60 MB each). Phones running Android 15+
         // are 64-bit ARM, so only that one is packaged; add "x86_64" here to run on an emulator.
@@ -151,6 +151,8 @@ dependencies {
 
     // Sending and viewing locations on an OpenStreetMap map (no Google Maps).
     implementation("org.osmdroid:osmdroid-android:6.1.20")
+
+    testImplementation("junit:junit:4.13.2")
 }
 
 // Voice and video calls need Element Call, built from source (Element Call 0.28.0, the release Element X bundles,

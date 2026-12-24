@@ -37,19 +37,30 @@ class Drafts(private val context: Context) {
 
     // The index holds the start of unsent messages, so it is encrypted with the Keystore key (SecureBox).
     private fun load(): Map<String, String> = runCatching {
-        val raw = sp.getString(KEY_ENC, null)?.let { SecureBox.decrypt(it) }
-            ?: sp.getString(KEY_PLAIN, null)
-            ?: "{}"
-        val o = JSONObject(raw)
-        val map = o.keys().asSequence().associateWith { o.getString(it) }
+        val saved = sp.getString(KEY_ENC, null)
+        val raw = saved?.let { SecureBox.decrypt(it) }
+        // It can't be opened now: what is saved from here on goes beside it.
+        asideNow = saved != null && raw == null
+        fun parse(text: String): Map<String, String> = JSONObject(text).let { o -> o.keys().asSequence().associateWith { o.getString(it) } }
+        val now = parse(raw ?: sp.getString(KEY_PLAIN, null) ?: "{}")
+        val aside = sp.getString(KEY_ASIDE, null)?.let { SecureBox.decrypt(it) }?.let(::parse)
+        val map = aside.orEmpty() + now
+        if (aside != null) runCatching { save(map, asideBack = true) }
         // Older versions stored the index in plain text: encrypt it once and drop the plain copy.
         if (sp.contains(KEY_PLAIN)) runCatching { save(map) }
         map
     }.getOrDefault(emptyMap())
 
-    private fun save(map: Map<String, String>) {
+    private var asideNow = false
+
+    private fun save(map: Map<String, String>, asideBack: Boolean = false) {
         val json = JSONObject(map as Map<*, *>).toString()
-        sp.edit().putString(KEY_ENC, SecureBox.encrypt(json)).remove(KEY_PLAIN).apply()
+        val edit = sp.edit().putString(KEY_ENC, SecureBox.encrypt(json)).remove(KEY_PLAIN)
+        if (asideBack) edit.remove(KEY_ASIDE)
+        // Only one is kept: the first, which has been collected the longest.
+        if (asideNow && !sp.contains(KEY_ASIDE)) edit.putString(KEY_ASIDE, sp.getString(KEY_ENC, null))
+        asideNow = false
+        edit.apply()
     }
 
     fun set(roomId: String, text: String?) {
@@ -73,5 +84,6 @@ class Drafts(private val context: Context) {
     private companion object {
         const val KEY_PLAIN = "index"
         const val KEY_ENC = "index_enc"
+        const val KEY_ASIDE = "index_enc_aside"
     }
 }
