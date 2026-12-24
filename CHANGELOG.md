@@ -4,7 +4,7 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 
 ## v2.12.5 (2026-12-24)
 
-Checked before this release was published, with test builds on a Samsung Galaxy S9, a stand-in server, a made-up account and made-up failures of the secure key: one failing start changes nothing, with the keys gone ChatCtrl says so and deletes nothing, and once they work again the same sign-in goes on. Not tried: a real server, encrypted messages from a real account, a real fingerprint, a phone with a separate security chip, and the reset with a real screen lock.
+Checked before this release was published, on a Samsung Galaxy S9 with a stand-in server, a made-up account and made-up failures of the secure key: updating from 2.12.4 with the lock on, with the right and wrong PINs and a change of PIN; the PIN's key and the sign-in's keys failing, before and after the update, and working again later; signing in again meanwhile, then going back to the earlier sign-in or deleting it; unsent messages through all of that; and the way back in with a stand-in for the fingerprint and for the screen lock. Not tried: a real server, encrypted messages from a real account, a real fingerprint or screen lock, and a phone with a separate security chip. The same repair of the PIN lock, as released in MemoCtrl 0.16.1, brought one phone with this fault back in.
 
 ### Fixed
 - **A saved sign-in is never deleted because the phone can't open it for a moment.** When the phone's secure storage failed at a start, ChatCtrl took the account for signed out and deleted its messages and message keys from the phone. Now nothing is deleted: ChatCtrl says that the sign-in can't be opened, and tries again at every start.
