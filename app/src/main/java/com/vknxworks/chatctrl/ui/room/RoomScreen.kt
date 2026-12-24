@@ -164,6 +164,8 @@ import com.vknxworks.chatctrl.ui.SettingRow
 import com.vknxworks.chatctrl.ui.TextInputDialog
 import com.vknxworks.chatctrl.ui.copyText
 import com.vknxworks.chatctrl.ui.shareText
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.matrix.rustcomponents.sdk.Membership
 import androidx.compose.ui.res.stringResource
@@ -183,6 +185,10 @@ private sealed interface ComposerMode {
     data class Reply(val item: TimelineEntry.Message) : ComposerMode
     data class Edit(val item: TimelineEntry.Message) : ComposerMode
 }
+
+private class ComposerNow(val text: TextFieldValue, val mode: ComposerMode, val mentions: List<String>, val staged: List<Uri>)
+
+private val openComposers = OpenComposers<ComposerNow>()
 
 @Composable
 fun RoomScreen(
@@ -294,14 +300,47 @@ fun RoomScreen(
     // Drafts: restore what was typed last time, keep saving while typing, and save once more on leaving.
     var draftLoaded by remember { mutableStateOf(false) }
     var pendingReplyId by remember { mutableStateOf<String?>(null) }
+    var pendingEdit by remember { mutableStateOf<Pair<String, String>?>(null) }
+    val page = remember { Any() }
+    val composerKey = "${session.userId} $roomId ${threadRootId.orEmpty()}"
     LaunchedEffect(Unit) {
-        if (focusEventId == null && composer.text.isEmpty() && DeepLinks.share.value == null) {
+        val before = if (focusEventId == null) openComposers.take(composerKey, page) else null
+        if (before != null && composer.text.isEmpty() && DeepLinks.share.value == null) {
+            composer = before.text
+            mode = before.mode
+            mentions.clear()
+            mentions.addAll(before.mentions)
+            staged = before.staged
+        } else if (focusEventId == null && composer.text.isEmpty() && DeepLinks.share.value == null) {
             room.loadDraft(threadRootId)?.let { d ->
-                composer = TextFieldValue(d.plainText, TextRange(d.plainText.length))
-                (d.draftType as? org.matrix.rustcomponents.sdk.ComposerDraftType.Reply)?.let { pendingReplyId = it.eventId }
+                val edited = (d.draftType as? org.matrix.rustcomponents.sdk.ComposerDraftType.Edit)?.eventId
+                if (edited != null) {
+                    pendingEdit = edited to d.plainText
+                } else {
+                    composer = TextFieldValue(d.plainText, TextRange(d.plainText.length))
+                    (d.draftType as? org.matrix.rustcomponents.sdk.ComposerDraftType.Reply)?.let { pendingReplyId = it.eventId }
+                }
             }
         }
+        if (pendingEdit == null) draftLoaded = true
+    }
+    // An unfinished edit waits for its message, so it can't be sent as a new one by accident; if that doesn't show up, the text still comes back.
+    val latestEntries by androidx.compose.runtime.rememberUpdatedState(entries)
+    LaunchedEffect(pendingEdit) {
+        val (id, text) = pendingEdit ?: return@LaunchedEffect
+        val item = kotlinx.coroutines.withTimeoutOrNull(5_000) {
+            androidx.compose.runtime.snapshotFlow { latestEntries.firstOrNull { it is TimelineEntry.Message && it.eventId == id } as? TimelineEntry.Message }
+                .filterNotNull().first()
+        }
+        if (composer.text.isEmpty()) {
+            composer = TextFieldValue(text, TextRange(text.length))
+            if (item != null) mode = ComposerMode.Edit(item)
+        }
+        pendingEdit = null
         draftLoaded = true
+    }
+    androidx.compose.runtime.SideEffect {
+        if (draftLoaded && focusEventId == null) openComposers.shows(composerKey, page, ComposerNow(composer, mode, mentions.toList(), staged))
     }
     LaunchedEffect(pendingReplyId, entries) {
         val id = pendingReplyId ?: return@LaunchedEffect
@@ -318,7 +357,7 @@ fun RoomScreen(
     val latestMode by androidx.compose.runtime.rememberUpdatedState(mode)
     DisposableEffect(Unit) {
         onDispose {
-            if (draftLoaded && focusEventId == null) {
+            if (draftLoaded && focusEventId == null && openComposers.left(composerKey, page)) {
                 room.saveDraft(latestComposer, (latestMode as? ComposerMode.Reply)?.item?.eventId, (latestMode as? ComposerMode.Edit)?.item?.eventId, threadRootId)
             }
         }

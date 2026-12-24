@@ -1,6 +1,7 @@
 package com.vknxworks.chatctrl.data
 
 import android.content.Context
+import android.content.SharedPreferences
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,32 +37,15 @@ class Drafts(private val context: Context) {
     }
 
     // The index holds the start of unsent messages, so it is encrypted with the Keystore key (SecureBox).
-    private fun load(): Map<String, String> = runCatching {
-        val saved = sp.getString(KEY_ENC, null)
-        val raw = saved?.let { SecureBox.decrypt(it) }
-        // It can't be opened now: what is saved from here on goes beside it.
-        asideNow = saved != null && raw == null
-        fun parse(text: String): Map<String, String> = JSONObject(text).let { o -> o.keys().asSequence().associateWith { o.getString(it) } }
-        val now = parse(raw ?: sp.getString(KEY_PLAIN, null) ?: "{}")
-        val aside = sp.getString(KEY_ASIDE, null)?.let { SecureBox.decrypt(it) }?.let(::parse)
-        val map = aside.orEmpty() + now
-        if (aside != null) runCatching { save(map, asideBack = true) }
-        // Older versions stored the index in plain text: encrypt it once and drop the plain copy.
-        if (sp.contains(KEY_PLAIN)) runCatching { save(map) }
-        map
-    }.getOrDefault(emptyMap())
-
-    private var asideNow = false
-
-    private fun save(map: Map<String, String>, asideBack: Boolean = false) {
-        val json = JSONObject(map as Map<*, *>).toString()
-        val edit = sp.edit().putString(KEY_ENC, SecureBox.encrypt(json)).remove(KEY_PLAIN)
-        if (asideBack) edit.remove(KEY_ASIDE)
-        // Only one is kept: the first, which has been collected the longest.
-        if (asideNow && !sp.contains(KEY_ASIDE)) edit.putString(KEY_ASIDE, sp.getString(KEY_ENC, null))
-        asideNow = false
-        edit.apply()
+    private val index by lazy {
+        DraftIndex(
+            sp, SecureBox,
+            { map -> JSONObject(map as Map<*, *>).toString() },
+            { text -> JSONObject(text).let { o -> o.keys().asSequence().associateWith { o.getString(it) } } },
+        )
     }
+
+    private fun load(): Map<String, String> = runCatching { index.load() }.getOrDefault(emptyMap())
 
     fun set(roomId: String, text: String?) {
         // Never before the saved index is in: saving a map without it would drop the other chats' draft lines.
@@ -70,7 +54,7 @@ class Drafts(private val context: Context) {
         if (text.isNullOrBlank()) next.remove(roomId) else next[roomId] = text.lineSequence().first().take(120)
         if (next == _all.value) return
         _all.value = next
-        runCatching { save(next) }
+        runCatching { index.save(next) }
     }
 
     fun clearAll() {
@@ -80,6 +64,49 @@ class Drafts(private val context: Context) {
         // Written straight away: this runs during sign-out, and the app may be closed right after.
         sp.edit().clear().commit()
     }
+}
+
+/** The saved index. A text that can't be opened now is never written over: it is put aside, and joins in again once it opens. */
+internal class DraftIndex(
+    private val sp: SharedPreferences,
+    private val box: TextBox,
+    private val write: (Map<String, String>) -> String,
+    private val read: (String) -> Map<String, String>,
+) {
+    /** The saved index can't be opened now: the next save puts it aside. */
+    private var closed = false
+
+    fun load(): Map<String, String> {
+        val saved = sp.getString(KEY_ENC, null)
+        val now = saved?.let(::open)
+        closed = saved != null && now == null
+        // Oldest first, so that what was typed last counts.
+        val aside = asideKeys().mapNotNull { key -> sp.getString(key, null)?.let(::open)?.let { key to it } }
+        val plain = sp.getString(KEY_PLAIN, null)?.let { text -> runCatching { read(text) }.getOrNull() }
+        val map = aside.fold(emptyMap<String, String>()) { all, (_, one) -> all + one } + (now ?: plain).orEmpty()
+        // Older versions stored the index in plain text: encrypt it once and drop the plain copy.
+        if (aside.isNotEmpty() || sp.contains(KEY_PLAIN)) runCatching { save(map, joined = aside.map { it.first }) }
+        return map
+    }
+
+    fun save(map: Map<String, String>, joined: List<String> = emptyList()) {
+        // First the new text: if that fails, nothing changes.
+        val text = box.encrypt(write(map))
+        val edit = sp.edit().putString(KEY_ENC, text).remove(KEY_PLAIN)
+        joined.forEach { edit.remove(it) }
+        if (closed) {
+            val last = asideKeys().lastOrNull()?.removePrefix(KEY_ASIDE)
+            edit.putString(if (last == null) KEY_ASIDE else KEY_ASIDE + ((last.toIntOrNull() ?: 1) + 1), sp.getString(KEY_ENC, null))
+        }
+        edit.apply()
+        closed = false
+    }
+
+    private fun open(encoded: String): Map<String, String>? =
+        runCatching { (box.open(encoded) as? Secret.Text)?.let { read(it.value) } }.getOrNull()
+
+    /** "index_enc_aside", then "index_enc_aside2", "index_enc_aside3" ... */
+    private fun asideKeys(): List<String> = sp.all.keys.filter { it.startsWith(KEY_ASIDE) }.sortedBy { it.removePrefix(KEY_ASIDE).toIntOrNull() ?: 1 }
 
     private companion object {
         const val KEY_PLAIN = "index"

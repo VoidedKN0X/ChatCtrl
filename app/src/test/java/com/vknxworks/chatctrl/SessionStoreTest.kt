@@ -180,7 +180,7 @@ class SessionStoreTest {
 }
 
 /** SharedPreferences in memory. */
-private class FakePrefs(private val map: MutableMap<String, Any?>) : SharedPreferences {
+internal class FakePrefs(private val map: MutableMap<String, Any?>) : SharedPreferences {
     override fun getAll() = map.toMap()
     override fun getString(k: String, d: String?) = map[k] as String? ?: d
     @Suppress("UNCHECKED_CAST")
