@@ -72,7 +72,7 @@ data class Earlier(val id: String, val session: StoredSession?)
 
 /** The [SessionStore] on the phone. */
 fun SessionStore(context: Context, vault: LockVault, sealing: () -> Boolean) = SessionStore(
-    context.getSharedPreferences("session", Context.MODE_PRIVATE),
+    com.vknxworks.chatctrl.data.lock.TwicePrefs.of(context, "session"),
     SecureBox,
     object : Sealer {
         override val isOpen get() = vault.isOpen
@@ -93,6 +93,9 @@ fun SessionStore(context: Context, vault: LockVault, sealing: () -> Boolean) = S
  * The saved text is the only way into the databases, and those can hold message keys that are nowhere else. So a text
  * that can't be opened is never written over or thrown away: a new sign-in puts it beside itself ([earlier]) until
  * the user goes back to it or deletes it.
+ *
+ * On the phone it is kept twice ([TwicePrefs]). When neither can be read, that isn't "signed out": [read] says
+ * [Saved.Unreadable], and once a new sign-in has set it aside, [mayMissSome] keeps the databases it belongs to.
  */
 class SessionStore(
     private val sp: SharedPreferences,
@@ -102,6 +105,11 @@ class SessionStore(
     private val write: (StoredSession) -> String,
     private val parse: (String) -> StoredSession?,
 ) {
+    private val twice = sp as? com.vknxworks.chatctrl.data.lock.TwicePrefs
+
+    /** Something saved can't be read any more, so a folder that belongs to nothing known may still belong to that. */
+    val mayMissSome: Boolean get() = twice != null && (twice.unreadable || twice.hasAside)
+
     private fun open(text: String?): Saved {
         val plain = when (val s = box.open(text ?: return Saved.None)) {
             is Secret.Text -> s.value
@@ -129,7 +137,7 @@ class SessionStore(
 
     /** What is saved, and whether it can be opened now. */
     @Synchronized
-    fun read(): Saved = when (val s = open(sp.getString(CURRENT, null))) {
+    fun read(): Saved = if (twice?.unreadable == true) Saved.Unreadable(busy = false) else when (val s = open(sp.getString(CURRENT, null))) {
         is Saved.Open -> Saved.Open(withRenewed(s.session, sp.getString(RENEWED, null)))
         else -> s
     }
@@ -139,11 +147,15 @@ class SessionStore(
 
     /** Whether a session is saved at all, even one that can't be decrypted right now. */
     @Synchronized
-    fun hasSaved(): Boolean = sp.contains(CURRENT)
+    fun hasSaved(): Boolean = twice?.unreadable == true || sp.contains(CURRENT)
 
     /** A sign-in has started and gets the folder [directory]: it may go when nothing comes of it. */
     @Synchronized
-    fun starting(directory: String) = commit(sp.edit().putStringSet(DISCARD, discarded() + directory))
+    fun starting(directory: String) {
+        // Your choice to go on without what can't be read: it is set aside, not deleted.
+        check(twice?.startNew() != false) { "not set aside" }
+        commit(sp.edit().putStringSet(DISCARD, discarded() + directory))
+    }
 
     /** Folders that belong to nothing: a sign-in that never finished, or an account that was signed out. */
     @Synchronized
@@ -242,7 +254,7 @@ class SessionStore(
         val present = load()?.directory
         val go = when {
             directory != null -> setOf(directory) - setOfNotNull(present)
-            present != null && earlierIds() == listOf(id) -> folders.toSet() - present
+            present != null && earlierIds() == listOf(id) && !mayMissSome -> folders.toSet() - present
             else -> emptySet()
         }
         commit(sp.edit().remove(EARLIER + id).remove(EARLIER_RENEWED + id).putStringSet(DISCARD, discarded() + go))
@@ -254,7 +266,7 @@ class SessionStore(
 
     /** "Forgot PIN?": everything goes. */
     @Synchronized
-    fun clearAll() = commit(sp.edit().clear())
+    fun clearAll() = if (twice != null) check(twice.forget()) { "not everything could be deleted" } else commit(sp.edit().clear())
 
     private companion object {
         const val CURRENT = "current"

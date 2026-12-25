@@ -381,7 +381,7 @@ class AppGraph(val context: Context) {
         store.signedOut(s?.paths?.directory)
         runCatching { s?.paths?.deleteAll() }
         // Folders nothing is known about go as well, unless one may belong to an earlier sign-in that is kept.
-        runCatching { if (store.earlier().isEmpty()) removeOrphanSessions(keep = null) else removeDiscarded() }
+        runCatching { if (store.earlier().isEmpty() && !store.mayMissSome) removeOrphanSessions(keep = null) else removeDiscarded() }
         refreshEarlier()
         wipeLocalLeftovers()
         runCatching { com.vknxworks.chatctrl.notify.Notifier.schedule(context, false) }
