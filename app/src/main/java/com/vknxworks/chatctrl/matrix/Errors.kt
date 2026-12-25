@@ -21,6 +21,7 @@ fun Throwable.userMessage(): String {
         is QrLoginProblem -> return message.orEmpty()
         is com.vknxworks.chatctrl.data.SignInBackException -> return Strings.str(R.string.session_back)
         is com.vknxworks.chatctrl.data.SignInNotKeptException -> return Strings.str(R.string.session_not_kept)
+        is com.vknxworks.chatctrl.data.SignInNotSavedException -> return Strings.str(R.string.session_not_saved)
         is RoomUnsureException -> return Strings.str(R.string.room_unsure)
         is HumanQrLoginException -> return Strings.str(
             when (this) {

@@ -1030,4 +1030,5 @@
     <string name="unread_not_deleted">Un fichier endommagé contenant une connexion précédente n\'a pas pu être supprimé. Il est encore sur ce téléphone, chiffré.</string>
     <string name="session_back">Votre connexion enregistrée est de nouveau lisible. ChatCtrl l\'ouvre.</string>
     <string name="session_not_kept">La connexion précédente n\'a pas pu être conservée, la nouvelle n\'a donc pas été enregistrée. Revenez en arrière, choisissez le serveur et réessayez.</string>
+    <string name="session_not_saved">La connexion n\'a pas pu être enregistrée sur ce téléphone et a donc été annulée. Vérifiez si le stockage est plein, revenez en arrière, choisissez le serveur et réessayez.</string>
 </resources>

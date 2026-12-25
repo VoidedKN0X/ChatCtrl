@@ -76,6 +76,9 @@ class SignInBackException : Exception()
 /** The earlier sign-in couldn't be set aside, so the new one wasn't saved. */
 class SignInNotKeptException : Exception()
 
+/** The phone couldn't save it (its storage is full, for example); what was saved before is still there. */
+class SignInNotSavedException : Exception()
+
 /** The [SessionStore] on the phone. */
 fun SessionStore(context: Context, vault: LockVault, sealing: () -> Boolean) = SessionStore(
     // One process only: two would each write what they had read.
@@ -138,6 +141,28 @@ class SessionStore(
 
     private fun commit(edit: SharedPreferences.Editor) = check(edit.commit()) { "not saved" }
 
+    /**
+     * For another account taking the place of the present one. Preferences keep a save that failed in memory, and the next
+     * one that works would write it after all: the sign-in that was given up here would be opened at the next start. So
+     * everything goes back to what it was. Renewed tokens and a sign-out aren't taken back: at the server they are done.
+     */
+    private fun commitOrTakeBack(edit: SharedPreferences.Editor) {
+        val before = sp.all.toMap()
+        if (edit.commit()) return
+        val back = sp.edit().clear()
+        for ((k, v) in before) @Suppress("UNCHECKED_CAST") when (v) {
+            is String -> back.putString(k, v)
+            is Set<*> -> back.putStringSet(k, v as Set<String>)
+            is Boolean -> back.putBoolean(k, v)
+            is Int -> back.putInt(k, v)
+            is Long -> back.putLong(k, v)
+            is Float -> back.putFloat(k, v)
+        }
+        // In memory from here on, whether the disk takes it or not.
+        back.commit()
+        throw SignInNotSavedException()
+    }
+
     /** Tokens renewed while the session itself couldn't be opened belong to it as long as it is the same device. */
     private fun withRenewed(s: StoredSession, renewed: String?): StoredSession {
         val r = (open(renewed) as? Saved.Open)?.session ?: return s
@@ -191,7 +216,7 @@ class SessionStore(
         if (stillUnread() && twice?.startNew() == false) throw SignInNotKeptException()
         val edit = sp.edit().putString(CURRENT, text(session)).putStringSet(DISCARD, discarded() - session.directory).remove(RENEWED)
         keepCurrent(edit)
-        commit(edit)
+        commitOrTakeBack(edit)
     }
 
     private fun keepCurrent(edit: SharedPreferences.Editor) {
@@ -262,7 +287,7 @@ class SessionStore(
         val s = earlier().firstOrNull { it.id == id }?.session ?: return false
         val edit = sp.edit().putString(CURRENT, text(s)).remove(RENEWED).remove(EARLIER + id).remove(EARLIER_RENEWED + id)
         keepCurrent(edit)
-        commit(edit)
+        commitOrTakeBack(edit)
         return true
     }
 

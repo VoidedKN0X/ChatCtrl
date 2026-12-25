@@ -40,8 +40,7 @@ class SessionTwiceTest {
     }
 
     /** ChatCtrl starts. */
-    private fun start(twice: Boolean = true): SessionStore {
-        val prefs = FakePrefs(map)
+    private fun start(twice: Boolean = true, prefs: FakePrefs = FakePrefs(map)): SessionStore {
         return SessionStore(
             if (twice) TwicePrefs(prefs, xml, copy, null) { it.run() } else prefs, Box, Off, { false },
             { s -> listOf(s.userId, s.deviceId, s.homeserverUrl, s.accessToken, s.refreshToken, s.databaseKey, s.directory).joinToString("|") },
@@ -248,5 +247,76 @@ class SessionTwiceTest {
             dir.setWritable(true)
         }
         assertEquals(Saved.Unreadable(busy = false), read())
+    }
+
+    /** [block] runs while neither of the two files can be written. */
+    private fun fullPhone(prefs: FakePrefs, block: () -> Unit) {
+        val inTheWay = File(copy.path + ".tmp/x").apply { parentFile!!.mkdirs(); writeText("x") }
+        prefs.full = true
+        block()
+        prefs.full = false
+        inTheWay.parentFile!!.deleteRecursively()
+    }
+
+    /** Its device is signed out at the server again and its folder deleted, so nothing may open it later. */
+    @Test
+    fun aSignInThatCouldNotBeSavedIsNotSavedLater() = listOf(true, false).forEach { twice ->
+        map.clear()
+        dir.walkBottomUp().filter { it.isFile }.forEach { it.delete() }
+        start(twice).run { starting("dir-A"); signedIn(session("A")) }
+        val prefs = FakePrefs(map)
+        val s = start(twice, prefs)
+        s.starting("dir-B")
+        fullPhone(prefs) {
+            assertTrue(runCatching { s.signedIn(session("B")) }.isFailure)
+            assertEquals(Saved.Open(session("A")), s.read())
+            assertEquals(emptyList<Any>(), s.earlier())
+        }
+        // Later saves that work: another try, and a renewed token.
+        s.starting("dir-C")
+        s.renewed(session("A").copy(accessToken = "t2"))
+        start(twice).run {
+            assertEquals(Saved.Open(session("A").copy(accessToken = "t2")), read())
+            assertEquals(emptyList<Any>(), earlier())
+            assertEquals("its folder may go", setOf("dir-B", "dir-C"), discarded())
+        }
+    }
+
+    @Test
+    fun aFirstSignInThatCouldNotBeSavedLeavesNothing() {
+        val prefs = FakePrefs(map)
+        val s = start(prefs = prefs)
+        s.starting("dir-B")
+        fullPhone(prefs) { assertTrue(runCatching { s.signedIn(session("B")) }.isFailure) }
+        assertEquals(Saved.None, s.read())
+        s.starting("dir-C")
+        assertEquals(Saved.None, start().read())
+        assertEquals(setOf("dir-B", "dir-C"), start().discarded())
+    }
+
+    @Test
+    fun goingBackThatCouldNotBeSavedLeavesThePresentOne() {
+        start().run { starting("dir-A"); signedIn(session("A")); starting("dir-B"); signedIn(session("B")) }
+        val prefs = FakePrefs(map)
+        val s = start(prefs = prefs)
+        fullPhone(prefs) { assertTrue(runCatching { s.goBackTo(s.earlier().single().id) }.isFailure) }
+        s.starting("dir-C")
+        start().run {
+            assertEquals(Saved.Open(session("B")), read())
+            assertEquals(listOf(session("A")), earlier().map { it.session })
+        }
+    }
+
+    /** Going on without the unreadable one worked, saving the new one didn't: what was set aside stays kept. */
+    @Test
+    fun setAsideAndThenNotSavedStillKeepsTheOldOne() = unreadForAMoment { _ ->
+        starting("dir-B")
+        val prefs = FakePrefs(map)
+        val s = start(prefs = prefs)
+        assertEquals(Saved.Unreadable(busy = false), s.read())
+        fullPhone(prefs) { assertTrue(runCatching { s.signedIn(session("B")) }.isFailure) }
+        s.runCatching { starting("dir-C") }
+        assertTrue(start().read() !is Saved.Open)
+        assertTrue("its folder isn't cleaned up", start().mayMissSome)
     }
 }

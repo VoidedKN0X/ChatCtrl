@@ -179,21 +179,25 @@ class SessionStoreTest {
     }
 }
 
-/** SharedPreferences in memory. */
+/** SharedPreferences; [map] is the disk. As Android's, they keep in memory what a [full] disk didn't take. */
 internal class FakePrefs(private val map: MutableMap<String, Any?>) : SharedPreferences {
-    override fun getAll() = map.toMap()
-    override fun getString(k: String, d: String?) = map[k] as String? ?: d
+    var full = false
+    private var unsaved: MutableMap<String, Any?>? = null
+    private val now get() = unsaved ?: map
+
+    override fun getAll() = now.toMap()
+    override fun getString(k: String, d: String?) = now[k] as String? ?: d
     @Suppress("UNCHECKED_CAST")
-    override fun getStringSet(k: String, d: Set<String>?) = map[k] as Set<String>? ?: d
+    override fun getStringSet(k: String, d: Set<String>?) = now[k] as Set<String>? ?: d
     override fun getInt(k: String, d: Int) = d
     override fun getLong(k: String, d: Long) = d
     override fun getFloat(k: String, d: Float) = d
     override fun getBoolean(k: String, d: Boolean) = d
-    override fun contains(k: String) = k in map
+    override fun contains(k: String) = k in now
     override fun registerOnSharedPreferenceChangeListener(l: SharedPreferences.OnSharedPreferenceChangeListener?) = Unit
     override fun unregisterOnSharedPreferenceChangeListener(l: SharedPreferences.OnSharedPreferenceChangeListener?) = Unit
     override fun edit() = object : SharedPreferences.Editor {
-        val next = map.toMutableMap()
+        val next = now.toMutableMap()
         private fun put(k: String, v: Any?) = apply { next[k] = v }
         override fun putString(k: String, v: String?) = put(k, v)
         override fun putStringSet(k: String, v: Set<String>?) = put(k, v)
@@ -203,7 +207,11 @@ internal class FakePrefs(private val map: MutableMap<String, Any?>) : SharedPref
         override fun putBoolean(k: String, v: Boolean) = put(k, v)
         override fun remove(k: String) = apply { next.remove(k) }
         override fun clear() = apply { next.clear() }
-        override fun commit(): Boolean { map.clear(); map.putAll(next); return true }
+        override fun commit(): Boolean {
+            unsaved = next.toMutableMap().takeIf { full }
+            if (!full) { map.clear(); map.putAll(next) }
+            return !full
+        }
         override fun apply() { commit() }
     }
 }

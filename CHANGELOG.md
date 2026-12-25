@@ -9,6 +9,7 @@ Not checked on a phone yet.
 ### Fixed
 - **A damaged sign-in file no longer looks like "signed out".** The sign-in, with the key to your messages on this phone, was in one small file. If that file was damaged, for example by a full phone or an empty battery, ChatCtrl took you for signed out. Now there is a second copy, encrypted in the same way and never part of a phone backup, and ChatCtrl repairs one from the other.
 - If neither can be read, ChatCtrl says so and deletes nothing. When you sign in again, what couldn't be read stays on this phone, encrypted, because it may hold the only key to older messages. You can delete it under You, or when you sign out. "Try again" looks once more without a restart.
+- When a new sign-in can't be saved, for example because the phone is full, ChatCtrl says so and keeps what was saved before. The sign-in it gave up could come back at a later start, although the server had already ended it.
 - **A damaged file can no longer turn the app lock off.** Android reads such a file as empty, and ChatCtrl then took it for "no PIN was ever set". The lock now has a second copy too. If neither can be read, ChatCtrl stays locked and offers the reset with the phone's own screen lock.
 
 ## v2.12.6 (2026-12-24)
