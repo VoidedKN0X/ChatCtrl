@@ -108,7 +108,7 @@ private fun sameHost(a: String, b: String): Boolean {
 
 /** First start: pick a homeserver, then sign in to it. */
 @Composable
-fun OnboardingFlow(signedOutMessage: String?) {
+fun OnboardingFlow(signedOutMessage: String?, unreadable: Boolean = false) {
     val graph = ChatCtrlApp.graph
     var server by remember { mutableStateOf<ServerDetails?>(null) }
     var qr by rememberSaveable { mutableStateOf(false) }
@@ -118,7 +118,7 @@ fun OnboardingFlow(signedOutMessage: String?) {
     }
     AnimatedContent(targetState = server, label = "onboarding") { details ->
         if (details == null) {
-            ServerPickerScreen(message = signedOutMessage, onServerReady = { server = it }, onQrSignIn = { qr = true })
+            ServerPickerScreen(message = signedOutMessage, unreadable = unreadable, onServerReady = { server = it }, onQrSignIn = { qr = true })
         } else {
             BackHandler { graph.auth.reset(); server = null }
             LoginScreen(details, onBack = { graph.auth.reset(); server = null })
@@ -127,7 +127,7 @@ fun OnboardingFlow(signedOutMessage: String?) {
 }
 
 @Composable
-fun ServerPickerScreen(message: String?, onServerReady: (ServerDetails) -> Unit, onQrSignIn: () -> Unit = {}) {
+fun ServerPickerScreen(message: String?, unreadable: Boolean = false, onServerReady: (ServerDetails) -> Unit, onQrSignIn: () -> Unit = {}) {
     val graph = ChatCtrlApp.graph
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
@@ -239,10 +239,16 @@ fun ServerPickerScreen(message: String?, onServerReady: (ServerDetails) -> Unit,
                     )
                 }
             }
-            error?.let { e ->
+            // What can't be opened stays there to be tried again, whatever else goes wrong meanwhile.
+            (error ?: message.takeIf { unreadable && busy == null })?.let { e ->
                 item {
                     Card(shape = com.vknxworks.chatctrl.ui.CtrlShapes.Card, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
                         Text(e, Modifier.padding(14.dp), color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.bodyMedium)
+                        if (unreadable && busy == null) {
+                            TextButton(onClick = { graph.tryAgain() }, modifier = Modifier.align(Alignment.End).padding(horizontal = 6.dp).padding(bottom = 4.dp)) {
+                                Text(stringResource(R.string.lock_try_again), color = MaterialTheme.colorScheme.onErrorContainer)
+                            }
+                        }
                     }
                 }
             }

@@ -4,6 +4,8 @@ import com.vknxworks.chatctrl.data.Saved
 import com.vknxworks.chatctrl.data.Sealer
 import com.vknxworks.chatctrl.data.Secret
 import com.vknxworks.chatctrl.data.SessionStore
+import com.vknxworks.chatctrl.data.SignInBackException
+import com.vknxworks.chatctrl.data.SignInNotKeptException
 import com.vknxworks.chatctrl.data.StoredSession
 import com.vknxworks.chatctrl.data.TextBox
 import com.vknxworks.chatctrl.data.lock.TwicePrefs
@@ -182,5 +184,69 @@ class SessionTwiceTest {
     fun aFirstStartIsJustThat() {
         assertEquals(Saved.None, start().read())
         assertFalse(start().hasSaved())
+    }
+
+    /** Neither file can be read at the start; [block] runs in that start and can bring the copy back. */
+    private fun unreadForAMoment(block: SessionStore.(comesBack: () -> Unit) -> Unit) {
+        start().run { starting("dir-A"); signedIn(session("A")) }
+        val whole = copy.readText()
+        damage()
+        copy.writeText("x")
+        start().run {
+            assertEquals(Saved.Unreadable(busy = false), read())
+            block { copy.writeText(whole) }
+        }
+    }
+
+    @Test
+    fun whatCanBeReadAgainIsReadWithoutARestart() = unreadForAMoment { comesBack ->
+        comesBack()
+        assertEquals(Saved.Open(session("A")), read())
+        assertEquals("nothing was set aside for it", false, keepsUnread)
+        assertEquals(Saved.Open(session("A")), start().read())
+    }
+
+    @Test
+    fun aNewSignInStopsWhenTheSavedOneIsBack() = unreadForAMoment { comesBack ->
+        comesBack()
+        assertTrue(runCatching { starting("dir-B") }.exceptionOrNull() is SignInBackException)
+        assertEquals(Saved.Open(session("A")), read())
+        assertEquals(emptySet<String>(), discarded())
+    }
+
+    /** Only choosing a server changes nothing yet: the next start can still find the old one. */
+    @Test
+    fun aSignInThatIsNotFinishedSetsNothingAside() = unreadForAMoment { comesBack ->
+        starting("dir-B")
+        assertEquals(emptyList<String>(), aside())
+        assertEquals(Saved.Unreadable(busy = false), read())
+        comesBack()
+        assertEquals(Saved.Open(session("A")), start().read())
+    }
+
+    @Test
+    fun oneThatIsBackWhenTheNewSignInEndsStaysBesideIt() = unreadForAMoment { comesBack ->
+        starting("dir-B")
+        comesBack()
+        signedIn(session("B"))
+        assertEquals(Saved.Open(session("B")), start().read())
+        assertEquals(listOf(session("A")), start().earlier().map { it.session })
+        assertFalse(start().keepsUnread)
+    }
+
+    @Test
+    fun aNewSignInIsNotSavedWhenTheOldOneCannotBeKept() = unreadForAMoment { _ ->
+        starting("dir-B")
+        // The damaged copy can't be moved away: its folder is gone from under it.
+        copy.delete()
+        File(copy, "x").apply { parentFile!!.mkdirs() }.writeText("x")
+        val dir = copy.parentFile!!
+        dir.setWritable(false)
+        try {
+            assertTrue(runCatching { signedIn(session("B")) }.exceptionOrNull() is SignInNotKeptException)
+        } finally {
+            dir.setWritable(true)
+        }
+        assertEquals(Saved.Unreadable(busy = false), read())
     }
 }

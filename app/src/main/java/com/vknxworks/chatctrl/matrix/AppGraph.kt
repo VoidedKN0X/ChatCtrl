@@ -31,7 +31,8 @@ sealed interface AppState {
     data object Loading : AppState
     /** The saved session is sealed by the app lock: it opens again after unlocking. */
     data object Locked : AppState
-    data class SignedOut(val message: String? = null) : AppState
+    /** [unreadable]: something is saved that can't be opened now; it can be tried again ([AppGraph.tryAgain]). */
+    data class SignedOut(val message: String? = null, val unreadable: Boolean = false) : AppState
     data class SignedIn(val session: MatrixSession) : AppState
 }
 
@@ -102,13 +103,23 @@ class AppGraph(val context: Context) {
         store.read()
     }
 
+    /** Looks again at a saved sign-in that couldn't be opened. */
+    fun tryAgain() {
+        if ((_state.value as? AppState.SignedOut)?.unreadable != true) return
+        _state.value = AppState.Loading
+        scope.launch {
+            withContext(Dispatchers.IO) { auth.reset() }
+            open(readPatiently())
+        }
+    }
+
     private suspend fun open(saved: Saved) {
         when (saved) {
             Saved.None -> _state.value = AppState.SignedOut()
             // It's opened after unlocking (onUnlocked).
             Saved.Locked -> _state.value = AppState.Locked
             // Nothing is thrown away: a new sign-in goes beside it, and it is tried again at every start.
-            is Saved.Unreadable -> _state.value = AppState.SignedOut(Strings.str(R.string.session_unreadable))
+            is Saved.Unreadable -> _state.value = AppState.SignedOut(Strings.str(R.string.session_unreadable), unreadable = true)
             is Saved.Open -> if (restore(saved.session) == null) {
                 _state.value = AppState.SignedOut(Strings.str(R.string.couldn_t_open_your_saved_session))
             }
@@ -223,8 +234,9 @@ class AppGraph(val context: Context) {
                     runCatching { com.vknxworks.chatctrl.notify.Push.disable(context, s) }
                     s.logout()
                 } == true
-                // Known from here on, also when the app is closed before the rest is done.
-                if (signedOut) vault.startReset(SIGNED_OUT) else runCatching { s.shutdown() }
+                // Known from here on, also when the app is closed before the rest is done. When that can't be written, the
+                // first note still stands, and a reset that is cut off only tries to sign out once more.
+                if (signedOut) runCatching { vault.startReset(SIGNED_OUT) } else runCatching { s.shutdown() }
             }
             runCatching { com.vknxworks.chatctrl.notify.Push.disable(context, null) }
             store.clearAll()

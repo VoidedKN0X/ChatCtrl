@@ -483,6 +483,22 @@ class TwicePrefsTest {
         }
     }
 
+    @Test fun afterTryAgainThatWorksNothingIsMissing() {
+        start(null).edit().putString("list", "x").commit()
+        val good = copy.readBytes()
+        file.writeText("zz"); copy.writeText("zz")
+        start(null).let { p ->
+            assertFalse(p.reload()); assertTrue(p.unreadable)
+            copy.writeBytes(good)
+            assertTrue(p.reload()); assertEquals("x", p.getString("list", null))
+            assertFalse(p.hasAside)
+            asides().single().let { assertTrue(it.name, ".replaced-" in it.name); assertEquals("zz", it.readText()) }
+        }
+        // One that doesn't work: what is put aside after it may hold something that is nowhere else.
+        file.writeText("zz"); copy.writeText("zz")
+        start(null).let { p -> assertFalse(p.reload()); assertTrue(p.unreadable); assertTrue(p.startNew()); assertTrue(p.hasAside) }
+    }
+
     @Test fun afterTryAgainWhatWasNotGivenOutIsStillPutAside() {
         start(null).edit().putString("list", "x").commit()
         badMoment(null) { p ->

@@ -1031,4 +1031,6 @@
     <string name="unread_kept">Een eerdere aanmelding die niet kon worden gelezen, wordt nog versleuteld op deze telefoon bewaard, omdat de enige sleutel tot oudere berichten erin kan zitten.</string>
     <string name="unread_delete_too">Ook verwijderen. Oudere berichten zijn dan misschien nooit meer te lezen.</string>
     <string name="unread_not_deleted">Een beschadigd bestand met een eerdere aanmelding kon niet worden verwijderd. Het staat nog versleuteld op deze telefoon.</string>
+    <string name="session_back">Je opgeslagen aanmelding kan weer worden gelezen. ChatCtrl opent ze.</string>
+    <string name="session_not_kept">De eerdere aanmelding kon niet worden bewaard, dus de nieuwe is niet opgeslagen. Ga terug, kies de server en probeer het opnieuw.</string>
 </resources>

@@ -1098,4 +1098,6 @@
     <string name="unread_kept">An earlier sign-in that couldn\'t be read is still kept on this phone, encrypted, because it may hold the only key to older messages.</string>
     <string name="unread_delete_too">Delete it as well. Older messages may then never be readable again.</string>
     <string name="unread_not_deleted">A damaged file with an earlier sign-in couldn\'t be deleted. It\'s still on this phone, encrypted.</string>
+    <string name="session_back">Your saved sign-in can be read again. ChatCtrl opens it.</string>
+    <string name="session_not_kept">The earlier sign-in couldn\'t be kept, so the new one wasn\'t saved. Go back, choose the server and try again.</string>
 </resources>

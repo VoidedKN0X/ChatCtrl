@@ -18,6 +18,7 @@ import org.matrix.rustcomponents.sdk.SsoHandler
 import uniffi.matrix_sdk.OAuthAuthorizationData
 import com.vknxworks.chatctrl.Strings
 import com.vknxworks.chatctrl.R
+import com.vknxworks.chatctrl.data.SignInBackException
 
 /** What a homeserver lets you do on the sign-in screen. */
 data class ServerDetails(
@@ -77,7 +78,7 @@ class AuthService(private val graph: AppGraph) {
     /** Looks the server up (with .well-known), checks it supports sliding sync and reads its sign-in options. */
     suspend fun discover(address: String): ServerDetails = withContext(Dispatchers.IO) {
         reset()
-        val newPaths = graph.factory.newPaths()
+        val newPaths = newPaths()
         paths = newPaths
         try {
             val c = graph.factory.loginBuilder(newPaths, address).build()
@@ -160,7 +161,7 @@ class AuthService(private val graph: AppGraph) {
             // list asks for, so only https servers are accepted.
             if (server.trim().startsWith("http://", ignoreCase = true)) throw QrLoginProblem(Strings.str(R.string.qr_server_not_https))
             reset()
-            val newPaths = graph.factory.newPaths()
+            val newPaths = newPaths()
             paths = newPaths
             val built = graph.factory.loginBuilder(newPaths, server).build()
             client = built
@@ -199,10 +200,24 @@ class AuthService(private val graph: AppGraph) {
         runCatching { qrTask?.cancel() }
     }
 
+    private fun newPaths() = try {
+        graph.factory.newPaths()
+    } catch (e: SignInBackException) {
+        graph.tryAgain()
+        throw e
+    }
+
     private suspend fun finish(c: Client): MatrixSession {
         val p = paths ?: error(Strings.str(R.string.no_session_folder))
         val stored = graph.factory.toStored(c.session(), p)
-        graph.store.signedIn(stored)
+        try {
+            graph.store.signedIn(stored)
+        } catch (t: Throwable) {
+            // Not saved: it doesn't stay behind as a device at the server either.
+            runCatching { c.logout() }
+            reset()
+            throw t
+        }
         // The login client and the real one share the same databases, so the first must be closed before the second opens.
         c.close()
         client = null

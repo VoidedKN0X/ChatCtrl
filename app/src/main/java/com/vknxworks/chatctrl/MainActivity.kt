@@ -98,7 +98,7 @@ class MainActivity : ComponentActivity() {
                             if (!locked) {
                                 when (val s = state) {
                                     AppState.Loading, AppState.Locked -> CenteredLoading()
-                                    is AppState.SignedOut -> OnboardingFlow(s.message)
+                                    is AppState.SignedOut -> OnboardingFlow(s.message, s.unreadable)
                                     is AppState.SignedIn -> savedMain.SaveableStateProvider("main:${s.session.userId}") {
                                         // Unverified devices are asked to confirm it's you before the chats appear.
                                         com.vknxworks.chatctrl.ui.onboarding.VerifyGate(s.session) { MainNav(s.session) }

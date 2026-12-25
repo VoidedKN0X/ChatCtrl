@@ -1028,4 +1028,6 @@
     <string name="unread_kept">Eine frühere Anmeldung, die nicht gelesen werden konnte, ist noch verschlüsselt auf diesem Telefon gespeichert, weil sie den einzigen Schlüssel zu älteren Nachrichten enthalten kann.</string>
     <string name="unread_delete_too">Ebenfalls löschen. Ältere Nachrichten sind dann vielleicht nie wieder lesbar.</string>
     <string name="unread_not_deleted">Eine beschädigte Datei mit einer früheren Anmeldung konnte nicht gelöscht werden. Sie ist noch verschlüsselt auf diesem Telefon.</string>
+    <string name="session_back">Deine gespeicherte Anmeldung ist wieder lesbar. ChatCtrl öffnet sie.</string>
+    <string name="session_not_kept">Die frühere Anmeldung konnte nicht aufbewahrt werden, daher wurde die neue nicht gespeichert. Geh zurück, wähle den Server und versuche es erneut.</string>
 </resources>

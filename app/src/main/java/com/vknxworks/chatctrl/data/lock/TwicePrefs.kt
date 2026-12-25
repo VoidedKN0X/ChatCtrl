@@ -157,6 +157,7 @@ class TwicePrefs internal constructor(
     fun reload(): Boolean {
         if (!nothingRead) return false
         onlyCopy = false
+        missing = false
         start(known = true)
         return !nothingRead
     }

@@ -19,6 +19,8 @@ fun Throwable.userMessage(): String {
         is ClientBuildException.ServerUnreachable -> return Strings.str(R.string.couldn_t_reach_the_server_check_the)
         is OAuthException.Cancelled -> return Strings.str(R.string.sign_in_was_cancelled)
         is QrLoginProblem -> return message.orEmpty()
+        is com.vknxworks.chatctrl.data.SignInBackException -> return Strings.str(R.string.session_back)
+        is com.vknxworks.chatctrl.data.SignInNotKeptException -> return Strings.str(R.string.session_not_kept)
         is RoomUnsureException -> return Strings.str(R.string.room_unsure)
         is HumanQrLoginException -> return Strings.str(
             when (this) {

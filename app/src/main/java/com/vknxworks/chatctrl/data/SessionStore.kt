@@ -70,6 +70,12 @@ sealed interface Saved {
 /** An account from before the one that is signed in now, kept with its databases. [session] is null while it can't be opened. */
 data class Earlier(val id: String, val session: StoredSession?)
 
+/** The saved sign-in couldn't be read at the start of the app, and now it can: it is opened instead of a new one. */
+class SignInBackException : Exception()
+
+/** The earlier sign-in couldn't be set aside, so the new one wasn't saved. */
+class SignInNotKeptException : Exception()
+
 /** The [SessionStore] on the phone. */
 fun SessionStore(context: Context, vault: LockVault, sealing: () -> Boolean) = SessionStore(
     // One process only: two would each write what they had read.
@@ -139,9 +145,12 @@ class SessionStore(
         return s.copy(accessToken = r.accessToken, refreshToken = r.refreshToken, oauthData = r.oauthData ?: s.oauthData, homeserverUrl = r.homeserverUrl)
     }
 
+    /** Neither file can be read, also not when they are looked at again. */
+    private fun stillUnread() = twice?.unreadable == true && !twice.reload()
+
     /** What is saved, and whether it can be opened now. */
     @Synchronized
-    fun read(): Saved = if (twice?.unreadable == true) Saved.Unreadable(busy = false) else when (val s = open(sp.getString(CURRENT, null))) {
+    fun read(): Saved = if (stillUnread()) Saved.Unreadable(busy = false) else when (val s = open(sp.getString(CURRENT, null))) {
         is Saved.Open -> Saved.Open(withRenewed(s.session, sp.getString(RENEWED, null)))
         else -> s
     }
@@ -153,11 +162,17 @@ class SessionStore(
     @Synchronized
     fun hasSaved(): Boolean = twice?.unreadable == true || sp.contains(CURRENT)
 
-    /** A sign-in has started and gets the folder [directory]: it may go when nothing comes of it. */
+    /**
+     * A sign-in has started and gets the folder [directory]: it may go when nothing comes of it. Throws
+     * [SignInBackException] when the saved one couldn't be read before and is there again.
+     */
     @Synchronized
     fun starting(directory: String) {
-        // Your choice to go on without what can't be read: it is set aside, not deleted.
-        check(twice?.startNew() != false) { "not set aside" }
+        if (twice?.unreadable == true) {
+            // Nothing is set aside for a sign-in that may never be finished: see [signedIn].
+            if (stillUnread()) return
+            if (read().let { it is Saved.Open || it == Saved.Locked }) throw SignInBackException()
+        }
         commit(sp.edit().putStringSet(DISCARD, discarded() + directory))
     }
 
@@ -171,6 +186,9 @@ class SessionStore(
     /** Saves a new sign-in. A session that was still saved stays beside it, whether it can be opened or not. */
     @Synchronized
     fun signedIn(session: StoredSession) {
+        // Your choice to go on without what can't be read: it is set aside, not deleted. When it can be read by now, it
+        // stays beside the new one like any other.
+        if (stillUnread() && twice?.startNew() == false) throw SignInNotKeptException()
         val edit = sp.edit().putString(CURRENT, text(session)).putStringSet(DISCARD, discarded() - session.directory).remove(RENEWED)
         keepCurrent(edit)
         commit(edit)
