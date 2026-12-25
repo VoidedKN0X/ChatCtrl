@@ -298,7 +298,10 @@ fun YouScreen(
     if (confirmSignOut) {
         ConfirmDialog(
             stringResource(R.string.sign_out_title),
-            stringResource(if (recovery == RecoveryState.ENABLED) R.string.sign_out_body_backed_up else R.string.sign_out_body_no_backup),
+            listOfNotNull(
+                stringResource(if (recovery == RecoveryState.ENABLED) R.string.sign_out_body_backed_up else R.string.sign_out_body_no_backup),
+                if (com.vknxworks.chatctrl.matrix.UnsentVoice.any()) stringResource(R.string.sign_out_unsent_voice) else null,
+            ).joinToString("\n\n"),
             stringResource(R.string.sign_out),
             destructive = true,
             onDismiss = { confirmSignOut = false },

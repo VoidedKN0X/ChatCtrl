@@ -98,7 +98,7 @@
     <string name="lock_forgot_body">The PIN can\'t be recovered, because it encrypts your saved sign-in. ChatCtrl will sign out on this phone and delete its copy of your chats and keys. With recovery set up, your message history comes back after you sign in again; without it, older encrypted messages can\'t be read on this phone any more. If your phone has a screen lock, you\'ll confirm with it first.</string>
     <string name="lock_erase_continue">Continue</string>
     <string name="lock_erase_sure_title">Erase it for good?</string>
-    <string name="lock_erase_sure_body">This can\'t be undone. ChatCtrl signs out and its chats, keys and settings on this phone go for good. Without recovery set up, older encrypted messages can\'t be read here any more.</string>
+    <string name="lock_erase_sure_body">This can\'t be undone. ChatCtrl signs out and its chats, unsent voice messages, keys and settings on this phone go for good. Without recovery set up, older encrypted messages can\'t be read here any more.</string>
     <string name="lock_erase_failed">The app lock is still on: something couldn\'t be deleted. Try again, or clear ChatCtrl\'s storage in Android\'s settings.</string>
     <string name="reset_still_listed">The app lock was reset and this phone\'s copy of your chats is gone. Your server couldn\'t be told, so this phone may still be listed in your sessions. Sign it out from another device or at your account\'s website.</string>
     <string name="lock_reset_prompt_title">Reset ChatCtrl\'s app lock</string>
@@ -1092,5 +1092,6 @@
     <string name="island_reduce_transparency_subtitle">Solid panels instead of glass, nothing blurred</string>
     <string name="room_unsure">The server gave no answer, so it isn\'t known whether this chat was made. Look in your chat list before you try again.</string>
     <string name="voice_not_sent">Voice message (%1$d:%2$02d) not sent. It\'s kept until you send or delete it.</string>
+    <string name="sign_out_unsent_voice">Voice messages that aren\'t sent yet are deleted.</string>
     <string name="voice_unsure">It isn\'t known whether an earlier voice message (%1$d:%2$02d) was sent. Look in the chat before you try again.</string>
 </resources>

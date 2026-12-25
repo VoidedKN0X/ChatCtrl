@@ -10,8 +10,8 @@ Not checked on a phone yet.
 - **Turning the phone keeps what you're writing in a chat:** the text and the cursor, the message you're answering or editing, and the files you picked. The message box started empty when the phone was turned on its side or back.
 - An edit you didn't finish comes back as an edit. It could come back as a new message.
 - The list of unsent messages is always set aside when it can't be opened, also when an earlier one was already set aside. Nothing is written over it.
-- **A new chat or room is asked for once.** When the server made it and the answer got lost, ChatCtrl's Matrix library asked again, up to three times in all. Now ChatCtrl looks for the new chat in your list and opens it, and says so when it can't tell.
-- **A voice message is kept until it was really sent.** The recording was deleted as soon as ChatCtrl's Matrix library had taken it over, or when sending failed right away, for example on a full phone. Now ChatCtrl keeps an encrypted copy until the server has the message. What couldn't be sent stays above the message box with "Try again" and "Delete", also after ChatCtrl was closed. A recording that didn't stop cleanly but plays is sent too.
+- **A new chat or room is asked for once.** When the server made it and the answer got lost, ChatCtrl's Matrix library asked again, up to three times in all. Now each request leaves a random mark in the new room, visible to its members. After a lost answer ChatCtrl opens the room only if it finds that mark, and otherwise says that it isn't known.
+- **A voice message is kept until it was really sent.** The recording was deleted as soon as ChatCtrl's Matrix library had taken it over, or when sending failed right away, for example on a full phone. Now ChatCtrl keeps an encrypted copy until the server has the message. What couldn't be sent stays above the message box with "Try again" and "Delete", also after ChatCtrl was closed or your server signed you out. Signing out yourself or resetting the app lock with "Forgot PIN?" deletes it, and both say so. A recording that didn't stop cleanly but plays is sent too.
 
 ## v2.12.5 (2026-12-24)
 

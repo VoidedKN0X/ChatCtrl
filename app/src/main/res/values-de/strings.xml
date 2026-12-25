@@ -90,7 +90,7 @@
     <string name="lock_forgot_body">Die PIN lässt sich nicht wiederherstellen, weil sie deine gespeicherte Anmeldung verschlüsselt. ChatCtrl meldet sich auf diesem Telefon ab und löscht seine Kopie deiner Chats und Schlüssel. Mit eingerichteter Wiederherstellung kommt dein Nachrichtenverlauf nach der erneuten Anmeldung zurück; ohne sie können ältere verschlüsselte Nachrichten auf diesem Telefon nicht mehr gelesen werden. Wenn dein Smartphone eine Displaysperre hat, bestätigst du zuerst damit.</string>
     <string name="lock_erase_continue">Weiter</string>
     <string name="lock_erase_sure_title">Endgültig löschen?</string>
-    <string name="lock_erase_sure_body">Das lässt sich nicht rückgängig machen. ChatCtrl meldet sich ab, und seine Chats, Schlüssel und Einstellungen auf diesem Telefon sind endgültig weg. Ohne eingerichtete Wiederherstellung sind ältere verschlüsselte Nachrichten hier nicht mehr lesbar.</string>
+    <string name="lock_erase_sure_body">Das lässt sich nicht rückgängig machen. ChatCtrl meldet sich ab, und seine Chats, nicht gesendeten Sprachnachrichten, Schlüssel und Einstellungen auf diesem Telefon sind endgültig weg. Ohne eingerichtete Wiederherstellung sind ältere verschlüsselte Nachrichten hier nicht mehr lesbar.</string>
     <string name="lock_erase_failed">Die App-Sperre ist noch an: Etwas konnte nicht gelöscht werden. Versuche es erneut oder lösche den Speicher von ChatCtrl in den Android-Einstellungen.</string>
     <string name="reset_still_listed">Die App-Sperre wurde zurückgesetzt und die Kopie deiner Chats auf diesem Smartphone ist weg. Dein Server konnte nicht benachrichtigt werden, daher steht dieses Smartphone vielleicht noch in deinen Sitzungen. Melde es von einem anderen Gerät oder auf der Website deines Kontos ab.</string>
     <string name="lock_reset_prompt_title">App-Sperre von ChatCtrl zurücksetzen</string>
@@ -1022,5 +1022,6 @@
     <string name="island_reduce_transparency_subtitle">Feste Flächen statt Glas, nichts verschwommen</string>
     <string name="room_unsure">Der Server hat nicht geantwortet. Ob dieser Chat erstellt wurde, ist nicht bekannt. Sieh in deiner Chatliste nach, bevor du es noch einmal versuchst.</string>
     <string name="voice_not_sent">Sprachnachricht (%1$d:%2$02d) nicht gesendet. Sie bleibt erhalten, bis du sie sendest oder löschst.</string>
+    <string name="sign_out_unsent_voice">Noch nicht gesendete Sprachnachrichten werden gelöscht.</string>
     <string name="voice_unsure">Ob eine frühere Sprachnachricht (%1$d:%2$02d) gesendet wurde, ist nicht bekannt. Sieh im Chat nach, bevor du es noch einmal versuchst.</string>
 </resources>

@@ -8,22 +8,22 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import org.json.JSONArray
+import org.json.JSONObject
 import org.matrix.rustcomponents.sdk.AuthData
 import org.matrix.rustcomponents.sdk.AuthDataPasswordDetails
-import org.matrix.rustcomponents.sdk.ClientException
-import org.matrix.rustcomponents.sdk.CreateRoomParameters
 import org.matrix.rustcomponents.sdk.CrossSigningResetAuthType
 import org.matrix.rustcomponents.sdk.EnableRecoveryProgress
 import org.matrix.rustcomponents.sdk.EnableRecoveryProgressListener
 import org.matrix.rustcomponents.sdk.IdentityResetHandle
-import org.matrix.rustcomponents.sdk.Membership
 import org.matrix.rustcomponents.sdk.RoomDescription
 import org.matrix.rustcomponents.sdk.RoomDirectorySearch
 import org.matrix.rustcomponents.sdk.RoomDirectorySearchEntriesListener
 import org.matrix.rustcomponents.sdk.RoomDirectorySearchEntryUpdate
 import org.matrix.rustcomponents.sdk.RoomNotificationMode
-import org.matrix.rustcomponents.sdk.RoomPreset
-import org.matrix.rustcomponents.sdk.RoomVisibility
 import org.matrix.rustcomponents.sdk.TaskHandle
 import org.matrix.rustcomponents.sdk.UserProfile
 import com.vknxworks.chatctrl.Strings
@@ -32,12 +32,22 @@ import com.vknxworks.chatctrl.R
 /** A room from a matrix.to or matrix: link, as far as the homeserver can show it before joining. */
 data class RoomLinkPreview(val roomId: String, val alias: String?, val name: String?, val topic: String?, val members: Long)
 
-private val newDms = java.util.concurrent.ConcurrentHashMap<String, NewRoom>()
+/** Where [NewRoom]'s mark stands in a room's creation event. */
+private const val MARK = "com.vknxworks.chatctrl.attempt"
+
+/** One person's direct chat being made, while ChatCtrl runs; [made] until your list of direct chats has it. */
+private class NewDm {
+    val room = NewRoom()
+    val turn = Mutex()
+    @Volatile var made: String? = null
+}
+
+private val newDms = java.util.concurrent.ConcurrentHashMap<String, NewDm>()
 
 /** The account's list of direct chats [json] with [roomId] added for [userId]; null when it's there or the list can't be read. */
 internal fun withDirect(json: String, userId: String, roomId: String): String? {
-    val all = runCatching { org.json.JSONObject(json) }.getOrNull() ?: return null
-    val rooms = all.optJSONArray(userId) ?: org.json.JSONArray()
+    val all = runCatching { JSONObject(json) }.getOrNull() ?: return null
+    val rooms = all.optJSONArray(userId) ?: JSONArray()
     if ((0 until rooms.length()).any { rooms.optString(it) == roomId }) return null
     return all.put(userId, rooms.put(roomId)).toString()
 }
@@ -75,64 +85,92 @@ class AccountService(private val session: MatrixSession) {
 
     suspend fun profile(userId: String): UserProfile? = io { runCatching { client.getProfile(userId) }.getOrNull() }
 
-    /** Chats that were asked for and got no answer, per person, while ChatCtrl runs. */
-    private fun newDm(userId: String) = newDms.getOrPut("${session.userId} $userId") { NewRoom() }
-
     /** Opens the existing direct chat with someone, or creates an encrypted one and invites them. */
     suspend fun startDm(userId: String): String = io {
         client.getDmRoom(userId)?.use { return@io it.id() }
-        var told = false
-        val id = newDm(userId).create(::joinedIds, { id -> info(id) { it.creators.orEmpty().contains(session.userId) && it.activeMembersCount == 2uL && it.rawName == null } && hasMember(id, userId) }, ::refused) {
-            client.createRoom(
-                CreateRoomParameters(
-                    name = null,
-                    isEncrypted = true,
-                    isDirect = true,
-                    visibility = RoomVisibility.Private,
-                    preset = RoomPreset.TRUSTED_PRIVATE_CHAT,
-                    invite = listOf(userId),
-                )
-            ).also { told = true }
+        val dm = newDms.getOrPut("${session.userId} $userId") { NewDm() }
+        dm.turn.withLock {
+            // Made a moment ago; the list of direct chats just doesn't say so yet.
+            val id = dm.made?.takeIf { it in joinedIds() } ?: create(
+                dm.room,
+                JSONObject().put("is_direct", true).put("visibility", "private").put("preset", "trusted_private_chat")
+                    .put("invite", JSONArray(listOf(userId))).put("initial_state", encryption()),
+            ).also { dm.made = it }
+            if (runCatching { again { markDirect(userId, id) } }.isSuccess) dm.made = null
+            awaitRoom(id)
+            id
         }
-        // The SDK marks a chat as direct once it has the answer; without one that's still to do.
-        if (!told) runCatching { markDirect(userId, id) }
-        awaitRoom(id)
-        id
     }
 
+    /** From the server and not from what this phone knows: writing back half a list would lose the other half. */
     private suspend fun markDirect(userId: String, roomId: String) {
-        val now = client.accountData("m.direct") ?: "{}"
-        withDirect(now, userId, roomId)?.let { client.setAccountData("m.direct", it) }
+        val path = "/_matrix/client/v3/user/${MatrixHttp.enc(session.userId)}/account_data/m.direct"
+        val (code, now) = MatrixHttp.request(session, "GET", path, returnErrors = true)
+        val list = if (code == 404 && now.optString("errcode") == "M_NOT_FOUND") "{}" else if (code == 200) now.toString() else error("HTTP $code")
+        withDirect(list, userId, roomId)?.let { client.setAccountData("m.direct", it) }
     }
 
-    private fun joinedIds(): Set<String> = client.rooms().mapNotNull { r -> r.use { if (it.membership() == Membership.JOINED) it.id() else null } }.toSet()
+    /** Asking for something, or for what is so already, changes nothing: tried again on a bad connection. */
+    private suspend fun <T> again(block: suspend () -> T): T {
+        repeat(2) { n ->
+            try {
+                return block()
+            } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                delay(700L * (n + 1))
+            }
+        }
+        return block()
+    }
 
-    private suspend fun info(id: String, check: (org.matrix.rustcomponents.sdk.RoomInfo) -> Boolean): Boolean =
-        runCatching { client.getRoom(id)?.use { r -> check(r.roomInfo()) } }.getOrNull() == true
+    private suspend fun joinedIds(): Set<String> = again {
+        val (code, json) = MatrixHttp.request(session, "GET", "/_matrix/client/v3/joined_rooms", returnErrors = true)
+        // The sign-in is renewed by the SDK, as part of any request of its own.
+        if (code == 401) runCatching { client.searchUsers(session.userId, 1u) }
+        val ids = json.optJSONArray("joined_rooms")
+        if (code != 200 || ids == null) error(json.optString("error").ifBlank { Strings.str(R.string.http, code) })
+        (0 until ids.length()).mapTo(HashSet()) { ids.getString(it) }
+    }
 
-    private suspend fun hasMember(id: String, userId: String): Boolean = runCatching { client.getRoom(id)?.use { it.member(userId).userId == userId } }.getOrNull() == true
+    private suspend fun markOf(roomId: String): String? = again {
+        MatrixHttp.request(session, "GET", "/_matrix/client/v3/rooms/${MatrixHttp.enc(roomId)}/state/m.room.create").second.optString(MARK).ifEmpty { null }
+    }
 
-    /** The server said no itself. A proxy's error, or none, doesn't say whether the room was made. */
-    private fun refused(e: Throwable) = e is ClientException.MatrixApi && e.code != "M_UNKNOWN"
+    /**
+     * Not with the SDK's createRoom: that asks up to three times when an answer is lost, and it can't leave a mark.
+     * [body] is what the SDK would send.
+     */
+    private suspend fun create(room: NewRoom, body: JSONObject): String = room.create(body.toString(), ::joinedIds, ::markOf) { mark ->
+        val sent = JSONObject(body.toString()).put("creation_content", JSONObject().put(MARK, mark))
+        val (code, json) = MatrixHttp.request(session, "POST", "/_matrix/client/v3/createRoom", sent, returnErrors = true, once = true)
+        val id = json.optString("room_id")
+        if (code in 200..299 && id.startsWith("!")) return@create id
+        // Only the server's own answer counts; a proxy's page doesn't say whether the room was made.
+        if (code == 401 || code in 400..499 && json.optString("errcode").startsWith("M_")) {
+            throw RoomRefusedException(json.optString("error").ifBlank { Strings.str(R.string.http, code) })
+        }
+        error("HTTP $code")
+    }
+
+    private fun encryption() = JSONArray().put(
+        JSONObject().put("type", "m.room.encryption").put("state_key", "").put("content", JSONObject().put("algorithm", "m.megolm.v1.aes-sha2")),
+    )
 
     /** Waits (briefly) for a room we just created to come back through sync, so its screen can open it. */
     private suspend fun awaitRoom(roomId: String) {
         withTimeoutOrNull(15_000) { runCatching { client.awaitRoomRemoteEcho(roomId).close() } }
     }
 
-    suspend fun createRoom(name: String, topic: String?, isPublic: Boolean, encrypted: Boolean, alias: String?, invite: List<String>, attempt: NewRoom = NewRoom()): String = io {
-        attempt.create(::joinedIds, { id -> info(id) { it.rawName == name && it.creators.orEmpty().contains(session.userId) } }, ::refused) { client.createRoom(
-            CreateRoomParameters(
-                name = name,
-                topic = topic?.takeIf { it.isNotBlank() },
-                isEncrypted = encrypted && !isPublic,
-                isDirect = false,
-                visibility = if (isPublic) RoomVisibility.Public else RoomVisibility.Private,
-                preset = if (isPublic) RoomPreset.PUBLIC_CHAT else RoomPreset.PRIVATE_CHAT,
-                invite = invite.takeIf { it.isNotEmpty() },
-                canonicalAlias = alias?.takeIf { isPublic && it.isNotBlank() },
-            )
-        ) }.also { awaitRoom(it) }
+    /** [attempt] belongs to the page: asking again from there first looks for the room it may have made already. */
+    suspend fun createRoom(name: String, topic: String?, isPublic: Boolean, encrypted: Boolean, alias: String?, invite: List<String>, attempt: NewRoom): String = io {
+        val body = JSONObject().put("name", name).put("is_direct", false)
+            .put("visibility", if (isPublic) "public" else "private").put("preset", if (isPublic) "public_chat" else "private_chat")
+        topic?.takeIf { it.isNotBlank() }?.let { body.put("topic", it) }
+        if (invite.isNotEmpty()) body.put("invite", JSONArray(invite))
+        if (encrypted && !isPublic) body.put("initial_state", encryption())
+        alias?.takeIf { isPublic && it.isNotBlank() }?.let { body.put("room_alias_name", it) }
+        create(attempt, body).also { awaitRoom(it) }
     }
 
     /** Joins by room ID (!abc:server) or address (#room:server). Returns the room ID. */

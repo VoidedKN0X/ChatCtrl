@@ -142,7 +142,6 @@ object MediaFiles {
 
     /** Removes every downloaded, decrypted or outgoing file (on sign-out). */
     fun wipeAll(context: Context) {
-        UnsentVoice.clear()
         plainDirs(context).forEach { it.deleteRecursively() }
     }
 

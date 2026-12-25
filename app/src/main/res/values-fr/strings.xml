@@ -90,7 +90,7 @@
     <string name="lock_forgot_body">Le code PIN ne peut pas être récupéré, car il chiffre votre connexion enregistrée. ChatCtrl se déconnectera sur ce téléphone et supprimera sa copie de vos discussions et clés. Si la récupération est configurée, votre historique revient après la reconnexion ; sinon, les anciens messages chiffrés ne pourront plus être lus sur ce téléphone. Si votre téléphone a un verrouillage d\'écran, vous confirmerez d\'abord avec celui-ci.</string>
     <string name="lock_erase_continue">Continuer</string>
     <string name="lock_erase_sure_title">Effacer définitivement ?</string>
-    <string name="lock_erase_sure_body">C\'est irréversible. ChatCtrl se déconnecte, et ses discussions, clés et réglages sur ce téléphone disparaissent définitivement. Sans récupération configurée, les anciens messages chiffrés ne pourront plus être lus ici.</string>
+    <string name="lock_erase_sure_body">C\'est irréversible. ChatCtrl se déconnecte, et ses discussions, messages vocaux non envoyés, clés et réglages sur ce téléphone disparaissent définitivement. Sans récupération configurée, les anciens messages chiffrés ne pourront plus être lus ici.</string>
     <string name="lock_erase_failed">Le verrouillage est toujours actif : un élément n\'a pas pu être supprimé. Réessayez, ou effacez le stockage de ChatCtrl dans les paramètres Android.</string>
     <string name="reset_still_listed">Le verrouillage a été réinitialisé et la copie de vos discussions sur ce téléphone a disparu. Votre serveur n\'a pas pu être prévenu : ce téléphone figure peut-être encore dans vos sessions. Déconnectez-le depuis un autre appareil ou sur le site de votre compte.</string>
     <string name="lock_reset_prompt_title">Réinitialiser le verrouillage de ChatCtrl</string>
@@ -1022,5 +1022,6 @@
     <string name="island_reduce_transparency_subtitle">Des panneaux pleins au lieu du verre, sans flou</string>
     <string name="room_unsure">Le serveur n\'a pas répondu, on ne sait donc pas si cette discussion a été créée. Regardez dans votre liste avant de réessayer.</string>
     <string name="voice_not_sent">Message vocal (%1$d:%2$02d) non envoyé. Il est conservé jusqu\'à ce que vous l\'envoyiez ou le supprimiez.</string>
+    <string name="sign_out_unsent_voice">Les messages vocaux pas encore envoyés sont supprimés.</string>
     <string name="voice_unsure">On ne sait pas si un message vocal précédent (%1$d:%2$02d) a été envoyé. Regardez dans la discussion avant de réessayer.</string>
 </resources>

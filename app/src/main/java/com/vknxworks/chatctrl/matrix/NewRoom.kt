@@ -1,47 +1,56 @@
 package com.vknxworks.chatctrl.matrix
 
+import java.util.UUID
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.delay
 
-/** The room was asked for and no answer came, and it isn't among your chats (yet). */
+/** The room was asked for, no usable answer came, and it isn't among your chats (yet). */
 class RoomUnsureException(cause: Throwable) : Exception(cause)
 
+/** The server said no itself: nothing was made. */
+class RoomRefusedException(message: String) : Exception(message)
+
 /**
- * One new room, from one page: a room has no key of its own in the request, so asking twice makes two. When no answer
- * came, the new room is looked for among your chats, now and before the same page asks again.
+ * One new room, from one page. Asking twice makes two, so it is asked for once, with a random mark of this page's own
+ * in the room's creation event, which nobody can change later. When no answer came, the new room is looked for by that
+ * mark, now and before the same page asks again. A name or a person proves nothing: another chat is never opened as
+ * if it were the new one.
  */
 class NewRoom {
-    private var before: Set<String>? = null
+    private class Attempt(val what: String, val before: Set<String>) {
+        val mark: String = UUID.randomUUID().toString()
+        val others = HashSet<String>()
+    }
+
+    private var attempt: Attempt? = null
 
     /**
-     * [ids]: your chats now; [isIt]: whether a chat that wasn't there before is the one asked for; [refused]: whether
-     * the server itself said no, so nothing was made.
+     * [what]: everything that is asked for; something else is another room. [joined]: your chats now, by the server.
+     * [markOf]: the mark in a chat's creation event, or null; throws when it can't be read. [ask]: sends it once, with
+     * the mark, and throws [RoomRefusedException] when surely nothing was made.
      */
-    suspend fun create(
-        ids: suspend () -> Set<String>,
-        isIt: suspend (String) -> Boolean,
-        refused: (Throwable) -> Boolean,
-        tries: Int = 10,
-        pause: Long = 1_000,
-        ask: suspend () -> String,
-    ): String {
-        suspend fun found(known: Set<String>) = (ids() - known).firstOrNull { isIt(it) }
-        before?.let { known -> found(known)?.let { before = null; return it } }
-        val known = before ?: ids().also { before = it }
+    suspend fun create(what: String, joined: suspend () -> Set<String>, markOf: suspend (String) -> String?, tries: Int = 8, pause: Long = 1_500, ask: suspend (mark: String) -> String): String {
+        attempt?.takeIf { it.what == what }?.let { a -> find(a, joined, markOf)?.let { attempt = null; return it } }
+        // Nothing was sent yet when this fails.
+        val a = attempt?.takeIf { it.what == what } ?: Attempt(what, joined()).also { attempt = it }
         try {
-            return ask().also { before = null }
+            return ask(a.mark).also { attempt = null }
         } catch (e: CancellationException) {
             throw e
+        } catch (e: RoomRefusedException) {
+            // An earlier one without an answer may still turn up, so this attempt is kept.
+            throw e
         } catch (e: Throwable) {
-            if (refused(e)) {
-                before = null
-                throw e
-            }
             repeat(tries) {
-                found(known)?.let { before = null; return it }
+                runCatching { find(a, joined, markOf) }.onFailure { if (it is CancellationException) throw it }.getOrNull()?.let { attempt = null; return it }
                 delay(pause)
             }
             throw RoomUnsureException(e)
         }
+    }
+
+    private suspend fun find(a: Attempt, joined: suspend () -> Set<String>, markOf: suspend (String) -> String?): String? {
+        for (id in joined() - a.before - a.others) if (markOf(id) == a.mark) return id else a.others += id
+        return null
     }
 }

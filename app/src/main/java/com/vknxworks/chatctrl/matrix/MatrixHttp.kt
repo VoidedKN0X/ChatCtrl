@@ -32,6 +32,7 @@ object MatrixHttp {
     /**
      * Sends an authenticated JSON request. Throws on errors unless [returnErrors] is set, in which case
      * the status code and error body come back for the caller to handle (e.g. 401 auth challenges).
+     * [once]: the phone's own HTTP code never sends [body] a second time either, as it does when a connection breaks.
      */
     suspend fun request(
         session: MatrixSession,
@@ -39,6 +40,7 @@ object MatrixHttp {
         path: String,
         body: JSONObject? = null,
         returnErrors: Boolean = false,
+        once: Boolean = false,
     ): Pair<Int, JSONObject> = withContext(Dispatchers.IO) {
         val conn = (URL(session.homeserver.trimEnd('/') + path).openConnection() as HttpURLConnection).apply {
             requestMethod = method
@@ -55,8 +57,12 @@ object MatrixHttp {
             }
         }
         try {
-            body?.let { b -> conn.outputStream.use { it.write(b.toString().toByteArray()) } }
-            val code = conn.responseCode
+            body?.toString()?.toByteArray()?.let { b ->
+                if (once) conn.setFixedLengthStreamingMode(b.size)
+                conn.outputStream.use { it.write(b) }
+            }
+            // What was sent once can't be sent again with other credentials: Android reports a 401 like this.
+            val code = try { conn.responseCode } catch (e: java.net.HttpRetryException) { e.responseCode() }
             val text = (if (code in 200..299) conn.inputStream else conn.errorStream)?.use { readCapped(it) }.orEmpty()
             val json = runCatching { JSONObject(text.ifBlank { "{}" }) }.getOrDefault(JSONObject())
             if (code !in 200..299 && !returnErrors) error(json.optString("error").ifBlank { Strings.str(R.string.http, code) })

@@ -212,6 +212,8 @@ class AppGraph(val context: Context) {
             }
             runCatching { com.vknxworks.chatctrl.notify.Push.disable(context, null) }
             store.clearAll()
+            UnsentVoice.signedOut()
+            runCatching { voices.clear() }
             wipe(s)
             removeOrphanSessions(keep = null)
             if (hasSessionFiles()) {
@@ -352,6 +354,7 @@ class AppGraph(val context: Context) {
         val s = session ?: return
         com.vknxworks.chatctrl.notify.Push.disable(context, s)
         s.logout()
+        UnsentVoice.signedOut()
         wipe(s)
         _state.value = AppState.SignedOut()
     }
@@ -362,6 +365,7 @@ class AppGraph(val context: Context) {
         runCatching { com.vknxworks.chatctrl.notify.Push.disable(context, null) }
         // Stop syncing first, so nothing writes new files into the folders that are about to be deleted.
         s.shutdown()
+        UnsentVoice.sessionEnded()
         wipe(s)
         _state.value = AppState.SignedOut(message)
     }
@@ -395,7 +399,6 @@ class AppGraph(val context: Context) {
     /** Account data kept outside the SDK's folders: drafts, decrypted/outgoing files and notification state. */
     private fun wipeLocalLeftovers() {
         runCatching { drafts.clearAll() }
-        runCatching { voices.clear() }
         runCatching { MediaFiles.wipeAll(context) }
         runCatching { com.vknxworks.chatctrl.notify.Notifier.forgetAll(context) }
         runCatching { com.vknxworks.chatctrl.notify.PushNotifications.clearAll(context) }

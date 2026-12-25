@@ -33,6 +33,8 @@ object UnsentVoice {
 
     /** The account is open: what it left unsent comes back. [dir]: where a recording goes to be sent. */
     fun open(store: VoiceStore, user: String, dir: File, now: Long = System.currentTimeMillis()) {
+        _clips.value = emptyMap()
+        waiting.clear()
         this.store = store
         this.user = user
         for (n in store.all(user)) {
@@ -87,11 +89,27 @@ object UnsentVoice {
         runCatching { store?.delete(name) }
     }
 
-    /** Signed out: the recordings are deleted with everything else. */
-    fun clear() {
+    /** Whether signing out would delete something that isn't known to be sent. */
+    fun any(): Boolean = waiting.isNotEmpty() || _clips.value.isNotEmpty()
+
+    /** You signed out: your recordings go with everything else. */
+    fun signedOut() {
+        val s = store
+        forgetAll()
+        runCatching { s?.clear(user) }
+    }
+
+    /** The server ended the session, which nobody here asked for: they come back when you sign in again. */
+    fun sessionEnded() {
+        val s = store
+        forgetAll()
+        runCatching { s?.unsure(user) }
+    }
+
+    private fun forgetAll() {
         _clips.value = emptyMap()
         waiting.clear()
-        runCatching { store?.clear() }
+        store = null
     }
 
     /**

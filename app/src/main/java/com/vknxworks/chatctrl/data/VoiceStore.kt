@@ -55,6 +55,13 @@ class VoiceStore(private val dir: File, private val box: TextBox, private val no
         sound(name).delete()
     }
 
+    /** The library forgot everything about [user]: whether what it had was sent can't be known any more. */
+    @Synchronized
+    fun unsure(user: String) = all(user).forEach { if (it.queued) write(it.copy(at = 0)) }
+
+    @Synchronized
+    fun clear(user: String) = all(user).forEach { delete(it.name) }
+
     @Synchronized
     fun clear() {
         dir.listFiles()?.forEach { it.delete() }

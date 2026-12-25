@@ -15,7 +15,7 @@ class UnsentVoiceTest {
     private val room = UnsentVoice.key("!a:example.test", null)
     private fun clip() = UnsentVoice.Clip(File.createTempFile("voice", ".ogg").apply { writeText("sound") }, 2_000, listOf(0f), null)
 
-    @After fun tearDown() = UnsentVoice.clear()
+    @After fun tearDown() = UnsentVoice.signedOut()
 
     @Test fun aRefusedSendKeepsTheRecording() = runBlocking {
         val c = clip()
@@ -30,6 +30,8 @@ class UnsentVoiceTest {
         assertEquals(listOf(c), UnsentVoice.clips.value[room])
         UnsentVoice.take(room, c)
         UnsentVoice.send(room, c) { assertTrue(it.file.exists()) }
+        assertTrue("taken over is not sent", c.file.exists())
+        UnsentVoice.sent(c.file.name)
         assertFalse(c.file.exists())
         assertTrue(UnsentVoice.clips.value.isEmpty())
     }
@@ -60,9 +62,6 @@ class UnsentVoiceTest {
 
     /** ChatCtrl ends and starts again; Android emptied the cache meanwhile. */
     private fun restart(later: Long = 0) {
-        val f = UnsentVoice::class.java.getDeclaredField("store").apply { isAccessible = true }
-        f.set(null, null)
-        UnsentVoice.clear()
         upload.listFiles()?.forEach { it.delete() }
         UnsentVoice.open(store, "@me:x", upload, System.currentTimeMillis() + later)
     }
@@ -135,5 +134,25 @@ class UnsentVoiceTest {
         UnsentVoice.delete(room, c)
         assertTrue(store.all("@me:x").isEmpty())
         assertFalse(c.file.exists())
+    }
+
+    @Test fun signingOutYourselfDeletesOnlyYours() = runBlocking {
+        UnsentVoice.open(store, "@other:x", upload)
+        runCatching { UnsentVoice.send(room, recording("b.ogg")) { throw IOException("full") } }
+        UnsentVoice.open(store, "@me:x", upload)
+        assertFalse(UnsentVoice.any())
+        runCatching { UnsentVoice.send(room, recording("a.ogg")) { throw IOException("full") } }
+        assertTrue(UnsentVoice.any())
+        UnsentVoice.signedOut()
+        assertTrue(store.all("@me:x").isEmpty())
+        assertEquals(1, store.all("@other:x").size)
+    }
+
+    @Test fun aSessionTheServerEndedKeepsThem() = runBlocking {
+        UnsentVoice.open(store, "@me:x", upload)
+        UnsentVoice.send(room, recording("a.ogg")) { }
+        UnsentVoice.sessionEnded()
+        restart()
+        assertTrue("the library forgot it, so nobody knows", UnsentVoice.clips.value[room]!!.single().unsure)
     }
 }
