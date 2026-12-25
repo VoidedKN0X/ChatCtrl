@@ -27,6 +27,12 @@ object MatrixHttp {
         return out.toString("UTF-8")
     }
 
+    /** A success that isn't JSON is no answer from the server: a proxy's sign-in page, say. It never counts as an empty one. */
+    fun answer(code: Int, text: String): JSONObject = runCatching { JSONObject(text.ifBlank { "{}" }) }.getOrElse {
+        if (code in 200..299) throw java.io.IOException(Strings.str(R.string.http, code))
+        JSONObject()
+    }
+
     fun enc(s: String): String = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
 
     /**
@@ -64,7 +70,7 @@ object MatrixHttp {
             // What was sent once can't be sent again with other credentials: Android reports a 401 like this.
             val code = try { conn.responseCode } catch (e: java.net.HttpRetryException) { e.responseCode() }
             val text = (if (code in 200..299) conn.inputStream else conn.errorStream)?.use { readCapped(it) }.orEmpty()
-            val json = runCatching { JSONObject(text.ifBlank { "{}" }) }.getOrDefault(JSONObject())
+            val json = answer(code, text)
             if (code !in 200..299 && !returnErrors) error(json.optString("error").ifBlank { Strings.str(R.string.http, code) })
             code to json
         } finally {

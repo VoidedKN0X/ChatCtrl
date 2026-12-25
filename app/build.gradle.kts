@@ -153,6 +153,7 @@ dependencies {
     implementation("org.osmdroid:osmdroid-android:6.1.20")
 
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
 }
 
 // Voice and video calls need Element Call, built from source (Element Call 0.28.0, the release Element X bundles,

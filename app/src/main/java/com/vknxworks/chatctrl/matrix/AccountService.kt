@@ -32,9 +32,6 @@ import com.vknxworks.chatctrl.R
 /** A room from a matrix.to or matrix: link, as far as the homeserver can show it before joining. */
 data class RoomLinkPreview(val roomId: String, val alias: String?, val name: String?, val topic: String?, val members: Long)
 
-/** Where [NewRoom]'s mark stands in a room's creation event. */
-private const val MARK = "com.vknxworks.chatctrl.attempt"
-
 /** One person's direct chat being made, while ChatCtrl runs; [made] until your list of direct chats has it. */
 private class NewDm {
     val room = NewRoom()
@@ -43,14 +40,6 @@ private class NewDm {
 }
 
 private val newDms = java.util.concurrent.ConcurrentHashMap<String, NewDm>()
-
-/** The account's list of direct chats [json] with [roomId] added for [userId]; null when it's there or the list can't be read. */
-internal fun withDirect(json: String, userId: String, roomId: String): String? {
-    val all = runCatching { JSONObject(json) }.getOrNull() ?: return null
-    val rooms = all.optJSONArray(userId) ?: JSONArray()
-    if ((0 until rooms.length()).any { rooms.optString(it) == roomId }) return null
-    return all.put(userId, rooms.put(roomId)).toString()
-}
 
 /** Account-level actions: profile, people search, creating and joining rooms, and encryption recovery. */
 class AccountService(private val session: MatrixSession) {
@@ -91,11 +80,7 @@ class AccountService(private val session: MatrixSession) {
         val dm = newDms.getOrPut("${session.userId} $userId") { NewDm() }
         dm.turn.withLock {
             // Made a moment ago; the list of direct chats just doesn't say so yet.
-            val id = dm.made?.takeIf { it in joinedIds() } ?: create(
-                dm.room,
-                JSONObject().put("is_direct", true).put("visibility", "private").put("preset", "trusted_private_chat")
-                    .put("invite", JSONArray(listOf(userId))).put("initial_state", encryption()),
-            ).also { dm.made = it }
+            val id = dm.made?.takeIf { it in joinedIds() } ?: create(dm.room, RoomRequest.direct(userId)).also { dm.made = it }
             if (runCatching { again { markDirect(userId, id) } }.isSuccess) dm.made = null
             awaitRoom(id)
             id
@@ -107,7 +92,8 @@ class AccountService(private val session: MatrixSession) {
         val path = "/_matrix/client/v3/user/${MatrixHttp.enc(session.userId)}/account_data/m.direct"
         val (code, now) = MatrixHttp.request(session, "GET", path, returnErrors = true)
         val list = if (code == 404 && now.optString("errcode") == "M_NOT_FOUND") "{}" else if (code == 200) now.toString() else error("HTTP $code")
-        withDirect(list, userId, roomId)?.let { client.setAccountData("m.direct", it) }
+        val next = checkNotNull(RoomRequest.withDirect(list, userId, roomId)) { "the list can't be understood" }
+        if (next != list) client.setAccountData("m.direct", next)
     }
 
     /** Asking for something, or for what is so already, changes nothing: tried again on a bad connection. */
@@ -134,15 +120,18 @@ class AccountService(private val session: MatrixSession) {
     }
 
     private suspend fun markOf(roomId: String): String? = again {
-        MatrixHttp.request(session, "GET", "/_matrix/client/v3/rooms/${MatrixHttp.enc(roomId)}/state/m.room.create").second.optString(MARK).ifEmpty { null }
+        val (code, json) = MatrixHttp.request(session, "GET", "/_matrix/client/v3/rooms/${MatrixHttp.enc(roomId)}/state/m.room.create", returnErrors = true)
+        // Not yours to see, or gone: then it isn't the new one either.
+        if (code !in 200..299 && json.optString("errcode") !in setOf("M_FORBIDDEN", "M_NOT_FOUND")) error("HTTP $code")
+        json.optString(RoomRequest.MARK).ifEmpty { null }
     }
 
     /**
      * Not with the SDK's createRoom: that asks up to three times when an answer is lost, and it can't leave a mark.
-     * [body] is what the SDK would send.
+     * [body] is what the SDK would send ([RoomRequest]).
      */
     private suspend fun create(room: NewRoom, body: JSONObject): String = room.create(body.toString(), ::joinedIds, ::markOf) { mark ->
-        val sent = JSONObject(body.toString()).put("creation_content", JSONObject().put(MARK, mark))
+        val sent = RoomRequest.marked(body, mark)
         val (code, json) = MatrixHttp.request(session, "POST", "/_matrix/client/v3/createRoom", sent, returnErrors = true, once = true)
         val id = json.optString("room_id")
         if (code in 200..299 && id.startsWith("!")) return@create id
@@ -153,10 +142,6 @@ class AccountService(private val session: MatrixSession) {
         error("HTTP $code")
     }
 
-    private fun encryption() = JSONArray().put(
-        JSONObject().put("type", "m.room.encryption").put("state_key", "").put("content", JSONObject().put("algorithm", "m.megolm.v1.aes-sha2")),
-    )
-
     /** Waits (briefly) for a room we just created to come back through sync, so its screen can open it. */
     private suspend fun awaitRoom(roomId: String) {
         withTimeoutOrNull(15_000) { runCatching { client.awaitRoomRemoteEcho(roomId).close() } }
@@ -164,13 +149,7 @@ class AccountService(private val session: MatrixSession) {
 
     /** [attempt] belongs to the page: asking again from there first looks for the room it may have made already. */
     suspend fun createRoom(name: String, topic: String?, isPublic: Boolean, encrypted: Boolean, alias: String?, invite: List<String>, attempt: NewRoom): String = io {
-        val body = JSONObject().put("name", name).put("is_direct", false)
-            .put("visibility", if (isPublic) "public" else "private").put("preset", if (isPublic) "public_chat" else "private_chat")
-        topic?.takeIf { it.isNotBlank() }?.let { body.put("topic", it) }
-        if (invite.isNotEmpty()) body.put("invite", JSONArray(invite))
-        if (encrypted && !isPublic) body.put("initial_state", encryption())
-        alias?.takeIf { isPublic && it.isNotBlank() }?.let { body.put("room_alias_name", it) }
-        create(attempt, body).also { awaitRoom(it) }
+        create(attempt, RoomRequest.room(name, topic, isPublic, encrypted, alias, invite)).also { awaitRoom(it) }
     }
 
     /** Joins by room ID (!abc:server) or address (#room:server). Returns the room ID. */
