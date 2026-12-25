@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -43,6 +44,7 @@ import androidx.compose.material.icons.outlined.Gavel
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -61,6 +63,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -227,7 +230,7 @@ fun YouScreen(
                 if (isCleartext(session.homeserver) && largeText) NotEncryptedBadge(Modifier.padding(start = 56.dp, bottom = 12.dp))
             }
 
-            EarlierGroup()
+            EarlierGroup(snackbar)
 
             Group {
                 GroupRow(
@@ -296,18 +299,30 @@ fun YouScreen(
     }
 
     if (confirmSignOut) {
+        val keepsUnread by graph.keepsUnread.collectAsStateWithLifecycle()
+        var withUnread by remember { mutableStateOf(false) }
         ConfirmDialog(
             stringResource(R.string.sign_out_title),
             listOfNotNull(
                 stringResource(if (recovery == RecoveryState.ENABLED) R.string.sign_out_body_backed_up else R.string.sign_out_body_no_backup),
                 if (com.vknxworks.chatctrl.matrix.UnsentVoice.any()) stringResource(R.string.sign_out_unsent_voice) else null,
+                if (keepsUnread) stringResource(R.string.unread_kept) else null,
             ).joinToString("\n\n"),
             stringResource(R.string.sign_out),
             destructive = true,
+            more = if (!keepsUnread) null else ({
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 8.dp).toggleable(withUnread, role = Role.Checkbox) { withUnread = it },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Checkbox(checked = withUnread, onCheckedChange = null, Modifier.padding(vertical = 12.dp).padding(end = 12.dp))
+                    Text(stringResource(R.string.unread_delete_too))
+                }
+            }),
             onDismiss = { confirmSignOut = false },
             onConfirm = {
                 signingOut = true
-                scope.launch { graph.signOut() }
+                scope.launch { graph.signOut(withUnread) }
             },
         )
     }

@@ -123,7 +123,13 @@ class AppGraph(val context: Context) {
     /** Sign-ins from before the present one that are still on this phone, with their message keys. */
     val earlier: StateFlow<List<Earlier>> = _earlier.asStateFlow()
 
+    private val _keepsUnread = MutableStateFlow(false)
+
+    /** An earlier sign-in that couldn't be read is still on this phone, encrypted. */
+    val keepsUnread: StateFlow<Boolean> = _keepsUnread.asStateFlow()
+
     private suspend fun refreshEarlier() {
+        _keepsUnread.value = withContext(Dispatchers.IO) { store.keepsUnread }
         _earlier.value = withContext(Dispatchers.IO) { runCatching { store.earlier() }.getOrDefault(emptyList()) }
     }
 
@@ -149,6 +155,16 @@ class AppGraph(val context: Context) {
             }
         }
         refreshEarlier()
+    }
+
+    /** False: it is still there. */
+    suspend fun deleteUnread(): Boolean = withContext(NonCancellable) {
+        val gone = withContext(Dispatchers.IO) {
+            runCatching { store.deleteUnread(sessionRoots().flatMap { it.list().orEmpty().toList() }) }.getOrDefault(false)
+                .also { if (it) runCatching { removeDiscarded() } }
+        }
+        refreshEarlier()
+        gone
     }
 
     // ---------------------------------------------------------------- app lock
@@ -349,14 +365,13 @@ class AppGraph(val context: Context) {
         try { conn.responseCode in 200..299 } finally { conn.disconnect() }
     }.getOrDefault(false)
 
-    /** Signs out on the server, then wipes this device's copy of the account. */
-    suspend fun signOut() {
+    /** Signs out on the server, then wipes this device's copy of the account; [withUnread]: also [keepsUnread]. */
+    suspend fun signOut(withUnread: Boolean = false) {
         val s = session ?: return
         com.vknxworks.chatctrl.notify.Push.disable(context, s)
         s.logout()
         UnsentVoice.signedOut()
-        wipe(s)
-        _state.value = AppState.SignedOut()
+        _state.value = AppState.SignedOut(if (wipe(s, withUnread)) null else Strings.str(R.string.unread_not_deleted))
     }
 
     private suspend fun forgetSession(message: String?) {
@@ -366,19 +381,19 @@ class AppGraph(val context: Context) {
         // Stop syncing first, so nothing writes new files into the folders that are about to be deleted.
         s.shutdown()
         UnsentVoice.sessionEnded()
-        wipe(s)
-        _state.value = AppState.SignedOut(message)
+        val notDeleted = if (wipe(s)) null else Strings.str(R.string.unread_not_deleted)
+        _state.value = AppState.SignedOut(listOfNotNull(message, notDeleted).joinToString("\n\n").ifEmpty { null })
     }
 
     /**
      * Removes everything this device knew about the account: the saved session and keys, the SDK's databases
      * (messages, crypto store, search index, media cache), decrypted attachments and voice messages, the draft index,
-     * notification state, and pictures held in memory.
+     * notification state, and pictures held in memory. False when a damaged file with a sign-in is still there.
      */
-    private suspend fun wipe(s: MatrixSession?) = withContext(Dispatchers.IO) {
+    private suspend fun wipe(s: MatrixSession?, withUnread: Boolean = false): Boolean = withContext(Dispatchers.IO) {
         // The saved session goes first, so the account can never be reopened from a half-wiped device. Anything
         // after it that is cut short (app closed mid-wipe) is finished at the next start (see boot()).
-        store.signedOut(s?.paths?.directory)
+        val allGone = store.signedOut(s?.paths?.directory, withUnread)
         runCatching { s?.paths?.deleteAll() }
         // Folders nothing is known about go as well, unless one may belong to an earlier sign-in that is kept.
         runCatching { if (store.earlier().isEmpty() && !store.mayMissSome) removeOrphanSessions(keep = null) else removeDiscarded() }
@@ -394,6 +409,7 @@ class AppGraph(val context: Context) {
             runCatching { android.webkit.CookieManager.getInstance().removeAllCookies(null) }
         }
         com.vknxworks.chatctrl.call.CallSupport.forget()
+        allGone
     }
 
     /** Account data kept outside the SDK's folders: drafts, decrypted/outgoing files and notification state. */

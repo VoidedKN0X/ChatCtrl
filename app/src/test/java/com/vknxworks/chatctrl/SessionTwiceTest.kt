@@ -106,6 +106,78 @@ class SessionTwiceTest {
         assertEquals(setOf("dir-A"), start().discarded())
     }
 
+    private fun aside() = copy.parentFile!!.list()!!.filter { it.startsWith("session.copy.") }
+
+    /** The damaged file was replaced from the copy and may still hold the sign-in. */
+    @Test
+    fun aSignOutTakesTheReplacedFileAlong() {
+        start().run { starting("dir-A"); signedIn(session("A")) }
+        damage()
+        val s = start()
+        assertEquals(1, aside().size)
+        s.signedOut("dir-A")
+        assertEquals(emptyList<String>(), aside())
+        assertEquals(Saved.None, start().read())
+    }
+
+    /** What nobody could read may be the only key to earlier messages. */
+    @Test
+    fun aSignOutLeavesWhatMayBeTheOnlyKey() {
+        start().run { starting("dir-A"); signedIn(session("A")) }
+        damage()
+        copy.writeText("x")
+        start().run { starting("dir-B"); signedIn(session("B")) }
+        val kept = aside()
+        assertTrue(kept.isNotEmpty())
+        assertTrue(start().keepsUnread)
+        assertTrue(start().signedOut("dir-B"))
+        assertEquals(kept, aside())
+        assertTrue(start().mayMissSome)
+    }
+
+    /** An earlier sign-in nobody can read is kept aside, and account B is signed in. */
+    private fun unreadBesideB(): SessionStore {
+        start().run { starting("dir-A"); signedIn(session("A")) }
+        damage()
+        copy.writeText("x")
+        start().run { starting("dir-B"); signedIn(session("B")) }
+        return start().also { assertTrue(it.keepsUnread) }
+    }
+
+    @Test
+    fun aSignOutTakesItAlongWhenYouChoseThat() {
+        assertTrue(unreadBesideB().signedOut("dir-B", withUnread = true))
+        assertEquals(emptyList<String>(), aside())
+        start().run {
+            assertEquals(Saved.None, read())
+            assertFalse(keepsUnread || mayMissSome)
+        }
+    }
+
+    @Test
+    fun deletingItAloneLeavesThePresentSignIn() {
+        val s = unreadBesideB()
+        assertTrue(s.deleteUnread(listOf("dir-A", "dir-B")))
+        assertEquals(emptyList<String>(), aside())
+        assertEquals("its folder may go, not the present one", setOf("dir-A"), s.discarded())
+        assertEquals(Saved.Open(session("B")), start().read())
+        assertFalse(start().keepsUnread)
+    }
+
+    /** A file that can't be deleted is not reported as deleted, and no folder goes for it. */
+    @Test
+    fun whatCannotBeDeletedIsSaid() {
+        val s = unreadBesideB()
+        val stuck = File(copy.parentFile, aside().first())
+        stuck.delete()
+        File(stuck, "x").apply { parentFile!!.mkdirs() }.writeText("x")
+        assertFalse(s.deleteUnread(listOf("dir-A", "dir-B")))
+        assertTrue(s.keepsUnread)
+        assertEquals(emptySet<String>(), s.discarded())
+        assertFalse(s.signedOut("dir-B", withUnread = true))
+        assertEquals("signed out all the same", Saved.None, start().read())
+    }
+
     @Test
     fun aFirstStartIsJustThat() {
         assertEquals(Saved.None, start().read())

@@ -12,6 +12,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -273,6 +275,8 @@ fun ConfirmDialog(
     text: String,
     confirm: String,
     destructive: Boolean = false,
+    /** Below the text, such as a choice. */
+    more: (@Composable () -> Unit)? = null,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
 ) {
@@ -280,7 +284,13 @@ fun ConfirmDialog(
         onDismissRequest = onDismiss,
         shielded = destructive,
         title = { Text(title) },
-        text = { Text(text) },
+        text = {
+            if (more == null) Text(text)
+            else Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(text)
+                more()
+            }
+        },
         confirmButton = {
             TextButton(onClick = { onDismiss(); onConfirm() }) {
                 Text(confirm, color = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)

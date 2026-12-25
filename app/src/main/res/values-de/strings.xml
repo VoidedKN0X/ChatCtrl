@@ -1024,4 +1024,8 @@
     <string name="voice_not_sent">Sprachnachricht (%1$d:%2$02d) nicht gesendet. Sie bleibt erhalten, bis du sie sendest oder löschst.</string>
     <string name="sign_out_unsent_voice">Noch nicht gesendete Sprachnachrichten werden gelöscht.</string>
     <string name="voice_unsure">Ob eine frühere Sprachnachricht (%1$d:%2$02d) gesendet wurde, ist nicht bekannt. Sieh im Chat nach, bevor du es noch einmal versuchst.</string>
+    <string name="unread_title">Anmeldung, die nicht gelesen werden konnte</string>
+    <string name="unread_kept">Eine frühere Anmeldung, die nicht gelesen werden konnte, ist noch verschlüsselt auf diesem Telefon gespeichert, weil sie den einzigen Schlüssel zu älteren Nachrichten enthalten kann.</string>
+    <string name="unread_delete_too">Ebenfalls löschen. Ältere Nachrichten sind dann vielleicht nie wieder lesbar.</string>
+    <string name="unread_not_deleted">Eine beschädigte Datei mit einer früheren Anmeldung konnte nicht gelöscht werden. Sie ist noch verschlüsselt auf diesem Telefon.</string>
 </resources>

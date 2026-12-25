@@ -2,6 +2,14 @@
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v2.12.7 (2026-12-25)
+
+Not checked on a phone yet.
+
+### Fixed
+- **A damaged sign-in file no longer looks like "signed out".** The sign-in, with the key to your messages on this phone, was in one small file. If that file was damaged, for example by a full phone or an empty battery, ChatCtrl took you for signed out. Now there is a second copy, encrypted in the same way and never part of a phone backup, and ChatCtrl repairs one from the other.
+- If neither can be read, ChatCtrl says so and deletes nothing. When you sign in again, what couldn't be read stays on this phone, encrypted, because it may hold the only key to older messages. You can delete it under You, or when you sign out.
+
 ## v2.12.6 (2026-12-24)
 
 Not checked on a phone yet.

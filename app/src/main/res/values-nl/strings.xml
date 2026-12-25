@@ -1027,4 +1027,8 @@
     <string name="voice_not_sent">Spraakbericht (%1$d:%2$02d) niet verstuurd. Het blijft bewaard tot je het verstuurt of verwijdert.</string>
     <string name="sign_out_unsent_voice">Spraakberichten die nog niet verstuurd zijn, worden verwijderd.</string>
     <string name="voice_unsure">Het is niet bekend of een eerder spraakbericht (%1$d:%2$02d) verstuurd is. Kijk in de chat voordat je het opnieuw probeert.</string>
+    <string name="unread_title">Aanmelding die niet kon worden gelezen</string>
+    <string name="unread_kept">Een eerdere aanmelding die niet kon worden gelezen, wordt nog versleuteld op deze telefoon bewaard, omdat de enige sleutel tot oudere berichten erin kan zitten.</string>
+    <string name="unread_delete_too">Ook verwijderen. Oudere berichten zijn dan misschien nooit meer te lezen.</string>
+    <string name="unread_not_deleted">Een beschadigd bestand met een eerdere aanmelding kon niet worden verwijderd. Het staat nog versleuteld op deze telefoon.</string>
 </resources>

@@ -1094,4 +1094,8 @@
     <string name="voice_not_sent">Voice message (%1$d:%2$02d) not sent. It\'s kept until you send or delete it.</string>
     <string name="sign_out_unsent_voice">Voice messages that aren\'t sent yet are deleted.</string>
     <string name="voice_unsure">It isn\'t known whether an earlier voice message (%1$d:%2$02d) was sent. Look in the chat before you try again.</string>
+    <string name="unread_title">Sign-in that couldn\'t be read</string>
+    <string name="unread_kept">An earlier sign-in that couldn\'t be read is still kept on this phone, encrypted, because it may hold the only key to older messages.</string>
+    <string name="unread_delete_too">Delete it as well. Older messages may then never be readable again.</string>
+    <string name="unread_not_deleted">A damaged file with an earlier sign-in couldn\'t be deleted. It\'s still on this phone, encrypted.</string>
 </resources>

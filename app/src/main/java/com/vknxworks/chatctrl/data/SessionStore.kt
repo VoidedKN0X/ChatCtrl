@@ -72,7 +72,8 @@ data class Earlier(val id: String, val session: StoredSession?)
 
 /** The [SessionStore] on the phone. */
 fun SessionStore(context: Context, vault: LockVault, sealing: () -> Boolean) = SessionStore(
-    com.vknxworks.chatctrl.data.lock.TwicePrefs.of(context, "session"),
+    // One process only: two would each write what they had read.
+    check(!com.vknxworks.chatctrl.AppRestart.isRestartProcess()).let { com.vknxworks.chatctrl.data.lock.TwicePrefs.of(context, "session") },
     SecureBox,
     object : Sealer {
         override val isOpen get() = vault.isOpen
@@ -109,6 +110,9 @@ class SessionStore(
 
     /** Something saved can't be read any more, so a folder that belongs to nothing known may still belong to that. */
     val mayMissSome: Boolean get() = twice != null && (twice.unreadable || twice.hasAside)
+
+    /** A sign-in that neither file could give is still kept aside, encrypted. Reads the disk. */
+    val keepsUnread: Boolean get() = twice != null && twice.hasAside
 
     private fun open(text: String?): Saved {
         val plain = when (val s = box.open(text ?: return Saved.None)) {
@@ -260,9 +264,28 @@ class SessionStore(
         commit(sp.edit().remove(EARLIER + id).remove(EARLIER_RENEWED + id).putStringSet(DISCARD, discarded() + go))
     }
 
-    /** Signed out: the present session goes, and its folder may. */
+    /**
+     * Signed out: the present session goes, and its folder may. So does a damaged file that was replaced, which may hold it
+     * too. One that nobody could read ([keepsUnread]) may hold the only key to earlier messages: it only goes [withUnread].
+     * False when a file that had to go is still there; signed out all the same.
+     */
     @Synchronized
-    fun signedOut(directory: String?) = commit(sp.edit().remove(CURRENT).remove(RENEWED).putStringSet(DISCARD, discarded() + setOfNotNull(directory)))
+    fun signedOut(directory: String?, withUnread: Boolean = false): Boolean {
+        commit(sp.edit().remove(CURRENT).remove(RENEWED).putStringSet(DISCARD, discarded() + setOfNotNull(directory)))
+        return twice == null || (twice.hasAside && !withUnread) || twice.dropAsides()
+    }
+
+    /**
+     * The user deletes what couldn't be read ([keepsUnread]). Nobody knows which folder belonged to it, so every one of
+     * [folders] that isn't known goes, and only when all that is known can be opened. False: something of it is left.
+     */
+    @Synchronized
+    fun deleteUnread(folders: List<String>): Boolean {
+        if (twice == null || !twice.dropAsides()) return twice == null
+        val known = earlier().map { it.session?.directory } + load()?.directory
+        if (null !in known && !mayMissSome) commit(sp.edit().putStringSet(DISCARD, discarded() + (folders - known.filterNotNull().toSet())))
+        return true
+    }
 
     /** "Forgot PIN?": everything goes. */
     @Synchronized
