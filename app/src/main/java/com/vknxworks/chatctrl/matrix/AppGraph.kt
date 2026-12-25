@@ -39,6 +39,8 @@ sealed interface AppState {
 class AppGraph(val context: Context) {
     val prefs = Prefs(context)
     val drafts = com.vknxworks.chatctrl.data.Drafts(context)
+    /** Recordings not known to be sent. Not in the cache, which Android may empty, and not in a phone backup: the keys stay on this phone. */
+    private val voices by lazy { com.vknxworks.chatctrl.data.VoiceStore(java.io.File(context.noBackupFilesDir, "voice"), com.vknxworks.chatctrl.data.SecureBox) }
 
     /** The app lock's PIN, fingerprint key and the key that seals the saved sign-in while locked. */
     val vault = LockVault(context, "chatctrl")
@@ -296,7 +298,10 @@ class AppGraph(val context: Context) {
                     .build()
                 client.restoreSession(factory.toSession(stored))
                 val sync = client.syncService().withOfflineMode().withSharePos(true).finish()
-                MatrixSession(client, sync, paths).also { it.start() }
+                MatrixSession(client, sync, paths).also {
+                    runCatching { UnsentVoice.open(voices, it.userId, java.io.File(context.cacheDir, "upload")) }
+                    it.start()
+                }
             }.getOrNull()
         }?.also { s ->
             s.onStuck = { scope.launch { onSessionStuck(s) } }
@@ -390,6 +395,7 @@ class AppGraph(val context: Context) {
     /** Account data kept outside the SDK's folders: drafts, decrypted/outgoing files and notification state. */
     private fun wipeLocalLeftovers() {
         runCatching { drafts.clearAll() }
+        runCatching { voices.clear() }
         runCatching { MediaFiles.wipeAll(context) }
         runCatching { com.vknxworks.chatctrl.notify.Notifier.forgetAll(context) }
         runCatching { com.vknxworks.chatctrl.notify.PushNotifications.clearAll(context) }

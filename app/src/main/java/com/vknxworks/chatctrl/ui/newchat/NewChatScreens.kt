@@ -177,6 +177,8 @@ fun CreateRoomScreen(session: MatrixSession, onBack: () -> Unit, onCreated: (Str
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     var name by remember { mutableStateOf("") }
+    // Asking again from this page first looks for the room it may have made already.
+    val attempt = remember { com.vknxworks.chatctrl.matrix.NewRoom() }
     var topic by remember { mutableStateOf("") }
     var isPublic by remember { mutableStateOf(false) }
     var encrypted by remember { mutableStateOf(true) }
@@ -197,7 +199,7 @@ fun CreateRoomScreen(session: MatrixSession, onBack: () -> Unit, onCreated: (Str
                     TextButton(enabled = name.isNotBlank() && !busy, onClick = {
                         busy = true
                         scope.launch {
-                            runCatching { account.createRoom(name.trim(), topic, isPublic, encrypted, alias.trim().removePrefix("#").substringBefore(':'), invites.toList()) }
+                            runCatching { account.createRoom(name.trim(), topic, isPublic, encrypted, alias.trim().removePrefix("#").substringBefore(':'), invites.toList(), attempt) }
                                 .onSuccess { onCreated(it) }
                                 .onFailure { snackbar.showSnackbar(it.userMessage()) }
                             busy = false

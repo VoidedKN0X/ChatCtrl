@@ -677,7 +677,7 @@ fun RoomScreen(
                 unsentVoice[voiceKey].orEmpty().forEach { clip ->
                     CtrlCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(stringResource(R.string.voice_not_sent, clip.durationMs / 60_000, clip.durationMs / 1000 % 60), Modifier.weight(1f))
+                            Text(stringResource(if (clip.unsure) R.string.voice_unsure else R.string.voice_not_sent, clip.durationMs / 60_000, clip.durationMs / 1000 % 60), Modifier.weight(1f))
                             TextButton(onClick = { com.vknxworks.chatctrl.matrix.UnsentVoice.delete(voiceKey, clip) }) { Text(stringResource(R.string.earlier_delete_confirm)) }
                             TextButton(onClick = { timeline.sendVoice(clip) }) { Text(stringResource(R.string.lock_try_again)) }
                         }

@@ -83,7 +83,9 @@ class ClientFactory(
             .enableShareHistoryOnInvite(true)
             .threadsEnabled(true, threadSubscriptions = false)
             .dmRoomDefinition(DmRoomDefinition.TWO_MEMBERS)
-            .requestConfig(RequestConfig(retryLimit = 3u, timeout = 30_000u, maxConcurrentRequests = null, maxRetryTime = null))
+            // Never sent again by the SDK itself: with a lost answer it asked for the same new room again. Messages,
+            // uploads and syncing have their own way of trying again.
+            .requestConfig(RequestConfig(retryLimit = 0u, timeout = 30_000u, maxConcurrentRequests = null, maxRetryTime = null))
             .crossProcessLockConfig(CrossProcessLockConfig.SingleProcess)
             // Local full-text index for message search, encrypted with the same key as the databases,
             // so search also works in end-to-end encrypted rooms.

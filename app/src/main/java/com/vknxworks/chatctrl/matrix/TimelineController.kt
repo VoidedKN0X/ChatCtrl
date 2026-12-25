@@ -325,6 +325,12 @@ class TimelineController(
             }
         }
 
+        if (e.isOwn && content is UiContent.Audio && content.isVoice) when {
+            status == SendStatus.SENT -> UnsentVoice.sent(content.filename)
+            (sendState as? EventSendState.SendingFailed)?.error is org.matrix.rustcomponents.sdk.QueueWedgeError.MissingMediaContent -> UnsentVoice.lost(content.filename)
+            else -> UnsentVoice.shown(content.filename)
+        }
+
         val shield = runCatching { e.lazyProvider.getShields(false) }.getOrNull()?.let { s ->
             when (s) {
                 is ShieldState.Red -> ShieldUi(true, shieldText(s.code))
@@ -533,7 +539,9 @@ class TimelineController(
         }
     }
 
-    fun cancelSend(item: TimelineEntry.Message) = launchAction { failedHandles.remove(item.key)?.abort(null) }
+    fun cancelSend(item: TimelineEntry.Message) = launchAction {
+        if (failedHandles.remove(item.key)?.abort(null) == true) (item.content as? UiContent.Audio)?.let { UnsentVoice.sent(it.filename) }
+    }
 
     fun vote(pollEventId: String, answerId: String) = launchAction { it.sendPollResponse(pollEventId, listOf(answerId)) }
 
@@ -569,8 +577,8 @@ class TimelineController(
     private val voiceKey = UnsentVoice.key(room.id(), threadRootId)
 
     /**
-     * Sends a recorded voice message (shown with a waveform in Element and other clients). The SDK has its own
-     * (encrypted) copy once the send is queued; when it doesn't take it, the recording stays in [UnsentVoice].
+     * Sends a recorded voice message (shown with a waveform in Element and other clients). [UnsentVoice] keeps the
+     * recording until the server has it; the file name, the same in the message, tells which one that is.
      */
     fun sendVoice(clip: UnsentVoice.Clip) {
         UnsentVoice.take(voiceKey, clip)

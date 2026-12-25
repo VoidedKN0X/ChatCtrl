@@ -56,6 +56,7 @@ class MatrixSession(
     val roomListService: RoomListService = syncService.roomListService()
 
     private val handles = mutableListOf<TaskHandle>()
+    @Volatile private var sentHandle: TaskHandle? = null
 
     init {
         // Lets a picture, video or file that's still uploading show how far along it is in the chat.
@@ -182,6 +183,16 @@ class MatrixSession(
         handles += encryption.backupStateListener(object : BackupStateListener {
             override fun onUpdate(status: BackupState) { _backup.value = status }
         })
+        // A recording is only let go once the server has the message.
+        scope.launch { runCatching {
+            sentHandle = client.subscribeToSendQueueUpdates(object : org.matrix.rustcomponents.sdk.SendQueueRoomUpdateListener {
+                override fun onUpdate(roomId: String, update: org.matrix.rustcomponents.sdk.RoomSendQueueUpdate) {
+                    if (update is org.matrix.rustcomponents.sdk.RoomSendQueueUpdate.SentEvent && UnsentVoice.waitsIn(roomId)) {
+                        scope.launch { voiceName(roomId, update.eventId)?.let(UnsentVoice::sent) }
+                    }
+                }
+            })
+        } }
         handles += client.subscribeToOwnProfile(object : ProfileListener {
             override fun onUpdate(profile: UserProfile) { _profile.value = profile }
         })
@@ -205,6 +216,17 @@ class MatrixSession(
         restartJob = scope.launch { orchestrateSync() }
         scope.launch { observeRoomList() }
         verificationService.prepare()
+    }
+
+    /** The file name of the audio message [eventId], or null (another message, or it can't be looked up now). */
+    private suspend fun voiceName(roomId: String, eventId: String): String? {
+        for (wait in listOf(0L, 2_000L, 10_000L)) {
+            delay(wait)
+            val content = runCatching { client.getRoom(roomId)?.use { r -> r.loadOrFetchEvent(eventId).use { it.content() } } }.getOrNull() ?: continue
+            val message = (content as? org.matrix.rustcomponents.sdk.TimelineEventContent.MessageLike)?.content as? org.matrix.rustcomponents.sdk.MessageLikeEventContent.RoomMessage
+            return (message?.messageType as? org.matrix.rustcomponents.sdk.MessageType.Audio)?.content?.filename
+        }
+        return null
     }
 
     private suspend fun startSync() {
@@ -465,6 +487,7 @@ class MatrixSession(
     fun close() {
         restartJob?.cancel()
         network.stop()
+        runCatching { sentHandle?.cancel() }
         handles.forEach { runCatching { it.cancel() } }
         handles.clear()
         runCatching { notificationClient?.close() }

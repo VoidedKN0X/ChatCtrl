@@ -1090,5 +1090,7 @@
     <string name="pulse_wallpaper_subtitle">Use your wallpaper\'s colour as the accent instead of this app\'s own</string>
     <string name="island_reduce_transparency">Reduce transparency</string>
     <string name="island_reduce_transparency_subtitle">Solid panels instead of glass, nothing blurred</string>
-    <string name="voice_not_sent">Voice message (%1$d:%2$02d) not sent. It is kept until ChatCtrl closes.</string>
+    <string name="room_unsure">The server gave no answer, so it isn\'t known whether this chat was made. Look in your chat list before you try again.</string>
+    <string name="voice_not_sent">Voice message (%1$d:%2$02d) not sent. It\'s kept until you send or delete it.</string>
+    <string name="voice_unsure">It isn\'t known whether an earlier voice message (%1$d:%2$02d) was sent. Look in the chat before you try again.</string>
 </resources>

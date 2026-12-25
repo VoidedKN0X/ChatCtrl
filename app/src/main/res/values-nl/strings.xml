@@ -1023,5 +1023,7 @@
     <string name="pulse_wallpaper_subtitle">Gebruik de kleur van je achtergrond als accentkleur in plaats van die van de app</string>
     <string name="island_reduce_transparency">Minder transparantie</string>
     <string name="island_reduce_transparency_subtitle">Effen panelen in plaats van glas, niets wazig</string>
-    <string name="voice_not_sent">Spraakbericht (%1$d:%2$02d) niet verstuurd. Het blijft bewaard tot ChatCtrl sluit.</string>
+    <string name="room_unsure">De server gaf geen antwoord, dus het is niet bekend of deze chat gemaakt is. Kijk in je chatlijst voordat je het opnieuw probeert.</string>
+    <string name="voice_not_sent">Spraakbericht (%1$d:%2$02d) niet verstuurd. Het blijft bewaard tot je het verstuurt of verwijdert.</string>
+    <string name="voice_unsure">Het is niet bekend of een eerder spraakbericht (%1$d:%2$02d) verstuurd is. Kijk in de chat voordat je het opnieuw probeert.</string>
 </resources>
