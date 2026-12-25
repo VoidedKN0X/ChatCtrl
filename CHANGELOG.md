@@ -4,22 +4,22 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 
 ## v2.12.7 (2026-12-25)
 
-Not checked on a phone yet.
+Checked before this release was published, on a Samsung Galaxy S9 with a stand-in server and a made-up account: updating from 2.12.5 with a PIN, and changing the PIN; the saved sign-in damaged, its copy damaged, both damaged with "Try again" and with a new sign-in; the app lock's file damaged in the same three ways, and the lock's reset when neither can be read; signing out with a server that answers and one that stays silent; a secure storage that doesn't answer for a while. For what 2.12.6 lists below: a new chat or room whose answer got lost or came back as a web page; a voice message that was refused, with the app closed in between, sent again and deleted; the phone turned with a new message, a reply, an edit and a picked file. **Not tried on a phone:** a full phone, a real server, a real recording (the test used a made-up tone), a real screen lock for the reset (a stand-in confirmed it), and a fingerprint.
 
 ### Fixed
 - **A damaged sign-in file no longer looks like "signed out".** The sign-in, with the key to your messages on this phone, was in one small file. If that file was damaged, for example by a full phone or an empty battery, ChatCtrl took you for signed out. Now there is a second copy, encrypted in the same way and never part of a phone backup, and ChatCtrl repairs one from the other.
 - If neither can be read, ChatCtrl says so and deletes nothing. When you sign in again, what couldn't be read stays on this phone, encrypted, because it may hold the only key to older messages. You can delete it under You, or when you sign out. "Try again" looks once more without a restart.
 - When a new sign-in can't be saved, for example because the phone is full, ChatCtrl says so and keeps what was saved before. The sign-in it gave up could come back at a later start, although the server had already ended it.
-- An earlier sign-in that stays on this phone is shown under You right after you sign in again. It only showed up after ChatCtrl was started again.
-- **Signing out deletes the saved sign-in on this phone first, and only then tells the server.** On a full phone it could stay behind although the server had ended it, and ChatCtrl closed. Now it says that you're still signed in. "Forgot PIN?" works in the same order. If the app is closed while it waits for the server, you are signed out here but the session can stay listed at your server: end it under the sessions or devices in another Matrix app.
+- An earlier sign-in that stays on this phone is shown under You right after you sign in again.
+- **Signing out deletes the saved sign-in on this phone first, and only then tells the server.** Found by reading the code: on a full phone it could stay behind although the server had ended it, and ChatCtrl closed. Now it says that you're still signed in. "Forgot PIN?" works in the same order. If the app is closed while it waits for the server, you are signed out here but the session can stay listed at your server: end it under the sessions or devices in another Matrix app.
 - **A damaged file can no longer turn the app lock off.** Android reads such a file as empty, and ChatCtrl then took it for "no PIN was ever set". The lock now has a second copy too. If neither can be read, ChatCtrl stays locked and offers the reset with the phone's own screen lock.
 
 ## v2.12.6 (2026-12-24)
 
-Not checked on a phone yet.
+This version was never published on its own; its changes came with 2.12.7, where it says what was checked.
 
 ### Fixed
-- **Turning the phone keeps what you're writing in a chat:** the text and the cursor, the message you're answering or editing, and the files you picked. The message box started empty when the phone was turned on its side or back.
+- **Turning the phone keeps what you're writing in a chat:** the text, the message you're answering or editing, and the files you picked. The message box started empty when the phone was turned on its side or back.
 - An edit you didn't finish comes back as an edit. It could come back as a new message.
 - The list of unsent messages is always set aside when it can't be opened, also when an earlier one was already set aside. Nothing is written over it.
 - **A new chat or room is asked for once.** When the server made it and the answer got lost, ChatCtrl's Matrix library asked again, up to three times in all. Now each request leaves a random mark in the new room, visible to its members. After a lost answer ChatCtrl opens the room only if it finds that mark, and otherwise says that it isn't known.
