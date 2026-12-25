@@ -672,6 +672,17 @@ fun RoomScreen(
                 contentAlignment = Alignment.BottomCenter,
             ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val voiceKey = com.vknxworks.chatctrl.matrix.UnsentVoice.key(roomId, threadRootId)
+                val unsentVoice by com.vknxworks.chatctrl.matrix.UnsentVoice.clips.collectAsStateWithLifecycle()
+                unsentVoice[voiceKey].orEmpty().forEach { clip ->
+                    CtrlCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(stringResource(R.string.voice_not_sent, clip.durationMs / 60_000, clip.durationMs / 1000 % 60), Modifier.weight(1f))
+                            TextButton(onClick = { com.vknxworks.chatctrl.matrix.UnsentVoice.delete(voiceKey, clip) }) { Text(stringResource(R.string.earlier_delete_confirm)) }
+                            TextButton(onClick = { timeline.sendVoice(clip) }) { Text(stringResource(R.string.lock_try_again)) }
+                        }
+                    }
+                }
                 when {
                     membership == Membership.INVITED -> InviteBar(header?.inviterName, haze, onAccept = { room.join() }, onDecline = { room.leave(onBack) })
                     membership == Membership.LEFT || membership == Membership.BANNED -> {
@@ -734,7 +745,7 @@ fun RoomScreen(
                             val clip = recorder.stop()
                             if (clip == null) scope.launch { snackbar.showSnackbar(Strings.str(R.string.too_short_hold_on_a_little_longer)) }
                             else {
-                                timeline.sendVoice(clip.file, clip.durationMs, clip.waveform, (mode as? ComposerMode.Reply)?.item?.eventId)
+                                timeline.sendVoice(com.vknxworks.chatctrl.matrix.UnsentVoice.Clip(clip.file, clip.durationMs, clip.waveform, (mode as? ComposerMode.Reply)?.item?.eventId))
                                 mode = ComposerMode.Normal
                                 followLatest = true
                             }

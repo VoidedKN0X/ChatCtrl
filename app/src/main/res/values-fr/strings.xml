@@ -1020,4 +1020,5 @@
     <string name="pulse_wallpaper_subtitle">Utiliser la couleur de votre fond d\'écran comme couleur d\'accent au lieu de celle de l\'app</string>
     <string name="island_reduce_transparency">Réduire la transparence</string>
     <string name="island_reduce_transparency_subtitle">Des panneaux pleins au lieu du verre, sans flou</string>
+    <string name="voice_not_sent">Message vocal (%1$d:%2$02d) non envoyé. Il est conservé jusqu\'à la fermeture de ChatCtrl.</string>
 </resources>

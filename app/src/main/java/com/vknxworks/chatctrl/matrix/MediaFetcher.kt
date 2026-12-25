@@ -125,7 +125,7 @@ object MediaFiles {
     fun purgeOld(context: Context) {
         val now = System.currentTimeMillis()
         File(context.cacheDir, "media").listFiles()?.forEach { if (now - it.lastModified() > 24 * 3_600_000L) it.deleteRecursively() }
-        File(context.cacheDir, "upload").listFiles()?.forEach { if (now - it.lastModified() > 3_600_000L) it.deleteRecursively() }
+        File(context.cacheDir, "upload").listFiles()?.forEach { if (now - it.lastModified() > 3_600_000L && !UnsentVoice.holds(it)) it.deleteRecursively() }
         File(context.cacheDir, "shared").listFiles()?.forEach { if (now - it.lastModified() > 24 * 3_600_000L) it.deleteRecursively() }
     }
 
@@ -142,6 +142,7 @@ object MediaFiles {
 
     /** Removes every downloaded, decrypted or outgoing file (on sign-out). */
     fun wipeAll(context: Context) {
+        UnsentVoice.clear()
         plainDirs(context).forEach { it.deleteRecursively() }
     }
 

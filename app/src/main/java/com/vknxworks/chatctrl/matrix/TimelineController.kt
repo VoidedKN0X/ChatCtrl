@@ -566,24 +566,33 @@ class TimelineController(
         it.sendLocation(body, geoUri, description, zoom.coerceIn(3, 20).toUByte(), AssetType.PIN, replyTo)
     }
 
-    /** Sends a recorded voice message (shown with a waveform in Element and other clients). */
-    fun sendVoice(file: java.io.File, durationMs: Long, waveform: List<Float>, replyTo: String?) = launchAction { t ->
-        val params = UploadParameters(
-            source = UploadSource.File(file.absolutePath),
-            caption = null,
-            formattedCaption = null,
-            mentions = null,
-            inReplyTo = replyTo,
-        )
-        try {
-            t.sendVoiceMessage(
-                params,
-                AudioInfo(duration = java.time.Duration.ofMillis(durationMs), size = file.length().toULong(), mimetype = "audio/ogg"),
-                waveform,
-            ).join()
-        } finally {
-            // The SDK has its own (encrypted) copy once the send is queued; don't leave the recording lying around.
-            file.delete()
+    private val voiceKey = UnsentVoice.key(room.id(), threadRootId)
+
+    /**
+     * Sends a recorded voice message (shown with a waveform in Element and other clients). The SDK has its own
+     * (encrypted) copy once the send is queued; when it doesn't take it, the recording stays in [UnsentVoice].
+     */
+    fun sendVoice(clip: UnsentVoice.Clip) {
+        UnsentVoice.take(voiceKey, clip)
+        val t = timeline ?: return UnsentVoice.keep(voiceKey, clip)
+        // Not cut off when the chat is closed meanwhile: it could be sent and kept as unsent too.
+        scope.launch(kotlinx.coroutines.NonCancellable + Dispatchers.IO) {
+            runCatching {
+                UnsentVoice.send(voiceKey, clip) {
+                    val params = UploadParameters(
+                        source = UploadSource.File(clip.file.absolutePath),
+                        caption = null,
+                        formattedCaption = null,
+                        mentions = null,
+                        inReplyTo = clip.replyTo,
+                    )
+                    t.sendVoiceMessage(
+                        params,
+                        AudioInfo(duration = java.time.Duration.ofMillis(clip.durationMs), size = clip.file.length().toULong(), mimetype = "audio/ogg"),
+                        clip.waveform,
+                    ).join()
+                }
+            }
         }
     }
 

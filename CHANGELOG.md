@@ -10,6 +10,7 @@ Not checked on a phone yet.
 - **Turning the phone keeps what you're writing in a chat:** the text and the cursor, the message you're answering or editing, and the files you picked. The message box started empty when the phone was turned on its side or back.
 - An edit you didn't finish comes back as an edit. It could come back as a new message.
 - The list of unsent messages is always set aside when it can't be opened, also when an earlier one was already set aside. Nothing is written over it.
+- **A voice message that can't be sent is no longer lost.** The recording was deleted when sending failed right away, for example on a full phone. Now it stays above the message box, with "Try again" and "Delete", until ChatCtrl closes. A recording that didn't stop cleanly but plays is sent too.
 
 ## v2.12.5 (2026-12-24)
 

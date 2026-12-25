@@ -1020,4 +1020,5 @@
     <string name="pulse_wallpaper_subtitle">Nutze die Farbe deines Hintergrundbilds als Akzentfarbe statt der eigenen Farbe der App</string>
     <string name="island_reduce_transparency">Transparenz reduzieren</string>
     <string name="island_reduce_transparency_subtitle">Feste Flächen statt Glas, nichts verschwommen</string>
+    <string name="voice_not_sent">Sprachnachricht (%1$d:%2$02d) nicht gesendet. Sie bleibt erhalten, bis ChatCtrl beendet wird.</string>
 </resources>

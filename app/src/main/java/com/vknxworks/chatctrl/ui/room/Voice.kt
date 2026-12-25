@@ -74,7 +74,7 @@ class VoiceRecorder(private val context: Context) {
         }
     }
 
-    /** Stops and returns the clip, or null if it was too short to be useful. */
+    /** Stops and returns the clip, or null if it was too short to be useful. One that didn't stop cleanly but plays is kept. */
     fun stop(): VoiceClip? {
         sampler?.cancel()
         val r = recorder ?: return null
@@ -85,9 +85,13 @@ class VoiceRecorder(private val context: Context) {
         val f = file ?: return null
         // Hand the file over: cancel() must not delete a clip that is being sent.
         file = null
-        if (!ok || duration < 700) { f.delete(); return null }
+        if (duration < 700 || !ok && !plays(f)) { f.delete(); return null }
         return VoiceClip(f, duration, downsample(samples, 100))
     }
+
+    private fun plays(f: File): Boolean = f.length() > 0 && runCatching {
+        android.media.MediaMetadataRetriever().use { it.setDataSource(f.absolutePath); it.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L }
+    }.getOrDefault(0L) > 0
 
     fun cancel() {
         sampler?.cancel()
