@@ -322,7 +322,13 @@ fun YouScreen(
             onDismiss = { confirmSignOut = false },
             onConfirm = {
                 signingOut = true
-                scope.launch { graph.signOut(withUnread) }
+                confirmSignOut = false
+                scope.launch {
+                    if (!graph.signOut(withUnread)) {
+                        signingOut = false
+                        android.widget.Toast.makeText(context, R.string.sign_out_not_saved, android.widget.Toast.LENGTH_LONG).show()
+                    }
+                }
             },
         )
     }

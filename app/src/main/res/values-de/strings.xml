@@ -1031,4 +1031,5 @@
     <string name="session_back">Deine gespeicherte Anmeldung ist wieder lesbar. ChatCtrl öffnet sie.</string>
     <string name="session_not_kept">Die frühere Anmeldung konnte nicht aufbewahrt werden, daher wurde die neue nicht gespeichert. Geh zurück, wähle den Server und versuche es erneut.</string>
     <string name="session_not_saved">Die Anmeldung konnte auf diesem Telefon nicht gespeichert werden und wurde deshalb wieder beendet. Prüfe, ob der Speicher voll ist, geh zurück, wähle den Server und versuche es erneut.</string>
+    <string name="sign_out_not_saved">Abmelden hat nicht geklappt: Dieses Telefon konnte die gespeicherte Anmeldung nicht löschen. Du bist noch angemeldet. Prüfe, ob der Speicher voll ist, und versuche es erneut.</string>
 </resources>

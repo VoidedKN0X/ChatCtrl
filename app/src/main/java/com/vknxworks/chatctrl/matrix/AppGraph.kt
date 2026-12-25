@@ -76,6 +76,8 @@ class AppGraph(val context: Context) {
                 if (_state.value != AppState.Loading) return@launch
             }
             val saved = readPatiently()
+            // Folders that may go and no sign-in: signing out was cut off, or signing in was.
+            val cutOff = saved == Saved.None && withContext(Dispatchers.IO) { runCatching { store.discarded().isNotEmpty() }.getOrDefault(false) }
             withContext(Dispatchers.IO) {
                 runCatching {
                     // Folders of a sign-in that never finished or an account that was signed out. A folder whose
@@ -87,6 +89,12 @@ class AppGraph(val context: Context) {
                 }
                 // Without the lock nothing else moves what is saved to the newest Keystore keys.
                 if (!lockEnabled) runCatching { store.reseal() }
+            }
+            if (cutOff) {
+                // The server can't be told any more, but this phone needs no push messages for an account that is gone.
+                runCatching { com.vknxworks.chatctrl.notify.Push.disable(context, null) }
+                runCatching { com.vknxworks.chatctrl.notify.Notifier.schedule(context, false) }
+                forgetCalls()
             }
             open(saved)
         }
@@ -229,6 +237,8 @@ class AppGraph(val context: Context) {
         var signedOut = from == SIGNED_OUT
         val ok = LockReset.run(vault, from, eraseAll = { false }) {
             val s = session
+            // The saved sign-in first: when that fails the lock stays on, and the server isn't told anything.
+            store.clearAll()
             if (!signedOut && s != null) {
                 signedOut = withTimeoutOrNull(SIGN_OUT_MS) {
                     runCatching { com.vknxworks.chatctrl.notify.Push.disable(context, s) }
@@ -239,7 +249,6 @@ class AppGraph(val context: Context) {
                 if (signedOut) runCatching { vault.startReset(SIGNED_OUT) } else runCatching { s.shutdown() }
             }
             runCatching { com.vknxworks.chatctrl.notify.Push.disable(context, null) }
-            store.clearAll()
             UnsentVoice.signedOut()
             runCatching { voices.clear() }
             wipe(s)
@@ -256,7 +265,11 @@ class AppGraph(val context: Context) {
             AppLock.markUnlocked()
         } else {
             // The lock stays; an account whose sign-in is already gone isn't shown any more.
-            if (!store.hasSaved()) _state.value = AppState.SignedOut()
+            if (!store.hasSaved()) {
+                val s = session
+                _state.value = AppState.SignedOut()
+                s?.let { runCatching { it.shutdown() } }
+            }
             LockReset.tellFailed(context)
         }
     }
@@ -377,13 +390,20 @@ class AppGraph(val context: Context) {
         try { conn.responseCode in 200..299 } finally { conn.disconnect() }
     }.getOrDefault(false)
 
-    /** Signs out on the server, then wipes this device's copy of the account; [withUnread]: also [keepsUnread]. */
-    suspend fun signOut(withUnread: Boolean = false) {
-        val s = session ?: return
-        com.vknxworks.chatctrl.notify.Push.disable(context, s)
-        s.logout()
+    /**
+     * Signs out; [withUnread]: also [keepsUnread]. The saved sign-in goes first, then the server is told with the token
+     * that is still in memory (what it renews meanwhile isn't saved any more), then the rest of this phone's copy goes.
+     * False when the sign-in couldn't be deleted here: still signed in then, and the server knows nothing of it.
+     */
+    suspend fun signOut(withUnread: Boolean = false): Boolean = withContext(NonCancellable) {
+        val s = session ?: return@withContext true
+        val allGone = withContext(Dispatchers.IO) { runCatching { store.signedOut(s.paths.directory, withUnread) }.getOrNull() } ?: return@withContext false
         UnsentVoice.signedOut()
-        _state.value = AppState.SignedOut(if (wipe(s, withUnread)) null else Strings.str(R.string.unread_not_deleted))
+        runCatching { com.vknxworks.chatctrl.notify.Push.disable(context, s) }
+        s.logout()
+        wipeCopy(s)
+        _state.value = AppState.SignedOut(if (allGone) null else Strings.str(R.string.unread_not_deleted))
+        true
     }
 
     private suspend fun forgetSession(message: String?) {
@@ -402,10 +422,17 @@ class AppGraph(val context: Context) {
      * (messages, crypto store, search index, media cache), decrypted attachments and voice messages, the draft index,
      * notification state, and pictures held in memory. False when a damaged file with a sign-in is still there.
      */
-    private suspend fun wipe(s: MatrixSession?, withUnread: Boolean = false): Boolean = withContext(Dispatchers.IO) {
+    private suspend fun wipe(s: MatrixSession?): Boolean = withContext(Dispatchers.IO) {
         // The saved session goes first, so the account can never be reopened from a half-wiped device. Anything
         // after it that is cut short (app closed mid-wipe) is finished at the next start (see boot()).
-        val allGone = store.signedOut(s?.paths?.directory, withUnread)
+        val gone = runCatching { store.signedOut(s?.paths?.directory) }
+        wipeCopy(s)
+        // Its folder is gone, so a full phone may have room for it now. Otherwise the server refuses it again at the next start.
+        gone.getOrNull() ?: runCatching { store.signedOut(s?.paths?.directory) }.getOrDefault(true)
+    }
+
+    /** All of [wipe] but the saved sign-in. */
+    private suspend fun wipeCopy(s: MatrixSession?) = withContext(Dispatchers.IO) {
         runCatching { s?.paths?.deleteAll() }
         // Folders nothing is known about go as well, unless one may belong to an earlier sign-in that is kept.
         runCatching { if (store.earlier().isEmpty() && !store.mayMissSome) removeOrphanSessions(keep = null) else removeDiscarded() }
@@ -416,12 +443,17 @@ class AppGraph(val context: Context) {
         withContext(Dispatchers.Main) {
             runCatching { com.vknxworks.chatctrl.ui.room.AudioPlayer.stop() }
             runCatching { coil3.SingletonImageLoader.get(context).memoryCache?.clear() }
-            // What Element Call kept in the call WebView (its local storage) goes too.
+        }
+        forgetCalls()
+    }
+
+    /** What Element Call kept in the call WebView (its local storage). */
+    private suspend fun forgetCalls() {
+        withContext(Dispatchers.Main) {
             runCatching { android.webkit.WebStorage.getInstance().deleteAllData() }
             runCatching { android.webkit.CookieManager.getInstance().removeAllCookies(null) }
         }
         com.vknxworks.chatctrl.call.CallSupport.forget()
-        allGone
     }
 
     /** Account data kept outside the SDK's folders: drafts, decrypted/outgoing files and notification state. */

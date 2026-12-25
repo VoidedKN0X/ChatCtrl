@@ -1101,4 +1101,5 @@
     <string name="session_back">Your saved sign-in can be read again. ChatCtrl opens it.</string>
     <string name="session_not_kept">The earlier sign-in couldn\'t be kept, so the new one wasn\'t saved. Go back, choose the server and try again.</string>
     <string name="session_not_saved">The sign-in couldn\'t be saved on this phone, so it was ended again. Check whether the storage is full, then go back, choose the server and try again.</string>
+    <string name="sign_out_not_saved">Couldn\'t sign out: this phone couldn\'t delete the saved sign-in. You\'re still signed in. Check whether the storage is full, then try again.</string>
 </resources>

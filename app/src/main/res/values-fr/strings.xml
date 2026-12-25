@@ -1031,4 +1031,5 @@
     <string name="session_back">Votre connexion enregistrée est de nouveau lisible. ChatCtrl l\'ouvre.</string>
     <string name="session_not_kept">La connexion précédente n\'a pas pu être conservée, la nouvelle n\'a donc pas été enregistrée. Revenez en arrière, choisissez le serveur et réessayez.</string>
     <string name="session_not_saved">La connexion n\'a pas pu être enregistrée sur ce téléphone et a donc été annulée. Vérifiez si le stockage est plein, revenez en arrière, choisissez le serveur et réessayez.</string>
+    <string name="sign_out_not_saved">Déconnexion impossible : ce téléphone n\'a pas pu supprimer la connexion enregistrée. Vous êtes toujours connecté. Vérifiez si le stockage est plein, puis réessayez.</string>
 </resources>

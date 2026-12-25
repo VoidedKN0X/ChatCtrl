@@ -142,9 +142,9 @@ class SessionStore(
     private fun commit(edit: SharedPreferences.Editor) = check(edit.commit()) { "not saved" }
 
     /**
-     * For another account taking the place of the present one. Preferences keep a save that failed in memory, and the next
+     * For another account taking the place of the present one, and for signing out. Preferences keep a save that failed in memory, and the next
      * one that works would write it after all: the sign-in that was given up here would be opened at the next start. So
-     * everything goes back to what it was. Renewed tokens and a sign-out aren't taken back: at the server they are done.
+     * everything goes back to what it was. Renewed tokens aren't taken back: at the server they are done.
      */
     private fun commitOrTakeBack(edit: SharedPreferences.Editor) {
         val before = sp.all.toMap()
@@ -310,11 +310,12 @@ class SessionStore(
     /**
      * Signed out: the present session goes, and its folder may. So does a damaged file that was replaced, which may hold it
      * too. One that nobody could read ([keepsUnread]) may hold the only key to earlier messages: it only goes [withUnread].
-     * False when a file that had to go is still there; signed out all the same.
+     * False when a file that had to go is still there; signed out all the same. Throws [SignInNotSavedException] when the
+     * sign-in itself couldn't be deleted: it is still there then, and nothing changed.
      */
     @Synchronized
     fun signedOut(directory: String?, withUnread: Boolean = false): Boolean {
-        commit(sp.edit().remove(CURRENT).remove(RENEWED).putStringSet(DISCARD, discarded() + setOfNotNull(directory)))
+        commitOrTakeBack(sp.edit().remove(CURRENT).remove(RENEWED).putStringSet(DISCARD, discarded() + setOfNotNull(directory)))
         return twice == null || (twice.hasAside && !withUnread) || twice.dropAsides()
     }
 

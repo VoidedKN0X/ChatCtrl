@@ -6,6 +6,7 @@ import com.vknxworks.chatctrl.data.Secret
 import com.vknxworks.chatctrl.data.SessionStore
 import com.vknxworks.chatctrl.data.SignInBackException
 import com.vknxworks.chatctrl.data.SignInNotKeptException
+import com.vknxworks.chatctrl.data.SignInNotSavedException
 import com.vknxworks.chatctrl.data.StoredSession
 import com.vknxworks.chatctrl.data.TextBox
 import com.vknxworks.chatctrl.data.lock.TwicePrefs
@@ -305,6 +306,22 @@ class SessionTwiceTest {
             assertEquals(Saved.Open(session("B")), read())
             assertEquals(listOf(session("A")), earlier().map { it.session })
         }
+    }
+
+    /** The server is only told once the sign-in is gone here. */
+    @Test
+    fun aSignOutThatCouldNotBeSavedLeavesYouSignedIn() {
+        start().run { starting("dir-A"); signedIn(session("A")) }
+        val prefs = FakePrefs(map)
+        val s = start(prefs = prefs)
+        fullPhone(prefs) { assertTrue(runCatching { s.signedOut("dir-A") }.exceptionOrNull() is SignInNotSavedException) }
+        assertEquals(Saved.Open(session("A")), s.read())
+        s.starting("dir-C")
+        assertEquals("a later save doesn't sign out", Saved.Open(session("A")), start().read())
+        s.signedOut("dir-A")
+        // What the server renews in its answer to the sign-out.
+        s.renewed(session("A").copy(accessToken = "t2"))
+        assertEquals(Saved.None, start().read())
     }
 
     /** Going on without the unreadable one worked, saving the new one didn't: what was set aside stays kept. */

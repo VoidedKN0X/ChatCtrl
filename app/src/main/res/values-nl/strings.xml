@@ -1034,4 +1034,5 @@
     <string name="session_back">Je opgeslagen aanmelding kan weer worden gelezen. ChatCtrl opent ze.</string>
     <string name="session_not_kept">De eerdere aanmelding kon niet worden bewaard, dus de nieuwe is niet opgeslagen. Ga terug, kies de server en probeer het opnieuw.</string>
     <string name="session_not_saved">De aanmelding kon niet op deze telefoon worden bewaard en is daarom weer beëindigd. Kijk of de opslag vol is, ga terug, kies de server en probeer het opnieuw.</string>
+    <string name="sign_out_not_saved">Afmelden is niet gelukt: deze telefoon kon de bewaarde aanmelding niet verwijderen. Je bent nog aangemeld. Kijk of de opslag vol is en probeer het opnieuw.</string>
 </resources>
