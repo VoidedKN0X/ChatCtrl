@@ -1,5 +1,6 @@
 package com.vknxworks.chatctrl
 
+import com.vknxworks.chatctrl.data.KeptSignIns
 import com.vknxworks.chatctrl.data.Saved
 import com.vknxworks.chatctrl.data.Sealer
 import com.vknxworks.chatctrl.data.Secret
@@ -95,6 +96,26 @@ class SessionTwiceTest {
         s.clearAll()
         assertEquals(Saved.None, start().read())
         assertFalse(start().mayMissSome)
+    }
+
+    /** Both kinds are listed in the run they were set aside in, not only at the next start. */
+    @Test
+    fun whatANewSignInSetsAsideIsListedAtOnce() {
+        start().run { starting("dir-A"); signedIn(session("A")) }
+        damage()
+        copy.writeText("x")
+        val s = start()
+        val kept = KeptSignIns(s).apply { look() }
+        assertFalse(kept.unread.value)
+        s.starting("dir-B")
+        s.signedIn(session("B"))
+        kept.look()
+        assertTrue(kept.unread.value)
+        s.starting("dir-C")
+        s.signedIn(session("C"))
+        kept.look()
+        assertEquals(listOf("dir-B"), kept.earlier.value.map { it.session?.directory })
+        assertTrue(kept.unread.value)
     }
 
     @Test

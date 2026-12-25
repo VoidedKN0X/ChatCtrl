@@ -222,7 +222,7 @@ class AuthService(private val graph: AppGraph) {
         c.close()
         client = null
         paths = null
-        return graph.restore(stored) ?: error(Strings.str(R.string.signed_in_but_the_session_couldn_t))
+        return graph.open(stored) ?: error(Strings.str(R.string.signed_in_but_the_session_couldn_t))
     }
 
     /** Throws away a half-finished sign-in and its empty databases. */

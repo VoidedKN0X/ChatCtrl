@@ -2,6 +2,7 @@ package com.vknxworks.chatctrl.matrix
 
 import android.content.Context
 import com.vknxworks.chatctrl.R
+import com.vknxworks.chatctrl.data.KeptSignIns
 import com.vknxworks.chatctrl.data.Prefs
 import com.vknxworks.chatctrl.data.Earlier
 import com.vknxworks.chatctrl.data.Saved
@@ -137,27 +138,22 @@ class AppGraph(val context: Context) {
 
     // ---------------------------------------------------------------- an earlier sign-in
 
-    private val _earlier = MutableStateFlow<List<Earlier>>(emptyList())
+    private val kept = KeptSignIns(store)
 
     /** Sign-ins from before the present one that are still on this phone, with their message keys. */
-    val earlier: StateFlow<List<Earlier>> = _earlier.asStateFlow()
-
-    private val _keepsUnread = MutableStateFlow(false)
+    val earlier: StateFlow<List<Earlier>> = kept.earlier
 
     /** An earlier sign-in that couldn't be read is still on this phone, encrypted. */
-    val keepsUnread: StateFlow<Boolean> = _keepsUnread.asStateFlow()
+    val keepsUnread: StateFlow<Boolean> = kept.unread
 
-    private suspend fun refreshEarlier() {
-        _keepsUnread.value = withContext(Dispatchers.IO) { store.keepsUnread }
-        _earlier.value = withContext(Dispatchers.IO) { runCatching { store.earlier() }.getOrDefault(emptyList()) }
-    }
+    private suspend fun refreshEarlier() = withContext(Dispatchers.IO) { kept.look() }
 
     /** Back to an earlier sign-in; the present one is kept in its place. The app starts again with it. */
     suspend fun goBackTo(id: String): Boolean = withContext(NonCancellable) {
         mutex.withLock {
             // Shut down first: nothing of the present session may be saved once the other one is in its place.
             val s = session
-            if (_earlier.value.none { it.id == id && it.session != null }) return@withLock false
+            if (earlier.value.none { it.id == id && it.session != null }) return@withLock false
             _state.value = AppState.Loading
             s?.let { runCatching { com.vknxworks.chatctrl.notify.Push.disable(context, it) }; it.shutdown() }
             val ok = withContext(Dispatchers.IO) { runCatching { store.goBackTo(id) }.getOrDefault(false) }
@@ -328,6 +324,12 @@ class AppGraph(val context: Context) {
             }
         }
     }
+
+    /**
+     * A new sign-in, just saved: every way of signing in ends here. One from before may have been set aside for it, and
+     * You and the sign-out question have to say so. That look can't fail or hold up the sign-in.
+     */
+    suspend fun open(stored: StoredSession): MatrixSession? = restore(stored).also { scope.launch { refreshEarlier() } }
 
     /** Builds a client for a stored session and starts syncing. */
     suspend fun restore(stored: StoredSession): MatrixSession? = mutex.withLock {
