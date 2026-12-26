@@ -1043,4 +1043,16 @@
     <string name="settings_unreadable_back">Zurück</string>
     <string name="settings_unreadable_failed">Das hat nicht geklappt.</string>
     <string name="signed_out_still_listed">Du bist abgemeldet und die Kopie deiner Chats auf diesem Smartphone ist weg. Dein Server konnte nicht benachrichtigt werden, daher steht dieses Smartphone vielleicht noch in deinen Sitzungen. Melde es von einem anderen Gerät oder auf der Website deines Kontos ab.</string>
+    <string name="hold_chat">Deine Einstellungen können nicht gelesen werden, daher weiß ChatCtrl nicht, welche Geräte deine verschlüsselten Nachrichten lesen dürfen. Was du hier sendest, wartet auf diesem Telefon, auch wenn du ChatCtrl schließt.</string>
+    <string name="hold_notice">Was du in verschlüsselten Chats sendest, wartet bis dahin auf diesem Telefon.</string>
+    <string name="hold_sure">Was in verschlüsselten Chats wartet, geht dann an jedes Gerät der Personen dort, verifiziert oder nicht. Wenn du das nicht willst, geh zurück und brich es zuerst im Chat ab.</string>
+    <string name="hold_forward">Noch nicht gesendet: Es wartet in %1$s, bis deine Einstellungen gelesen werden können.</string>
+    <string name="hold_sticker">Nicht gesendet: Sticker können nicht auf deine Einstellungen warten.</string>
+    <string name="hold_call">In einem verschlüsselten Chat kannst du keinen Anruf starten, solange deine Einstellungen nicht gelesen werden können. Annehmen und Beitreten geht.</string>
+    <string name="hold_reply_title">Noch nicht gesendet</string>
+    <string name="hold_reply">Deine Antwort wartet im Chat, weil deine Einstellungen nicht gelesen werden können. Öffne ChatCtrl.</string>
+    <string name="reply_not_sent">Antwort nicht gesendet</string>
+    <string name="reply_not_sent_body">Öffne den Chat, um sie noch einmal zu schreiben.</string>
+    <string name="lock_unsure_body">Die Einstellungen der Sperre können nicht gelesen werden, daher ist nicht bekannt, ob die alte PIN-Sperre an war. Entsperre einmal mit Fingerabdruck oder Displaysperre.</string>
+    <string name="lock_unsure_open">Entsperren</string>
 </resources>

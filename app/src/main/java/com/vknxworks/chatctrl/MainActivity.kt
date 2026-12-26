@@ -48,7 +48,7 @@ class MainActivity : ComponentActivity() {
         // keeps the flag up to date after that, with the same rule.
         run {
             val g = ChatCtrlApp.graph
-            val lockedNow = (g.lock.legacyPinSet && !g.vault.enabled) || (g.vault.enabled && !AppLock.unlocked)
+            val lockedNow = g.lock.unsure || (g.lock.legacyPinSet && !g.vault.enabled) || (g.vault.enabled && !AppLock.unlocked)
             if (g.lock.hideScreenshots || lockedNow) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         }
         handledIntents = savedInstanceState?.getStringArrayList(KEY_HANDLED_INTENTS).orEmpty()
@@ -72,7 +72,7 @@ class MainActivity : ComponentActivity() {
                     val lock = graph.lock
                     // The old PIN lock is still set: unlock with it once, then choose the app PIN.
                     val legacyLock = lock.legacyPinSet
-                    val locked = graph.vault.unfinishedReset != null || (legacyLock && !graph.vault.enabled) || (graph.vault.enabled && !AppLock.unlocked)
+                    val locked = graph.vault.unfinishedReset != null || lock.unsure || (legacyLock && !graph.vault.enabled) || (graph.vault.enabled && !AppLock.unlocked)
                     // "Hide in screenshots", screens holding secrets (recovery key, password sign-in) and the lock and
                     // PIN screens keep the window out of screenshots and recordings; "Hide in recent apps" blanks the card.
                     val secure = lock.hideScreenshots || locked || AppLock.request != null || com.vknxworks.chatctrl.ui.ScreenPrivacy.forced > 0
@@ -109,7 +109,10 @@ class MainActivity : ComponentActivity() {
                         AppLockOverlay(legacyLock)
                         val settingsLost by graph.settingsLost.collectAsStateWithLifecycle()
                         // Never over a lock or PIN page: starting over turns "Hide in screenshots" off.
-                        if (settingsLost && !lockShown) com.vknxworks.chatctrl.ui.SettingsNotice(graph::goOnWithoutSettings, graph::readSettingsAgain, startOver = graph::startSettingsOver)
+                        if (settingsLost && !lockShown) com.vknxworks.chatctrl.ui.SettingsNotice(
+                            graph::goOnWithoutSettings, graph::readSettingsAgain,
+                            waits = graph.prefs.unreadable && graph.session != null, startOver = graph::startSettingsOver,
+                        )
                     }
                 }
             }

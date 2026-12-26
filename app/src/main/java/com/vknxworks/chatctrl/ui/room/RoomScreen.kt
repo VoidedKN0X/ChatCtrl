@@ -672,6 +672,7 @@ fun RoomScreen(
                 contentAlignment = Alignment.BottomCenter,
             ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (header?.held == true && membership == Membership.JOINED) HoldCard()
                 val voiceKey = com.vknxworks.chatctrl.matrix.UnsentVoice.key(roomId, threadRootId)
                 val unsentVoice by com.vknxworks.chatctrl.matrix.UnsentVoice.clips.collectAsStateWithLifecycle()
                 unsentVoice[voiceKey].orEmpty().forEach { clip ->
@@ -798,6 +799,9 @@ fun RoomScreen(
                     }
                 }
                 SettingRow(Icons.Outlined.Close, stringResource(R.string.cancel_sending)) { timeline.cancelSend(item); sheetFor = null }
+            }
+            if (item.status == SendStatus.SENDING && item.eventId == null && header?.held == true) {
+                SettingRow(Icons.Outlined.Close, stringResource(R.string.cancel_sending)) { timeline.cancelWaiting(item); sheetFor = null }
             }
             if (item.canReply && item.eventId != null) {
                 SettingRow(Icons.AutoMirrored.Outlined.Reply, stringResource(R.string.reply)) { mode = ComposerMode.Reply(item); sheetFor = null }
@@ -934,6 +938,10 @@ fun RoomScreen(
             mode = ComposerMode.Normal
             followLatest = true
             scope.launch {
+                if (header?.held == true || vm.sdkRoom?.let { session.hold.holds(it) } == true) {
+                    snackbar.showSnackbar(Strings.str(R.string.hold_sticker))
+                    return@launch
+                }
                 runCatching { stickers.send(vm.sdkRoom ?: error(Strings.str(R.string.stickers_send_failed)), sticker, replyTo, threadRootId) }
                     .onFailure { snackbar.showSnackbar(it.userMessage().ifBlank { Strings.str(R.string.stickers_send_failed) }) }
             }
@@ -956,7 +964,7 @@ fun RoomScreen(
                 val id = item.eventId
                 if (id != null) scope.launch {
                     runCatching { timeline.forward(id, target.roomId) }
-                        .onSuccess { snackbar.showSnackbar(Strings.str(R.string.forwarded_to, target.name)) }
+                        .onSuccess { waits -> snackbar.showSnackbar(Strings.str(if (waits) R.string.hold_forward else R.string.forwarded_to, target.name)) }
                         .onFailure { snackbar.showSnackbar(it.userMessage().ifBlank { Strings.str(R.string.forward_failed) }) }
                 }
             },
@@ -1106,6 +1114,29 @@ private fun RoomStart(name: String?, isDm: Boolean, encrypted: Boolean) {
                 Text(stringResource(R.string.messages_are_end_to_end_encrypted), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+    }
+}
+
+/** Why nothing goes out here, and the way out of it. */
+@Composable
+private fun HoldCard() {
+    val graph = com.vknxworks.chatctrl.ChatCtrlApp.graph
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    CtrlCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 4.dp)) {
+        Text(stringResource(R.string.hold_chat), Modifier.padding(end = 12.dp))
+        TextButton(
+            enabled = !busy,
+            modifier = Modifier.align(Alignment.End),
+            onClick = {
+                busy = true
+                scope.launch {
+                    // Read: ChatCtrl starts again with them. Not read: what else can be done.
+                    if (!graph.readSettingsAgain()) graph.askAboutSettings()
+                    busy = false
+                }
+            },
+        ) { Text(stringResource(R.string.settings_unreadable_try_again)) }
     }
 }
 

@@ -1046,4 +1046,16 @@
     <string name="settings_unreadable_back">Terug</string>
     <string name="settings_unreadable_failed">Dat is niet gelukt.</string>
     <string name="signed_out_still_listed">Je bent afgemeld en de kopie van je chats op deze telefoon is weg. Je server kon niet op de hoogte gebracht worden, dus deze telefoon kan nog tussen je sessies staan. Meld ze af vanaf een ander toestel of op de website van je account.</string>
+    <string name="hold_chat">Je instellingen kunnen niet gelezen worden, dus ChatCtrl weet niet welke apparaten je versleutelde berichten mogen lezen. Wat je hier verstuurt, wacht op deze telefoon, ook als je ChatCtrl sluit.</string>
+    <string name="hold_notice">Wat je in versleutelde chats verstuurt, wacht tot dan op deze telefoon.</string>
+    <string name="hold_sure">Wat in versleutelde chats wacht, gaat dan naar elk apparaat van de mensen daar, geverifieerd of niet. Wil je dat niet, ga dan terug en annuleer het eerst in de chat.</string>
+    <string name="hold_forward">Nog niet verstuurd: het wacht in %1$s tot je instellingen gelezen kunnen worden.</string>
+    <string name="hold_sticker">Niet verstuurd: stickers kunnen niet op je instellingen wachten.</string>
+    <string name="hold_call">Je kunt geen gesprek beginnen in een versleutelde chat zolang je instellingen niet gelezen kunnen worden. Opnemen en meedoen kan wel.</string>
+    <string name="hold_reply_title">Nog niet verstuurd</string>
+    <string name="hold_reply">Je antwoord wacht in de chat, omdat je instellingen niet gelezen kunnen worden. Open ChatCtrl.</string>
+    <string name="reply_not_sent">Antwoord niet verstuurd</string>
+    <string name="reply_not_sent_body">Open de chat om het opnieuw te schrijven.</string>
+    <string name="lock_unsure_body">De instellingen van de vergrendeling kunnen niet gelezen worden, dus het is niet bekend of de oude pincode aan stond. Ontgrendel één keer met je vingerafdruk of schermvergrendeling.</string>
+    <string name="lock_unsure_open">Ontgrendelen</string>
 </resources>

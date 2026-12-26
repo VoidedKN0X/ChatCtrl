@@ -282,6 +282,21 @@ object PushNotifications {
         post(context, roomId, name, dm, false, lines)
     }
 
+    /** In place of the chat's notification: the reply waits in the chat, or it wasn't taken at all. Never says what it was. */
+    fun replyNotSent(context: Context, roomId: String, waits: Boolean) {
+        val text = Strings.str(if (waits) R.string.hold_reply else R.string.reply_not_sent_body)
+        val n = NotificationCompat.Builder(context, Notifier.CHANNEL_MESSAGES)
+            .setSmallIcon(R.drawable.ic_stat_message)
+            .setContentTitle(Strings.str(if (waits) R.string.hold_reply_title else R.string.reply_not_sent))
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentIntent(openIntent(context, roomId))
+            .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .build()
+        runCatching { NotificationManagerCompat.from(context).notify(roomId.hashCode(), n) }
+    }
+
     fun forget(roomId: String) { synchronized(history) { history.remove(roomId) } }
 
     fun clearAll(context: Context) {
@@ -299,15 +314,22 @@ class NotificationActionReceiver : BroadcastReceiver() {
         val pending = goAsync()
         ChatCtrlApp.graph.scope.launch {
             try {
-                val session = Push.waitForSession() ?: return@launch
-                val room = session.getRoom(roomId) ?: return@launch
+                val reply = intent.action == ACTION_REPLY && !replyText.isNullOrBlank()
+                val session = Push.waitForSession()
+                val room = session?.getRoom(roomId)
+                if (session == null || room == null) {
+                    if (reply) PushNotifications.replyNotSent(context, roomId, waits = false)
+                    return@launch
+                }
                 room.use { r ->
-                    if (intent.action == ACTION_REPLY && !replyText.isNullOrBlank()) {
-                        runCatching {
-                            r.timeline().use { t -> t.send(messageEventContentFromMarkdown(replyText)) }
-                        }
+                    if (reply) {
+                        val held = session.hold.on && runCatching { session.hold.open(r) }.getOrDefault(true)
+                        val taken = runCatching {
+                            r.timeline().use { t -> t.send(messageEventContentFromMarkdown(replyText.orEmpty())) }
+                        }.isSuccess
                         runCatching { r.markAsRead(com.vknxworks.chatctrl.matrix.readReceiptType()) }
-                        PushNotifications.appendOwnReply(context, roomId, replyText)
+                        if (taken && !held) PushNotifications.appendOwnReply(context, roomId, replyText.orEmpty())
+                        else PushNotifications.replyNotSent(context, roomId, waits = taken)
                     } else {
                         // Also move the "new messages" line, so the chat opens without it.
                         runCatching { r.markAsRead(com.vknxworks.chatctrl.matrix.readReceiptType()) }

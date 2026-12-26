@@ -2,6 +2,20 @@
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v2.12.8 (2026-12-26)
+
+Not checked on a phone yet.
+
+### Fixed
+- **Signing out no longer waits for the server.** ChatCtrl deletes this phone's copy, shows the sign-in page, and tells the server once in the background, for 15 seconds at most. If that doesn't work, the page says that the session may still be listed there.
+- **Settings are kept twice.** A damaged settings file comes back from its copy. If neither can be read, ChatCtrl says so, deletes nothing and lets you try again or start over. Until then everything that hides or protects something counts as on: "Hide in screenshots", "Hide in recent apps", "Verified devices only" and private read receipts. Typing notices and link previews are off, and notifications don't show who wrote what.
+- **While the settings can't be read, nothing you write goes out to encrypted chats,** because ChatCtrl can't know whether you had "Verified devices only" on. Messages, files, voice messages, reactions, edits and polls wait on this phone, also after ChatCtrl was closed, and the chat says why. After "Try again" they go out in the order you sent them. "Start over" says that they then go to every device, and you can cancel one first. Stickers and starting a call are refused with the reason. Chats without encryption, reading, deleting a message and answering or joining a call go on.
+- A reply from a notification that couldn't be sent, or waits, says so. It was shown as sent.
+- Messages that were still waiting when ChatCtrl was closed go out once there is a connection, not only when you open that chat.
+- If you still had the PIN lock from before 1.4.0, a damaged settings file turned it off. ChatCtrl now asks for the phone's own screen lock once at every start when it can't know whether that lock was on.
+- **Turning the app lock off only counts once that's saved.** If it can't be saved, for example on a full phone, the lock stays on with the same PIN and says so.
+- The "New chat" button has a name for TalkBack.
+
 ## v2.12.7 (2026-12-25)
 
 Checked before this release was published, on a Samsung Galaxy S9 with a stand-in server and a made-up account: updating from 2.12.5 with a PIN, and changing the PIN; the saved sign-in damaged, its copy damaged, both damaged with "Try again" and with a new sign-in; the app lock's file damaged in the same three ways, and the lock's reset when neither can be read; signing out with a server that answers and one that stays silent; a secure storage that doesn't answer for a while. For what 2.12.6 lists below: a new chat or room whose answer got lost or came back as a web page; a voice message that was refused, with the app closed in between, sent again and deleted; the phone turned with a new message, a reply, an edit and a picked file. **Not tried on a phone:** a full phone, a real server, a real recording (the test used a made-up tone), a real screen lock for the reset (a stand-in confirmed it), and a fingerprint.

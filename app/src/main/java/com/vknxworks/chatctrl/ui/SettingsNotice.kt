@@ -20,10 +20,10 @@ import kotlinx.coroutines.launch
 /**
  * Says that the settings can't be read. [tryAgain]: true when they are there. [startOver] throws an IOException
  * when it didn't work. [goOn]: the text of a button of its own for [onDismiss], when going on without the settings shows
- * something; a tap outside and the back key then don't close this.
+ * something; a tap outside and the back key then don't close this. [waits]: messages to encrypted chats wait for this.
  */
 @Composable
-fun SettingsNotice(onDismiss: () -> Unit, tryAgain: suspend () -> Boolean, goOn: String? = null, startOver: suspend () -> Unit) {
+fun SettingsNotice(onDismiss: () -> Unit, tryAgain: suspend () -> Boolean, goOn: String? = null, waits: Boolean = false, startOver: suspend () -> Unit) {
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var sure by remember { mutableStateOf(false) }
@@ -48,8 +48,9 @@ fun SettingsNotice(onDismiss: () -> Unit, tryAgain: suspend () -> Boolean, goOn:
         title = { Text(stringResource(if (sure) R.string.settings_unreadable_sure else R.string.settings_unreadable)) },
         text = {
             val body = stringResource(if (sure) R.string.settings_unreadable_sure_body else R.string.settings_unreadable_body)
+            val more = if (waits) "\n\n" + stringResource(if (sure) R.string.hold_sure else R.string.hold_notice) else ""
             val still = stringResource(if (sure) R.string.settings_unreadable_failed else R.string.settings_unreadable_still)
-            Text(if (failed) "$body\n\n$still" else body, Modifier.verticalScroll(rememberScrollState()))
+            Text(if (failed) "$body$more\n\n$still" else body + more, Modifier.verticalScroll(rememberScrollState()))
         },
         confirmButton = {
             if (sure) {

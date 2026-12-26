@@ -1043,4 +1043,16 @@
     <string name="settings_unreadable_back">Retour</string>
     <string name="settings_unreadable_failed">Cela n\'a pas fonctionné.</string>
     <string name="signed_out_still_listed">Vous êtes déconnecté et la copie de vos discussions sur ce téléphone a disparu. Votre serveur n\'a pas pu être prévenu : ce téléphone figure peut-être encore dans vos sessions. Déconnectez-le depuis un autre appareil ou sur le site de votre compte.</string>
+    <string name="hold_chat">Vos réglages ne peuvent pas être lus : ChatCtrl ne sait donc pas quels appareils peuvent lire vos messages chiffrés. Ce que vous envoyez ici attend sur ce téléphone, même si vous fermez ChatCtrl.</string>
+    <string name="hold_notice">D\'ici là, ce que vous envoyez dans les discussions chiffrées attend sur ce téléphone.</string>
+    <string name="hold_sure">Ce qui attend dans les discussions chiffrées part alors vers tous les appareils des personnes présentes, vérifiés ou non. Pour l\'éviter, revenez en arrière et annulez-le d\'abord dans la discussion.</string>
+    <string name="hold_forward">Pas encore envoyé : il attend dans %1$s que vos réglages puissent être lus.</string>
+    <string name="hold_sticker">Non envoyé : un autocollant ne peut pas attendre vos réglages.</string>
+    <string name="hold_call">Vous ne pouvez pas lancer d\'appel dans une discussion chiffrée tant que vos réglages ne peuvent pas être lus. Répondre et rejoindre un appel fonctionne.</string>
+    <string name="hold_reply_title">Pas encore envoyé</string>
+    <string name="hold_reply">Votre réponse attend dans la discussion, car vos réglages ne peuvent pas être lus. Ouvrez ChatCtrl.</string>
+    <string name="reply_not_sent">Réponse non envoyée</string>
+    <string name="reply_not_sent_body">Ouvrez la discussion pour la réécrire.</string>
+    <string name="lock_unsure_body">Les réglages du verrouillage ne peuvent pas être lus, on ne sait donc pas si l\'ancien code PIN était activé. Déverrouillez une fois avec votre empreinte ou le verrouillage de l\'écran.</string>
+    <string name="lock_unsure_open">Déverrouiller</string>
 </resources>

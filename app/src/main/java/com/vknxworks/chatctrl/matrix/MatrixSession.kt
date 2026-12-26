@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -49,6 +50,8 @@ class MatrixSession(
     val client: Client,
     private val syncService: SyncService,
     val paths: SessionPaths,
+    /** Whether encrypted chats wait, because the settings can't be read. */
+    val hold: SendHold,
 ) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + com.vknxworks.chatctrl.matrix.IgnoreAndContinue)
     val userId: String = client.userId()
@@ -184,6 +187,11 @@ class MatrixSession(
         handles += encryption.backupStateListener(object : BackupStateListener {
             override fun onUpdate(status: BackupState) { _backup.value = status }
         })
+        // What was still waiting when ChatCtrl was closed goes out once there is a connection, also in chats you don't open.
+        if (!hold.on) scope.launch {
+            _syncState.first { it == SyncServiceState.RUNNING }
+            runCatching { client.enableAllSendQueues(true) }
+        }
         // A recording is only let go once the server has the message.
         scope.launch { runCatching {
             sentHandle = client.subscribeToSendQueueUpdates(object : org.matrix.rustcomponents.sdk.SendQueueRoomUpdateListener {

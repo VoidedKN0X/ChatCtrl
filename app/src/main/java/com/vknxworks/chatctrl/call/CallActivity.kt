@@ -134,7 +134,7 @@ class CallActivity : ComponentActivity() {
         data class Failed(val message: String) : Phase
     }
 
-    private data class Target(val roomId: String, val audioOnly: Boolean)
+    private data class Target(val roomId: String, val audioOnly: Boolean, val answer: Boolean)
 
     private var phase by mutableStateOf<Phase>(Phase.Idle)
     private var pendingJoin by mutableStateOf<Target?>(null)
@@ -223,7 +223,7 @@ class CallActivity : ComponentActivity() {
                 val graph = ChatCtrlApp.graph
                 val lock = graph.lock
                 val legacyLock = lock.legacyPinSet
-                val locked = graph.vault.unfinishedReset != null || (legacyLock && !graph.vault.enabled) || (graph.vault.enabled && !AppLock.unlocked)
+                val locked = graph.vault.unfinishedReset != null || lock.unsure || (legacyLock && !graph.vault.enabled) || (graph.vault.enabled && !AppLock.unlocked)
                 val ringing by CallManager.ringing.collectAsStateWithLifecycle()
                 WindowPrivacy(
                     this@CallActivity,
@@ -309,7 +309,7 @@ class CallActivity : ComponentActivity() {
                     active != null && active.roomId == roomId -> Unit // already in this call: just show it
                     active != null -> Toast.makeText(this, R.string.call_already_in_call, Toast.LENGTH_LONG).show()
                     phase == Phase.Idle || phase == Phase.Ringing || phase is Phase.Failed || phase is Phase.NotSetUp -> {
-                        pendingJoin = Target(roomId, audioOnly)
+                        pendingJoin = Target(roomId, audioOnly, answer = mode == MODE_ANSWER)
                         if (phase != Phase.Ringing) phase = Phase.Loading
                     }
                 }
@@ -373,6 +373,7 @@ class CallActivity : ComponentActivity() {
     private suspend fun prepare(session: MatrixSession, target: Target): Prepared {
         val r = session.getRoom(target.roomId) ?: error(getString(R.string.call_error_no_room))
         room = r
+        if (session.hold.refusesCall(r, target.answer)) error(getString(R.string.hold_call))
         val info = r.roomInfo()
         val encrypted = runCatching { r.latestEncryptionState() }.getOrNull() == EncryptionState.ENCRYPTED
         val isDm = info.isOneToOne()
@@ -668,7 +669,7 @@ class CallActivity : ComponentActivity() {
                 }
                 RoundAction(if (call.audioOnly) Icons.Outlined.Call else Icons.Outlined.Videocam, stringResource(R.string.call_answer), Color(0xFF30A46C)) {
                     // With the app locked, the lock screen comes first; the call starts once unlocked.
-                    pendingJoin = Target(call.roomId, call.audioOnly)
+                    pendingJoin = Target(call.roomId, call.audioOnly, answer = true)
                 }
             }
             Spacer(Modifier.height(24.dp))

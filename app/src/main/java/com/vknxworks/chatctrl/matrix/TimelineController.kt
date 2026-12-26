@@ -122,6 +122,8 @@ class TimelineController(
                     trackReadReceipts = TimelineReadReceiptTracking.MESSAGE_LIKE_EVENTS,
                     reportUtds = false,
                 )
+                // All queues are shut while the settings can't be read; an unencrypted chat goes on.
+                if (session.hold.on) session.hold.open(room)
                 val t = room.timelineWithConfiguration(config)
                 timeline = t
                 handles += t.addListener(object : TimelineListener {
@@ -520,18 +522,20 @@ class TimelineController(
     }.getOrDefault(emptyList())
 
     fun redact(item: TimelineEntry.Message, reason: String? = null) = launchAction { t ->
-        item.id()?.let { t.redactEvent(it, reason) }
+        // Deleting gives nobody a key: past the queue, or it would wait too.
+        if (item.eventId != null && session.hold.holds(room)) room.redact(item.eventId, reason)
+        else item.id()?.let { t.redactEvent(it, reason) }
     }
 
     fun retry(item: TimelineEntry.Message) = launchAction {
         // After a failed send the SDK pauses this chat's send queue; switch it back on, or a retry does nothing.
-        runCatching { room.enableSendQueue(true) }
+        runCatching { session.hold.open(room) }
         failedHandles.remove(item.key)?.tryResend()
     }
 
     /** Tries every failed message in this chat again, oldest first. */
     fun retryAll() = launchAction {
-        runCatching { room.enableSendQueue(true) }
+        runCatching { session.hold.open(room) }
         val failed = _entries.value.filterIsInstance<TimelineEntry.Message>().filter { it.status == SendStatus.FAILED }
         for (item in failed) {
             val handle = failedHandles.remove(item.key) ?: continue
@@ -541,6 +545,13 @@ class TimelineController(
 
     fun cancelSend(item: TimelineEntry.Message) = launchAction {
         if (failedHandles.remove(item.key)?.abort(null) == true) (item.content as? UiContent.Audio)?.let { UnsentVoice.sent(it.filename) }
+    }
+
+    /** Takes back a message that still waits ([SendHold]). */
+    fun cancelWaiting(item: TimelineEntry.Message) = launchAction { t ->
+        if (item.eventId != null) return@launchAction
+        t.redactEvent(item.id() ?: return@launchAction, null)
+        (item.content as? UiContent.Audio)?.let { UnsentVoice.sent(it.filename) }
     }
 
     fun vote(pollEventId: String, answerId: String) = launchAction { it.sendPollResponse(pollEventId, listOf(answerId)) }
@@ -608,18 +619,19 @@ class TimelineController(
      * Sends a copy of a message (text, picture, video, audio, file or location) to another chat. Media isn't
      * uploaded again: the copy points at the same file, with its key when it's encrypted. People mentioned in the
      * original aren't notified again. Throws when the message can't be forwarded or the chat isn't available.
+     * True when the copy waits there ([SendHold]).
      */
-    suspend fun forward(eventId: String, targetRoomId: String) = withContext(Dispatchers.IO) {
+    suspend fun forward(eventId: String, targetRoomId: String): Boolean = withContext(Dispatchers.IO) {
         val t = timeline ?: error(Strings.str(R.string.forward_failed))
         val event = t.getEventTimelineItemByEventId(eventId)
         val message = ((event.content as? TimelineItemContent.MsgLike)?.content?.kind as? MsgLikeKind.Message)?.content
             ?: error(Strings.str(R.string.forward_not_possible))
         val target = session.getRoom(targetRoomId) ?: error(Strings.str(R.string.forward_failed))
         target.use { r ->
-            runCatching { r.enableSendQueue(true) }
+            val held = session.hold.open(r)
             r.timeline().use { tt -> tt.send(contentWithoutRelationFromMessage(message.copy(mentions = null))) }
+            held
         }
-        Unit
     }
 
     /** The event's raw JSON, for "View source". */

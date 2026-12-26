@@ -55,6 +55,9 @@ class AppGraph(val context: Context) {
     /** "Not now": until the next start the careful settings count. */
     fun goOnWithoutSettings() { _settingsLost.value = false }
 
+    /** Shows it again, from a chat that waits for the settings. */
+    fun askAboutSettings() { _settingsLost.value = true }
+
     /** "Try again". True when all of them are there: ChatCtrl then starts again with them. */
     suspend fun readSettingsAgain(): Boolean = withContext(Dispatchers.IO) { prefs.readAgain() and lock.readAgain() }
         .also { if (it) com.vknxworks.chatctrl.AppRestart.restart(context) }
@@ -202,10 +205,10 @@ class AppGraph(val context: Context) {
     // ---------------------------------------------------------------- app lock
 
     /** Read once at start, so the app never shows unlocked for a moment. */
-    val lockAtStart: Boolean = vault.enabled || lock.legacyPinSet
+    val lockAtStart: Boolean = vault.enabled || lock.legacyPinSet || lock.unsure
 
-    /** The app lock is on, either with the app PIN or still the old PIN waiting for a new one. */
-    val lockEnabled: Boolean get() = vault.enabled || lock.legacyPinSet
+    /** The app lock is on, with the app PIN, still the old PIN waiting for a new one, or because it isn't known whether that one was set. */
+    val lockEnabled: Boolean get() = vault.enabled || lock.legacyPinSet || lock.unsure
 
     /** Turns the app lock on with [pin] (also the last step of updating from the old PIN lock). */
     suspend fun enableLock(pin: String) {
@@ -364,9 +367,12 @@ class AppGraph(val context: Context) {
                 val client = factory.builder(paths, StoringSessionDelegate(store, stored))
                     .homeserverUrl(stored.homeserverUrl)
                     .build()
+                // Before anything of the account is there, so nothing left from an earlier start slips out.
+                val hold = SendHold(prefs.unreadable)
+                if (hold.on) client.enableAllSendQueues(false)
                 client.restoreSession(factory.toSession(stored))
                 val sync = client.syncService().withOfflineMode().withSharePos(true).finish()
-                MatrixSession(client, sync, paths).also {
+                MatrixSession(client, sync, paths, hold).also {
                     runCatching { UnsentVoice.open(voices, it.userId, java.io.File(context.cacheDir, "upload")) }
                     it.start()
                 }

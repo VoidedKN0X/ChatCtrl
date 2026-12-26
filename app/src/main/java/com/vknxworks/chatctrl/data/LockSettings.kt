@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.vknxworks.chatctrl.R
+import com.vknxworks.chatctrl.data.lock.OldLock
 import com.vknxworks.chatctrl.data.lock.TwicePrefs
 import java.security.MessageDigest
 import javax.crypto.SecretKeyFactory
@@ -105,6 +106,17 @@ class LockSettings(context: Context, private val lockOn: () -> Boolean) {
 
     /** Lets the old-PIN screen submit as soon as enough digits are entered. */
     val legacyPinLength: Int get() = prefs.getInt(KEY_PIN_LENGTH, 0)
+
+    private val oldLock = OldLock(lockOn).apply { settings(was = _legacy, real = !unreadable) }
+
+    /**
+     * Neither the settings nor their copy can be read and no app PIN is set, so it isn't known whether the old PIN was: the
+     * phone's own screen lock is asked for, once per start.
+     */
+    val unsure: Boolean get() = oldLock.unsure
+
+    /** Its owner confirmed it, or the phone has no screen lock to ask for. */
+    fun opened() = oldLock.opened()
 
     fun checkLegacyPin(pin: String): Boolean {
         val salt = prefs.getString(KEY_PIN_SALT, null)?.let(::unb64) ?: return false

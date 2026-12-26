@@ -1113,4 +1113,16 @@
     <string name="settings_unreadable_back">Back</string>
     <string name="settings_unreadable_failed">That didn\'t work.</string>
     <string name="signed_out_still_listed">You\'re signed out and this phone\'s copy of your chats is gone. Your server couldn\'t be told, so this phone may still be listed in your sessions. Sign it out from another device or at your account\'s website.</string>
+    <string name="hold_chat">Your settings can\'t be read, so ChatCtrl doesn\'t know which devices may read your encrypted messages. What you send here waits on this phone, also after you close ChatCtrl.</string>
+    <string name="hold_notice">What you send in encrypted chats waits on this phone until then.</string>
+    <string name="hold_sure">What waits in encrypted chats then goes out to every device of the people there, verified or not. To prevent that, go back and cancel it in the chat first.</string>
+    <string name="hold_forward">Not sent yet: it waits in %1$s until your settings can be read.</string>
+    <string name="hold_sticker">Not sent: stickers can\'t wait for your settings.</string>
+    <string name="hold_call">You can\'t start a call in an encrypted chat while your settings can\'t be read. Answering and joining calls works.</string>
+    <string name="hold_reply_title">Not sent yet</string>
+    <string name="hold_reply">Your reply waits in the chat, because your settings can\'t be read. Open ChatCtrl.</string>
+    <string name="reply_not_sent">Reply not sent</string>
+    <string name="reply_not_sent_body">Open the chat to write it again.</string>
+    <string name="lock_unsure_body">Your lock settings can\'t be read, so it isn\'t known whether the old PIN lock was on. Unlock once with your fingerprint or your phone\'s screen lock.</string>
+    <string name="lock_unsure_open">Unlock</string>
 </resources>

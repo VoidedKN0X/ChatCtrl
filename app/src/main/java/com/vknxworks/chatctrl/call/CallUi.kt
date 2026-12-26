@@ -49,6 +49,7 @@ fun rememberCallStarter(session: MatrixSession): (roomId: String, audioOnly: Boo
     var notSetUp by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf<String?>(null) }
     var checking by remember { mutableStateOf(false) }
+    var held by remember { mutableStateOf(false) }
     val server = remember(session) { session.userId.substringAfter(':', session.homeserver) }
     val busy = stringResource(R.string.call_already_in_call)
 
@@ -61,6 +62,14 @@ fun rememberCallStarter(session: MatrixSession): (roomId: String, audioOnly: Boo
             dismissButton = {
                 TextButton(onClick = { notSetUp = false; openUrl(context, CALLS_HELP_URL) }) { Text(stringResource(R.string.call_not_set_up_link)) }
             },
+        )
+    }
+    if (held) {
+        com.vknxworks.chatctrl.ui.components.CtrlDialog(
+            onDismissRequest = { held = false },
+            title = { Text(stringResource(R.string.call_error_title)) },
+            text = { Text(stringResource(R.string.hold_call)) },
+            confirmButton = { TextButton(onClick = { held = false }) { Text(stringResource(R.string.ok)) } },
         )
     }
     failed?.let { msg ->
@@ -81,6 +90,11 @@ fun rememberCallStarter(session: MatrixSession): (roomId: String, audioOnly: Boo
             else -> {
                 checking = true
                 scope.launch {
+                    if (session.hold.on && session.getRoom(roomId)?.use { session.hold.refusesCall(it, answering = false) } != false) {
+                        held = true
+                        checking = false
+                        return@launch
+                    }
                     when (val r = CallSupport.check(session)) {
                         is CallSupport.Result.Ready -> CallManager.open(context, roomId, audioOnly)
                         CallSupport.Result.NotSetUp -> notSetUp = true

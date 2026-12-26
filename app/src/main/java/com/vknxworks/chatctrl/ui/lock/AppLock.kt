@@ -220,11 +220,17 @@ object AppLock {
     }.getOrDefault(true)
 
     /**
-     * The phone's own screen lock (or a strong fingerprint). Only used for "Forgot PIN?", so that resetting the
+     * The phone's own screen lock (or a strong fingerprint). Used when it isn't known whether the old PIN lock was on
+     * ([UnsureLockScreen]), and for "Forgot PIN?", so that resetting the
      * app lock isn't open to anyone who picks up the unlocked phone. [onResult] gets null when confirmed, or an
      * error message; cancelling calls [onCancel] instead.
      */
-    fun screenLockAuthenticate(activity: Activity, onCancel: () -> Unit, onResult: (String?) -> Unit) {
+    fun screenLockAuthenticate(
+        activity: Activity,
+        onCancel: () -> Unit,
+        title: Int = R.string.lock_reset_prompt_title,
+        onResult: (String?) -> Unit,
+    ) {
         // Replaces a prompt that is still marked as open; its late answer (if any) is ignored below.
         promptSignal?.let { runCatching { it.cancel() } }
         val generation = ++promptGeneration
@@ -238,7 +244,7 @@ object AppLock {
         }
         try {
             val prompt = BiometricPrompt.Builder(activity)
-                .setTitle(activity.getString(R.string.lock_reset_prompt_title))
+                .setTitle(activity.getString(title))
                 .setSubtitle(activity.getString(R.string.lock_reset_prompt_subtitle))
                 .setAllowedAuthenticators(
                     BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL,
@@ -381,6 +387,7 @@ fun AppLockOverlay(lockSetting: Boolean) {
         return
     }
     when {
+        c.lock.unsure -> UnsureLockScreen()
         // Updated from the old app lock (the phone's screen lock): confirm once, then choose a PIN.
         lockSetting && !vault.enabled -> {
             if (!AppLock.unlocked) LegacyPinScreen()
@@ -582,6 +589,38 @@ private fun LegacyPinScreen() {
             },
             dismissButton = { TextButton(onClick = { forgetting = 0 }) { Text(stringResource(R.string.lock_cancel)) } },
         )
+    }
+}
+
+/** The settings can't be read, so it isn't known whether the old PIN lock was on: the phone's screen lock opens ChatCtrl. */
+@Composable
+private fun UnsureLockScreen() {
+    val context = LocalContext.current
+    val lock = context.container.lock
+    val activity = context.findActivity()
+    var error by remember { mutableStateOf<String?>(null) }
+
+    fun open() {
+        lock.opened()
+        AppLock.markUnlocked()
+    }
+
+    fun ask() {
+        val a = activity ?: return
+        error = null
+        // Nothing to confirm with, and whoever holds the phone could open it anyway.
+        if (!AppLock.screenLockSet(context)) return open()
+        AppLock.screenLockAuthenticate(a, onCancel = {}, title = R.string.lock_prompt_title) { if (it == null) open() else error = it }
+    }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val windowInfo = LocalWindowInfo.current
+    LaunchedEffect(AppLock.returns) {
+        awaitOnScreen(lifecycle, windowInfo)
+        ask()
+    }
+    BackHandler { activity?.moveTaskToBack(true) }
+    LostKeyFrame(stringResource(R.string.lock_title), stringResource(R.string.lock_unsure_body), error) {
+        Button(onClick = ::ask) { Text(stringResource(R.string.lock_unsure_open)) }
     }
 }
 
