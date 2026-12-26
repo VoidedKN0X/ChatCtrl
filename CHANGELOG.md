@@ -6,12 +6,14 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 
 Not checked on a phone yet.
 
+### Changed
+- **Messages that were still waiting when you closed ChatCtrl go out at the next connection,** in the order you wrote them. Until now you had to open that chat first. A message that couldn't be sent still waits for your "Try again".
+
 ### Fixed
 - **Signing out no longer waits for the server.** ChatCtrl deletes this phone's copy, shows the sign-in page, and tells the server once in the background, for 15 seconds at most. If that doesn't work, the page says that the session may still be listed there.
 - **Settings are kept twice.** A damaged settings file comes back from its copy. If neither can be read, ChatCtrl says so, deletes nothing and lets you try again or start over. Until then everything that hides or protects something counts as on: "Hide in screenshots", "Hide in recent apps", "Verified devices only" and private read receipts. Typing notices and link previews are off, and notifications don't show who wrote what.
-- **While the settings can't be read, nothing you write goes out to encrypted chats,** because ChatCtrl can't know whether you had "Verified devices only" on. Messages, files, voice messages, reactions, edits and polls wait on this phone, also after ChatCtrl was closed, and the chat says why. After "Try again" they go out in the order you sent them. "Start over" says that they then go to every device, and you can cancel one first. Stickers and starting a call are refused with the reason. Chats without encryption, reading, deleting a message and answering or joining a call go on.
-- A reply from a notification that couldn't be sent, or waits, says so. It was shown as sent.
-- Messages that were still waiting when ChatCtrl was closed go out once there is a connection, not only when you open that chat.
+- **While the settings can't be read, nothing you write goes out to encrypted chats,** because ChatCtrl can't know whether you had "Verified devices only" on. Messages, files, voice messages, reactions, edits and polls wait on this phone, also after ChatCtrl was closed, and the chat says why. After "Try again" they go out in the order you sent them. "Start over" says that they then go to every device, and you can cancel one first. Stickers and starting a call are refused with the reason. Chats without encryption, reading, deleting a message and answering or joining a call go on. Declining a call in an encrypted chat stops the ringing here, but the caller keeps hearing it until it times out. Signing out and "Forgot PIN?" say that messages that aren't sent yet are deleted.
+- A reply from a notification says when it couldn't be sent, or when it waits because the settings can't be read. Both looked like a sent one. Without a connection it still shows as yours while it waits.
 - If you still had the PIN lock from before 1.4.0, a damaged settings file turned it off. ChatCtrl now asks for the phone's own screen lock once at every start when it can't know whether that lock was on.
 - **Turning the app lock off only counts once that's saved.** If it can't be saved, for example on a full phone, the lock stays on with the same PIN and says so.
 - The "New chat" button has a name for TalkBack.

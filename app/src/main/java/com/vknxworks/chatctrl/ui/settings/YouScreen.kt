@@ -305,7 +305,7 @@ fun YouScreen(
             stringResource(R.string.sign_out_title),
             listOfNotNull(
                 stringResource(if (recovery == RecoveryState.ENABLED) R.string.sign_out_body_backed_up else R.string.sign_out_body_no_backup),
-                if (com.vknxworks.chatctrl.matrix.UnsentVoice.any()) stringResource(R.string.sign_out_unsent_voice) else null,
+                if (session.hold.on || com.vknxworks.chatctrl.matrix.UnsentVoice.any()) stringResource(R.string.sign_out_unsent) else null,
                 if (keepsUnread) stringResource(R.string.unread_kept) else null,
             ).joinToString("\n\n"),
             stringResource(R.string.sign_out),
