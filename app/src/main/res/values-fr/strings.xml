@@ -76,6 +76,7 @@
     <string name="lock_pin_too_easy">Trop facile à deviner. Essayez un code PIN moins évident.</string>
     <string name="lock_pin_mismatch">Les codes PIN ne correspondent pas. Recommencez.</string>
     <string name="lock_save_failed">Impossible d\'enregistrer le code PIN. Réessayez.</string>
+    <string name="lock_off_failed">Le verrouillage n\'a pas pu être désactivé et reste actif. Réessayez.</string>
     <string name="lock_ok">OK</string>
     <string name="lock_next">Suivant</string>
     <string name="lock_done">OK</string>
@@ -1032,4 +1033,14 @@
     <string name="session_not_kept">La connexion précédente n\'a pas pu être conservée, la nouvelle n\'a donc pas été enregistrée. Revenez en arrière, choisissez le serveur et réessayez.</string>
     <string name="session_not_saved">La connexion n\'a pas pu être enregistrée sur ce téléphone et a donc été annulée. Vérifiez si le stockage est plein, revenez en arrière, choisissez le serveur et réessayez.</string>
     <string name="sign_out_not_saved">Déconnexion impossible : ce téléphone n\'a pas pu supprimer la connexion enregistrée. Vous êtes toujours connecté. Vérifiez si le stockage est plein, puis réessayez.</string>
+    <string name="settings_unreadable">Vos réglages ne peuvent pas être lus</string>
+    <string name="settings_unreadable_body">Le fichier de vos réglages est endommagé ou vide. Rien n\'a été modifié. Tant qu\'il ne peut pas être lu, les réglages par défaut s\'appliquent, avec tout ce qui masque ou protège activé, et les changements de réglages ne sont pas enregistrés.</string>
+    <string name="settings_unreadable_try_again">Réessayer</string>
+    <string name="settings_unreadable_start_over">Recommencer</string>
+    <string name="settings_unreadable_still">Les réglages ne peuvent toujours pas être lus.</string>
+    <string name="settings_unreadable_sure">Recommencer avec les réglages par défaut ?</string>
+    <string name="settings_unreadable_sure_body">Vous devrez refaire vos propres réglages. Les options comme « Masquer dans les captures d\'écran » seront désactivées. Le fichier endommagé est conservé.</string>
+    <string name="settings_unreadable_back">Retour</string>
+    <string name="settings_unreadable_failed">Cela n\'a pas fonctionné.</string>
+    <string name="signed_out_still_listed">Vous êtes déconnecté et la copie de vos discussions sur ce téléphone a disparu. Votre serveur n\'a pas pu être prévenu : ce téléphone figure peut-être encore dans vos sessions. Déconnectez-le depuis un autre appareil ou sur le site de votre compte.</string>
 </resources>

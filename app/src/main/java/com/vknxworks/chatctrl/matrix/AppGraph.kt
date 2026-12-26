@@ -48,6 +48,23 @@ class AppGraph(val context: Context) {
     val vault = LockVault(context, "chatctrl")
     val lock = com.vknxworks.chatctrl.data.LockSettings(context) { vault.enabled }
 
+    private val _settingsLost = MutableStateFlow(prefs.unreadable || lock.unreadable)
+    /** Settings can't be read, neither they nor their copy. True once per start; only say it while the app is unlocked. */
+    val settingsLost: StateFlow<Boolean> = _settingsLost.asStateFlow()
+
+    /** "Not now": until the next start the careful settings count. */
+    fun goOnWithoutSettings() { _settingsLost.value = false }
+
+    /** "Try again". True when all of them are there: ChatCtrl then starts again with them. */
+    suspend fun readSettingsAgain(): Boolean = withContext(Dispatchers.IO) { prefs.readAgain() and lock.readAgain() }
+        .also { if (it) com.vknxworks.chatctrl.AppRestart.restart(context) }
+
+    /** "Start over", your own choice: what can't be read is put aside. Throws when that isn't possible. */
+    suspend fun startSettingsOver() {
+        withContext(Dispatchers.IO) { if (!(prefs.startNew() and lock.startNew())) throw java.io.IOException("the old settings can't be put aside") }
+        com.vknxworks.chatctrl.AppRestart.restart(context)
+    }
+
     /**
      * The saved sign-in is sealed with the app PIN: the lock is on and notifications are off. With
      * notifications on, the background check and push open the account while the app is locked, so
@@ -204,9 +221,15 @@ class AppGraph(val context: Context) {
         withContext(Dispatchers.IO) {
             // What the secure storage doesn't open just now may open later, but not without the lock's key.
             check(!store.anyBusy()) { "secure storage busy" }
-            store.reseal(seal = false)
+            try {
+                store.reseal(seal = false)
+                vault.disable()
+            } catch (e: Exception) {
+                // Still on: sealed again at once. What can't be saved now either is sealed at the next unlock.
+                withContext(NonCancellable) { runCatching { store.reseal() } }
+                throw e
+            }
         }
-        vault.disable()
     }
 
     /**
@@ -393,18 +416,34 @@ class AppGraph(val context: Context) {
     }.getOrDefault(false)
 
     /**
-     * Signs out; [withUnread]: also [keepsUnread]. The saved sign-in goes first, then the server is told with the token
-     * that is still in memory (what it renews meanwhile isn't saved any more), then the rest of this phone's copy goes.
+     * Signs out; [withUnread]: also [keepsUnread]. The saved sign-in goes first, then this phone's copy, and then you are
+     * signed out. Nobody waits for the server: it's told once, in the background, with the token that is still in memory
+     * (what it renews meanwhile isn't saved any more). When that doesn't work, the sign-in page says so.
      * False when the sign-in couldn't be deleted here: still signed in then, and the server knows nothing of it.
      */
     suspend fun signOut(withUnread: Boolean = false): Boolean = withContext(NonCancellable) {
         val s = session ?: return@withContext true
         val allGone = withContext(Dispatchers.IO) { runCatching { store.signedOut(s.paths.directory, withUnread) }.getOrNull() } ?: return@withContext false
         UnsentVoice.signedOut()
-        runCatching { com.vknxworks.chatctrl.notify.Push.disable(context, s) }
-        s.logout()
-        wipeCopy(s)
-        _state.value = AppState.SignedOut(if (allGone) null else Strings.str(R.string.unread_not_deleted))
+        s.stopSyncing()
+        val removePusher = runCatching { com.vknxworks.chatctrl.notify.Push.disableHere(context, s) }.getOrNull()
+        // Its folder is still in use for telling the server, and goes right after that (or at the next start).
+        wipeCopy(s, keepFolder = true)
+        val said = AppState.SignedOut(if (allGone) null else Strings.str(R.string.unread_not_deleted))
+        _state.value = said
+        scope.launch {
+            val told = withTimeoutOrNull(SIGN_OUT_MS) {
+                removePusher?.invoke()
+                s.logout()
+            } == true
+            if (!told) runCatching { s.shutdown() }
+            withContext(Dispatchers.IO) {
+                runCatching { s.paths.deleteAll() }
+                runCatching { removeDiscarded() }
+            }
+            // Not over what came after: another sign-in that is there by now.
+            if (!told) _state.compareAndSet(said, AppState.SignedOut(listOfNotNull(said.message, Strings.str(R.string.signed_out_still_listed)).joinToString("\n\n")))
+        }
         true
     }
 
@@ -433,11 +472,12 @@ class AppGraph(val context: Context) {
         gone.getOrNull() ?: runCatching { store.signedOut(s?.paths?.directory) }.getOrDefault(true)
     }
 
-    /** All of [wipe] but the saved sign-in. */
-    private suspend fun wipeCopy(s: MatrixSession?) = withContext(Dispatchers.IO) {
-        runCatching { s?.paths?.deleteAll() }
+    /** All of [wipe] but the saved sign-in, and with [keepFolder] but the folder the client of [s] still uses. */
+    private suspend fun wipeCopy(s: MatrixSession?, keepFolder: Boolean = false) = withContext(Dispatchers.IO) {
+        val inUse = s?.paths?.directory?.takeIf { keepFolder }
+        if (inUse == null) runCatching { s?.paths?.deleteAll() }
         // Folders nothing is known about go as well, unless one may belong to an earlier sign-in that is kept.
-        runCatching { if (store.earlier().isEmpty() && !store.mayMissSome) removeOrphanSessions(keep = null) else removeDiscarded() }
+        runCatching { if (store.earlier().isEmpty() && !store.mayMissSome) removeOrphanSessions(keep = inUse) else if (inUse == null) removeDiscarded() }
         refreshEarlier()
         wipeLocalLeftovers()
         runCatching { com.vknxworks.chatctrl.notify.Notifier.schedule(context, false) }

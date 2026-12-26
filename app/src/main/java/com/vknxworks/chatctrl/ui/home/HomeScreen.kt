@@ -220,7 +220,8 @@ fun HomeScreen(
             val clearance = LocalBottomClearance.current
             ExtendedFloatingActionButton(
                 onClick = onNewChat,
-                icon = { Icon(Icons.Outlined.Edit, null, Modifier.size(20.dp)) },
+                // The button hides its text from TalkBack, so the icon says it.
+                icon = { Icon(Icons.Outlined.Edit, stringResource(R.string.chats_new), Modifier.size(20.dp)) },
                 text = { Text(stringResource(R.string.chats_new)) },
                 expanded = listState.firstVisibleItemIndex == 0,
                 shape = CtrlShapes.Cta,

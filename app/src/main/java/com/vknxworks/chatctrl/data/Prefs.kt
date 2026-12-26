@@ -1,7 +1,7 @@
 package com.vknxworks.chatctrl.data
 
 import android.content.Context
-import android.content.SharedPreferences
+import com.vknxworks.chatctrl.data.lock.TwicePrefs
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,9 +25,15 @@ enum class BubbleStyle(private val labelRes: Int, private val descriptionRes: In
     val description: String get() = Strings.str(descriptionRes)
 }
 
-/** App-level settings that are not tied to the Matrix account. */
+/** App-level settings that are not tied to the Matrix account. Kept twice ([TwicePrefs]): Android reads damaged preferences as empty ones. */
 class Prefs(context: Context) {
-    private val sp: SharedPreferences = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    private val sp = TwicePrefs.of(context, "settings")
+
+    /** Neither the settings nor their copy can be read: the careful ones count, and no change is saved. */
+    val unreadable: Boolean = sp.unreadable
+
+    fun readAgain(): Boolean = !sp.unreadable || sp.reload()
+    fun startNew(): Boolean = sp.startNew()
 
     init {
         // ChatCtrl 1.2.15 removed the optional anonymous stats. Delete the two settings they used (their keys
@@ -67,17 +73,17 @@ class Prefs(context: Context) {
     val showReadReceipts: StateFlow<Boolean> = _readReceipts.asStateFlow()
     fun setShowReadReceipts(on: Boolean) { sp.edit().putBoolean("show_read_receipts", on).apply(); _readReceipts.value = on }
 
-    private val _privateReceipts = MutableStateFlow(sp.getBoolean("private_read_receipts", false))
+    private val _privateReceipts = MutableStateFlow(sp.getBoolean("private_read_receipts", unreadable))
     /** Send read receipts only to your own devices: other people no longer see what you have read. */
     val privateReadReceipts: StateFlow<Boolean> = _privateReceipts.asStateFlow()
     fun setPrivateReadReceipts(on: Boolean) { sp.edit().putBoolean("private_read_receipts", on).apply(); _privateReceipts.value = on }
 
-    private val _sendTyping = MutableStateFlow(sp.getBoolean("send_typing", true))
+    private val _sendTyping = MutableStateFlow(sp.getBoolean("send_typing", !unreadable))
     /** Tell the people in a chat when you are typing. */
     val sendTyping: StateFlow<Boolean> = _sendTyping.asStateFlow()
     fun setSendTyping(on: Boolean) { sp.edit().putBoolean("send_typing", on).apply(); _sendTyping.value = on }
 
-    private val _strictDevices = MutableStateFlow(sp.getBoolean("verified_devices_only", false))
+    private val _strictDevices = MutableStateFlow(sp.getBoolean("verified_devices_only", unreadable))
     /**
      * Strict mode: message keys go only to devices their owner has verified (cross-signed), and messages from
      * devices that aren't are not shown. Read when the Matrix client is built, so changing it restarts the app.
@@ -86,7 +92,7 @@ class Prefs(context: Context) {
     /** Saved before returning (commit), because the app restarts right after. */
     fun setVerifiedDevicesOnly(on: Boolean) { sp.edit().putBoolean("verified_devices_only", on).commit(); _strictDevices.value = on }
 
-    private val _linkPreviews = MutableStateFlow(sp.getBoolean("link_previews", true))
+    private val _linkPreviews = MutableStateFlow(sp.getBoolean("link_previews", !unreadable))
     /** Show previews for links in messages (fetched by your homeserver). */
     val linkPreviews: StateFlow<Boolean> = _linkPreviews.asStateFlow()
     fun setLinkPreviews(on: Boolean) { sp.edit().putBoolean("link_previews", on).apply(); _linkPreviews.value = on }

@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.vknxworks.chatctrl.R
+import com.vknxworks.chatctrl.data.lock.TwicePrefs
 import java.security.MessageDigest
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
@@ -33,7 +34,14 @@ enum class LockTimeout(@StringRes val label: Int, val millis: Long) {
  */
 class LockSettings(context: Context, private val lockOn: () -> Boolean) {
     private val appContext = context.applicationContext
-    private val prefs = context.applicationContext.getSharedPreferences("app_lock", Context.MODE_PRIVATE)
+    // Kept twice: Android reads damaged preferences as empty ones, and then nothing would be hidden any more.
+    private val prefs = TwicePrefs.of(context.applicationContext, "app_lock")
+
+    /** Neither the settings nor their copy can be read: the careful ones count, and no change is saved. */
+    val unreadable: Boolean = prefs.unreadable
+
+    fun readAgain(): Boolean = !prefs.unreadable || prefs.reload()
+    fun startNew(): Boolean = prefs.startNew()
 
     // ---------------------------------------------------------------- settings
 
@@ -63,12 +71,12 @@ class LockSettings(context: Context, private val lockOn: () -> Boolean) {
     private val hideBefore: Boolean =
         prefs.getBoolean(KEY_HIDE_SCREENS, false) || (prefs.contains(KEY_HIDE) && prefs.getBoolean(KEY_HIDE, false))
 
-    private var _hideShots by mutableStateOf(prefs.getBoolean(KEY_HIDE_SCREENSHOTS, hideBefore))
+    private var _hideShots by mutableStateOf(prefs.getBoolean(KEY_HIDE_SCREENSHOTS, hideBefore || unreadable))
     var hideScreenshots: Boolean
         get() = _hideShots
         set(v) { _hideShots = v; prefs.edit().putBoolean(KEY_HIDE_SCREENSHOTS, v).apply() }
 
-    private var _hideRecents by mutableStateOf(prefs.getBoolean(KEY_HIDE_RECENTS, hideBefore))
+    private var _hideRecents by mutableStateOf(prefs.getBoolean(KEY_HIDE_RECENTS, hideBefore || unreadable))
     var hideRecents: Boolean
         get() = _hideRecents
         set(v) { _hideRecents = v; prefs.edit().putBoolean(KEY_HIDE_RECENTS, v).apply() }
@@ -77,7 +85,7 @@ class LockSettings(context: Context, private val lockOn: () -> Boolean) {
      * Show who wrote what in message notifications. Until the user picks, it follows the app lock: shown without
      * it, hidden with it (otherwise the lock screen would leak what the app lock protects).
      */
-    private var _showContent by mutableStateOf(if (prefs.contains(KEY_NOTIF_CONTENT)) prefs.getBoolean(KEY_NOTIF_CONTENT, true) else null)
+    private var _showContent by mutableStateOf(if (unreadable) false else if (prefs.contains(KEY_NOTIF_CONTENT)) prefs.getBoolean(KEY_NOTIF_CONTENT, true) else null)
     var showNotificationContent: Boolean
         get() = _showContent ?: !(lockOn() || _legacy)
         set(v) { _showContent = v; prefs.edit().putBoolean(KEY_NOTIF_CONTENT, v).apply() }
@@ -116,7 +124,8 @@ class LockSettings(context: Context, private val lockOn: () -> Boolean) {
             .remove(KEY_BIOMETRIC).remove(KEY_FAILED).remove(KEY_LOCKOUT_UNTIL)
             .remove(KEY_LOCKOUT_REMAINING).remove(KEY_LOCKOUT_BASE).remove(KEY_LOCKOUT_BOOT)
             .remove(KEY_LOCK_AFTER).remove(KEY_HIDE)
-            .apply()
+            // On the disk, in both places: the old PIN is gone.
+            .commit()
         _legacy = false
         com.vknxworks.chatctrl.ui.lock.LegacyBiometric.delete()
     }

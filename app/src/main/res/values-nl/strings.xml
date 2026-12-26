@@ -78,6 +78,7 @@
     <string name="lock_pin_too_easy">Te makkelijk te raden. Probeer een minder voor de hand liggende pincode.</string>
     <string name="lock_pin_mismatch">De pincodes kwamen niet overeen. Begin opnieuw.</string>
     <string name="lock_save_failed">De pincode kon niet worden opgeslagen. Probeer opnieuw.</string>
+    <string name="lock_off_failed">De vergrendeling kon niet worden uitgezet en staat nog aan. Probeer het opnieuw.</string>
     <string name="lock_ok">OK</string>
     <string name="lock_next">Volgende</string>
     <string name="lock_done">Klaar</string>
@@ -1035,4 +1036,14 @@
     <string name="session_not_kept">De eerdere aanmelding kon niet worden bewaard, dus de nieuwe is niet opgeslagen. Ga terug, kies de server en probeer het opnieuw.</string>
     <string name="session_not_saved">De aanmelding kon niet op deze telefoon worden bewaard en is daarom weer beëindigd. Kijk of de opslag vol is, ga terug, kies de server en probeer het opnieuw.</string>
     <string name="sign_out_not_saved">Afmelden is niet gelukt: deze telefoon kon de bewaarde aanmelding niet verwijderen. Je bent nog aangemeld. Kijk of de opslag vol is en probeer het opnieuw.</string>
+    <string name="settings_unreadable">Je instellingen kunnen niet gelezen worden</string>
+    <string name="settings_unreadable_body">Het bestand met je instellingen is beschadigd of leeg. Er is niets gewijzigd. Zolang het niet gelezen kan worden, gelden de standaardinstellingen, met alles wat iets verbergt of beschermt ingeschakeld, en worden wijzigingen van instellingen niet bewaard.</string>
+    <string name="settings_unreadable_try_again">Opnieuw proberen</string>
+    <string name="settings_unreadable_start_over">Opnieuw beginnen</string>
+    <string name="settings_unreadable_still">De instellingen kunnen nog steeds niet gelezen worden.</string>
+    <string name="settings_unreadable_sure">Opnieuw beginnen met de standaardinstellingen?</string>
+    <string name="settings_unreadable_sure_body">Je moet je eigen instellingen opnieuw maken. Opties zoals \"Verbergen in screenshots\" staan dan uit. Het beschadigde bestand wordt bewaard.</string>
+    <string name="settings_unreadable_back">Terug</string>
+    <string name="settings_unreadable_failed">Dat is niet gelukt.</string>
+    <string name="signed_out_still_listed">Je bent afgemeld en de kopie van je chats op deze telefoon is weg. Je server kon niet op de hoogte gebracht worden, dus deze telefoon kan nog tussen je sessies staan. Meld ze af vanaf een ander toestel of op de website van je account.</string>
 </resources>

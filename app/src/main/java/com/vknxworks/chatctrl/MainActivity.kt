@@ -107,6 +107,9 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         AppLockOverlay(legacyLock)
+                        val settingsLost by graph.settingsLost.collectAsStateWithLifecycle()
+                        // Never over a lock or PIN page: starting over turns "Hide in screenshots" off.
+                        if (settingsLost && !lockShown) com.vknxworks.chatctrl.ui.SettingsNotice(graph::goOnWithoutSettings, graph::readSettingsAgain, startOver = graph::startSettingsOver)
                     }
                 }
             }

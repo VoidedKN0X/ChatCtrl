@@ -154,6 +154,16 @@ object Push {
         _status.value = PushStatus.Off
     }
 
+    /**
+     * For a sign-out: push stops on this phone at once. What comes back tells the server, whose push address is forgotten
+     * here by then; null when it has none.
+     */
+    suspend fun disableHere(context: Context, session: MatrixSession): (suspend () -> Unit)? {
+        val endpoint = prefs(context).getString("endpoint", null)
+        disable(context, null)
+        return endpoint?.let { e -> { runCatching { session.client.deletePusher(PusherIdentifiers(e, APP_ID)) } } }
+    }
+
     suspend fun onNewEndpoint(context: Context, endpoint: String) {
         if (!isEnabled(context)) return
         val session = waitForSession() ?: run {

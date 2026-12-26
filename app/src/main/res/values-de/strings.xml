@@ -76,6 +76,7 @@
     <string name="lock_pin_too_easy">Zu leicht zu erraten. Versuche eine weniger offensichtliche PIN.</string>
     <string name="lock_pin_mismatch">Die PINs stimmen nicht überein. Fang noch einmal an.</string>
     <string name="lock_save_failed">PIN konnte nicht gespeichert werden. Versuche es erneut.</string>
+    <string name="lock_off_failed">Die Sperre konnte nicht ausgeschaltet werden und ist noch an. Versuche es noch einmal.</string>
     <string name="lock_ok">OK</string>
     <string name="lock_next">Weiter</string>
     <string name="lock_done">Fertig</string>
@@ -1032,4 +1033,14 @@
     <string name="session_not_kept">Die frühere Anmeldung konnte nicht aufbewahrt werden, daher wurde die neue nicht gespeichert. Geh zurück, wähle den Server und versuche es erneut.</string>
     <string name="session_not_saved">Die Anmeldung konnte auf diesem Telefon nicht gespeichert werden und wurde deshalb wieder beendet. Prüfe, ob der Speicher voll ist, geh zurück, wähle den Server und versuche es erneut.</string>
     <string name="sign_out_not_saved">Abmelden hat nicht geklappt: Dieses Telefon konnte die gespeicherte Anmeldung nicht löschen. Du bist noch angemeldet. Prüfe, ob der Speicher voll ist, und versuche es erneut.</string>
+    <string name="settings_unreadable">Deine Einstellungen können nicht gelesen werden</string>
+    <string name="settings_unreadable_body">Die Datei mit deinen Einstellungen ist beschädigt oder leer. Es wurde nichts geändert. Solange sie nicht gelesen werden kann, gelten die Standardeinstellungen, wobei alles eingeschaltet ist, was etwas verbirgt oder schützt, und Änderungen an Einstellungen werden nicht gespeichert.</string>
+    <string name="settings_unreadable_try_again">Erneut versuchen</string>
+    <string name="settings_unreadable_start_over">Neu beginnen</string>
+    <string name="settings_unreadable_still">Die Einstellungen können immer noch nicht gelesen werden.</string>
+    <string name="settings_unreadable_sure">Mit den Standardeinstellungen neu beginnen?</string>
+    <string name="settings_unreadable_sure_body">Deine eigenen Einstellungen musst du neu vornehmen. Optionen wie „In Screenshots verbergen“ sind dann aus. Die beschädigte Datei wird aufbewahrt.</string>
+    <string name="settings_unreadable_back">Zurück</string>
+    <string name="settings_unreadable_failed">Das hat nicht geklappt.</string>
+    <string name="signed_out_still_listed">Du bist abgemeldet und die Kopie deiner Chats auf diesem Smartphone ist weg. Dein Server konnte nicht benachrichtigt werden, daher steht dieses Smartphone vielleicht noch in deinen Sitzungen. Melde es von einem anderen Gerät oder auf der Website deines Kontos ab.</string>
 </resources>

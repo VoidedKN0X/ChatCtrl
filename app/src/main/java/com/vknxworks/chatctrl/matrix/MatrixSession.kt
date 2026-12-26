@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.matrix.rustcomponents.sdk.BackupState
 import org.matrix.rustcomponents.sdk.BackupStateListener
 import org.matrix.rustcomponents.sdk.Client
@@ -467,6 +468,12 @@ class MatrixSession(
 
     suspend fun notificationSettings(): NotificationSettings =
         notificationSettings ?: client.getNotificationSettings().also { notificationSettings = it }
+
+    /** The first step of a sign-out: nothing new comes in while this phone's copy is deleted. */
+    suspend fun stopSyncing() = withContext(Dispatchers.IO) {
+        shuttingDown = true
+        withTimeoutOrNull(3_000) { runCatching { syncService.stop() } }
+    }
 
     /** Signs out at the server and releases everything. False when the server couldn't be told. */
     suspend fun logout(): Boolean = withContext(Dispatchers.IO) {
