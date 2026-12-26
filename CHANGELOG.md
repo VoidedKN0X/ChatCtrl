@@ -16,6 +16,11 @@ Not checked on a phone yet.
 - A reply from a notification says when it couldn't be sent, or when it waits because the settings can't be read. Both looked like a sent one. Without a connection it still shows as yours while it waits.
 - If you still had the PIN lock from before 1.4.0, a damaged settings file turned it off. ChatCtrl now asks for the phone's own screen lock once at every start when it can't know whether that lock was on.
 - **Turning the app lock off only counts once that's saved.** If it can't be saved, for example on a full phone, the lock stays on with the same PIN and says so.
+- **Your sign-in can't stay locked when you turn the app lock off.** It was read twice; if the phone's secure storage failed just at the second reading, it stayed encrypted with the lock that was going, and with it the key to the messages on this phone. Now everything is opened first, and if the phone doesn't answer just then, the lock stays on. Found by reading the code, not seen on a phone.
+- When your server had renewed the sign-in while ChatCtrl was locked, and the secure storage failed just then, the old one could be used or saved in its place. Found by reading the code too.
+- **Turning on fingerprint unlock asks for your app PIN first.** Before, somebody who got hold of the unlocked phone and could add a fingerprint to it could keep a way into ChatCtrl.
+- After signing out, ChatCtrl says so when part of this phone's copy of your chats couldn't be deleted.
+- On the PIN page, the keys no longer lose their background after a wrong PIN, and a long message that goes away doesn't move them. While a PIN is being saved the page says so, and Cancel and Back wait for it.
 - The "New chat" button has a name for TalkBack.
 
 ## v2.12.7 (2026-12-25)

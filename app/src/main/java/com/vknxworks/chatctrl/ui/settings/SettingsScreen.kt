@@ -46,7 +46,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -77,7 +76,6 @@ import com.vknxworks.chatctrl.ui.GroupSwitch
 import com.vknxworks.chatctrl.ui.ScreenTopBar
 import com.vknxworks.chatctrl.ui.lock.AppLock
 import com.vknxworks.chatctrl.ui.lock.PinRequest
-import com.vknxworks.chatctrl.ui.lock.findActivity
 import com.vknxworks.chatctrl.ui.openUrl
 import com.vknxworks.chatctrl.ui.rememberPushHealth
 import kotlinx.coroutines.launch
@@ -341,24 +339,7 @@ fun SettingsScreen(
                         icon = Icons.Outlined.Fingerprint,
                         enabled = bioAvailable || graph.vault.biometricEnabled,
                     ) { on ->
-                        if (!on) {
-                            graph.vault.disableBiometric()
-                        } else {
-                            val activity = context.findActivity()
-                            val cipher = graph.vault.biometricEnrolCipher()
-                            if (activity == null || cipher == null) {
-                                scope.launch { snackbar.showSnackbar(setupFailed) }
-                            } else {
-                                AppLock.biometricPrompt(
-                                    activity,
-                                    context.getString(R.string.lock_fingerprint_enable_title),
-                                    context.getString(R.string.lock_fingerprint_enable_subtitle),
-                                    cipher,
-                                ) { unlocked ->
-                                    if (!graph.vault.finishBiometricEnrol(unlocked)) scope.launch { snackbar.showSnackbar(setupFailed) }
-                                }
-                            }
-                        }
+                        if (!on) graph.vault.disableBiometric() else if (bioAvailable) AppLock.request = PinRequest.FINGERPRINT
                     }
                     GroupChoice(
                         stringResource(R.string.lock_again),

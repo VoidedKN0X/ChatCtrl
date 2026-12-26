@@ -19,11 +19,19 @@ class SessionStoreTest {
     private class Box : TextBox {
         var made = 0
         var failures = 0
+
+        /** The number of the reading that fails, counted from [readings]. */
+        var failsAt = 0
+        var readings = 0
         var broken = false
         var dead = emptySet<String>()
-        override fun encrypt(plain: String): String { check(!broken); return "new${++made}:$plain" }
+
+        /** How many more texts it encrypts before it breaks. */
+        var left = Int.MAX_VALUE
+        override fun encrypt(plain: String): String { check(!broken && left-- > 0); return "new${++made}:$plain" }
         override fun open(encoded: String): Secret = when {
             failures > 0 -> { failures--; Secret.Unreadable(busy = true) }
+            ++readings == failsAt -> Secret.Unreadable(busy = true)
             encoded in dead -> Secret.Unreadable(busy = false)
             else -> Secret.Text(encoded.substringAfter(':'))
         }
@@ -33,17 +41,23 @@ class SessionStoreTest {
     private class Lock(override var isOpen: Boolean = true) : Sealer {
         override fun isSealed(plain: String) = plain.startsWith("sealed:")
         override fun seal(plain: String) = if (isOpen) "sealed:$plain" else null
-        override fun open(sealed: String) = if (isOpen) sealed.removePrefix("sealed:") else null
+        /** It locks after this many texts. */
+        var locksAfter = Int.MAX_VALUE
+        override fun open(sealed: String): String? {
+            if (locksAfter-- <= 0) isOpen = false
+            return if (isOpen && !sealed.startsWith("sealed:lost:")) sealed.removePrefix("sealed:") else null
+        }
     }
 
     private val box = Box()
     private val lock = Lock()
     private var sealing = false
     private val map = mutableMapOf<String, Any?>()
+    private var prefs = FakePrefs(map)
     private var store = open()
 
     private fun open() = SessionStore(
-        FakePrefs(map), box, lock, { sealing },
+        prefs, box, lock, { sealing },
         { s -> listOf(s.userId, s.deviceId, s.homeserverUrl, s.accessToken, s.refreshToken, s.oauthData, s.databaseKey, s.directory).joinToString("|") },
         { t -> t.split('|').takeIf { it.size == 8 }?.let { StoredSession(it[0], it[1], it[2], it[3], it[4], it[5].takeIf { o -> o != "null" }, it[6], it[7]) } },
     )
@@ -138,6 +152,144 @@ class SessionStoreTest {
         assertTrue(runCatching { store.renewed(session("A", "t2")) }.isFailure)
         assertTrue(runCatching { store.signedIn(session("B")) }.isFailure)
         assertTrue(runCatching { store.reseal(true) }.isFailure)
+        assertEquals(before, map)
+    }
+
+    /** A present sign-in, tokens renewed while it was locked, and an earlier one: three texts, two of them sealed. */
+    private fun threeSaved(): Map<String, Any?> {
+        sealing = true
+        store.signedIn(session("A"))
+        store.signedIn(session("B"))
+        lock.isOpen = false
+        store.renewed(session("B", "t2"))
+        lock.isOpen = true
+        box.readings = 0
+        return map.toMap()
+    }
+
+    private fun stillThere(before: Map<String, Any?>) {
+        box.failsAt = 0
+        box.left = Int.MAX_VALUE
+        lock.locksAfter = Int.MAX_VALUE
+        lock.isOpen = true
+        prefs.full = false
+        assertEquals(before, map)
+        assertEquals(session("B", "t2"), store.load())
+        assertEquals(listOf(session("A")), store.earlier().map { it.session })
+    }
+
+    @Test
+    fun theLockGoingOffTakesTheSealOffEverythingWithOneReadingEach() {
+        threeSaved()
+        store.unseal()
+        assertEquals(3, box.readings)
+        assertFalse(map.values.any { "sealed:" in it.toString() })
+        lock.isOpen = false
+        assertEquals(session("B", "t2"), store.load())
+        assertEquals(listOf(session("A")), store.earlier().map { it.session })
+    }
+
+    /** Whichever reading fails, the first, the second or the last: nothing is written, and the lock has to stay on. */
+    @Test
+    fun aReadingThatFailsKeepsEverythingSealed() {
+        val before = threeSaved()
+        for (n in 1..3) {
+            box.readings = 0
+            box.failsAt = n
+            assertTrue("reading $n", runCatching { store.unseal() }.isFailure)
+            stillThere(before)
+        }
+    }
+
+    @Test
+    fun lockedMeanwhileKeepsEverythingSealed() {
+        val before = threeSaved()
+        for (n in 0..1) {
+            lock.locksAfter = n
+            assertTrue("locked after $n", runCatching { store.unseal() }.isFailure)
+            stillThere(before)
+        }
+    }
+
+    /** Halfway through encrypting, or at the disk: also what is in memory is the old text, so that no later save writes it. */
+    @Test
+    fun writingThatFailsHalfwayKeepsTheOldTexts() {
+        val before = threeSaved()
+        box.left = 1
+        assertTrue(runCatching { store.unseal() }.isFailure)
+        stillThere(before)
+        prefs.full = true
+        assertTrue(runCatching { store.unseal() }.isFailure)
+        assertEquals(before, prefs.all)
+        stillThere(before)
+        store.starting("dir-C")
+        assertEquals(before["current"], text())
+    }
+
+    /** Its lock's key was lost: this lock doesn't open it either, so nothing is lost with it, and it must not keep the lock on for good. */
+    @Test
+    fun aSignInFromALostLockStaysAsItIs() {
+        threeSaved()
+        val key = map.keys.single { it.startsWith("earlier:") }
+        map[key] = "new0:sealed:lost:x"
+        store.unseal()
+        assertEquals("new0:sealed:lost:x", map[key])
+        lock.isOpen = false
+        assertEquals(session("B", "t2"), store.load())
+    }
+
+    /** The new tokens didn't open just then: the old ones must not be saved, or used, in their place. */
+    @Test
+    fun renewedTokensAreNotLostToAReadingThatFails() {
+        val before = threeSaved()
+        box.readings = 0
+        box.failsAt = 2
+        assertEquals(Saved.Unreadable(busy = true), store.read())
+        for (n in 1..4) for (what in listOf({ store.reseal(true) }, { store.read(); Unit }, { store.earlier(); Unit })) {
+            box.readings = 0
+            box.failsAt = n
+            what()
+            box.failsAt = 0
+            assertEquals(session("B", "t2"), store.load())
+        }
+        assertEquals(before.keys - "renewed", map.keys - "renewed")
+    }
+
+    /** Renewed tokens that nothing opens any more: the sign-in is sealed and unsealed all the same, and they stay as they are. */
+    @Test
+    fun deadRenewedTokensDoNotKeepTheSignInFromBeingSealed() {
+        store.signedIn(session("A"))
+        map["renewed"] = "new0:dead"
+        box.dead = setOf("new0:dead")
+        sealing = true
+        store.reseal()
+        assertTrue("sealed:" in text())
+        assertEquals("new0:dead", map["renewed"])
+        assertEquals(session("A"), store.load())
+        val sealed = text()
+        store.reseal()
+        assertEquals("written once", sealed, text())
+        store.unseal()
+        assertFalse("sealed:" in text())
+        assertEquals("new0:dead", map["renewed"])
+        // Only busy: not now.
+        box.dead = emptySet()
+        map["renewed"] = "new0:sealed:" + "x"
+        box.readings = 0
+        box.failsAt = 2
+        val before = map.toMap()
+        store.reseal()
+        assertEquals(before, map)
+    }
+
+    @Test
+    fun lockedRenewedTokensMeanLocked() {
+        store.signedIn(session("A"))
+        map["renewed"] = "new0:sealed:x"
+        lock.isOpen = false
+        assertEquals(Saved.Locked, store.read())
+        val before = map.toMap()
+        store.reseal(true)
         assertEquals(before, map)
     }
 

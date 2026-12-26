@@ -77,6 +77,7 @@
     <string name="lock_repeat_pin">Voer dezelfde pincode nog eens in</string>
     <string name="lock_pin_too_easy">Te makkelijk te raden. Probeer een minder voor de hand liggende pincode.</string>
     <string name="lock_pin_mismatch">De pincodes kwamen niet overeen. Begin opnieuw.</string>
+    <string name="lock_saving">Opslaan…</string>
     <string name="lock_save_failed">De pincode kon niet worden opgeslagen. Probeer opnieuw.</string>
     <string name="lock_off_failed">De vergrendeling kon niet worden uitgezet en staat nog aan. Probeer het opnieuw.</string>
     <string name="lock_ok">OK</string>
@@ -94,7 +95,7 @@
     <string name="lock_erase_continue">Doorgaan</string>
     <string name="lock_erase_sure_title">Definitief wissen?</string>
     <string name="lock_erase_sure_body">Dit kan niet ongedaan gemaakt worden. ChatCtrl meldt zich af en de chats, niet-verstuurde berichten, sleutels en instellingen op deze telefoon zijn definitief weg. Zonder ingesteld herstel kun je oudere versleutelde berichten hier niet meer lezen.</string>
-    <string name="lock_erase_failed">De app-vergrendeling staat nog aan: iets kon niet verwijderd worden. Probeer het opnieuw, of wis de opslag van ChatCtrl in de instellingen van Android.</string>
+    <string name="lock_erase_failed">De vergrendeling staat nog aan: niet alles is gewist. Probeer opnieuw.</string>
     <string name="reset_still_listed">De app-vergrendeling is gereset en de kopie van je chats op deze telefoon is weg. Je server kon niet op de hoogte gebracht worden, dus deze telefoon kan nog tussen je sessies staan. Meld ze af vanaf een ander toestel of op de website van je account.</string>
     <string name="lock_reset_prompt_title">App-vergrendeling van ChatCtrl resetten</string>
     <string name="lock_reset_prompt_subtitle">Bevestig met de schermvergrendeling van je telefoon dat jij het bent</string>
@@ -1045,7 +1046,8 @@
     <string name="settings_unreadable_sure_body">Je moet je eigen instellingen opnieuw maken. Opties zoals \"Verbergen in screenshots\" staan dan uit. Het beschadigde bestand wordt bewaard.</string>
     <string name="settings_unreadable_back">Terug</string>
     <string name="settings_unreadable_failed">Dat is niet gelukt.</string>
-    <string name="signed_out_still_listed">Je bent afgemeld en de kopie van je chats op deze telefoon is weg. Je server kon niet op de hoogte gebracht worden, dus deze telefoon kan nog tussen je sessies staan. Meld ze af vanaf een ander toestel of op de website van je account.</string>
+    <string name="signed_out_copy_left">Een deel van de kopie van je chats op deze telefoon kon niet worden verwijderd. Het is nog versleuteld, en ChatCtrl probeert het bij elke start opnieuw.</string>
+    <string name="signed_out_still_listed">Je bent afgemeld op deze telefoon. Je server kon niet op de hoogte gebracht worden, dus deze telefoon kan nog tussen je sessies staan. Meld ze af vanaf een ander toestel of op de website van je account.</string>
     <string name="hold_chat">Je instellingen kunnen niet gelezen worden, dus ChatCtrl weet niet welke apparaten je versleutelde berichten mogen lezen. Wat je hier verstuurt, wacht op deze telefoon, ook als je ChatCtrl sluit.</string>
     <string name="hold_notice">Wat je in versleutelde chats verstuurt, wacht tot dan op deze telefoon.</string>
     <string name="hold_sure">Wat in versleutelde chats wacht, gaat dan naar elk apparaat van de mensen daar, geverifieerd of niet. Wil je dat niet, ga dan terug en annuleer het eerst in de chat.</string>

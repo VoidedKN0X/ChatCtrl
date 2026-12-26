@@ -75,6 +75,7 @@
     <string name="lock_repeat_pin">Dieselbe PIN noch einmal eingeben</string>
     <string name="lock_pin_too_easy">Zu leicht zu erraten. Versuche eine weniger offensichtliche PIN.</string>
     <string name="lock_pin_mismatch">Die PINs stimmen nicht überein. Fang noch einmal an.</string>
+    <string name="lock_saving">Wird gespeichert…</string>
     <string name="lock_save_failed">PIN konnte nicht gespeichert werden. Versuche es erneut.</string>
     <string name="lock_off_failed">Die Sperre konnte nicht ausgeschaltet werden und ist noch an. Versuche es noch einmal.</string>
     <string name="lock_ok">OK</string>
@@ -92,7 +93,7 @@
     <string name="lock_erase_continue">Weiter</string>
     <string name="lock_erase_sure_title">Endgültig löschen?</string>
     <string name="lock_erase_sure_body">Das lässt sich nicht rückgängig machen. ChatCtrl meldet sich ab, und seine Chats, nicht gesendeten Nachrichten, Schlüssel und Einstellungen auf diesem Telefon sind endgültig weg. Ohne eingerichtete Wiederherstellung sind ältere verschlüsselte Nachrichten hier nicht mehr lesbar.</string>
-    <string name="lock_erase_failed">Die App-Sperre ist noch an: Etwas konnte nicht gelöscht werden. Versuche es erneut oder lösche den Speicher von ChatCtrl in den Android-Einstellungen.</string>
+    <string name="lock_erase_failed">Die Sperre ist noch an: Nicht alles ist gelöscht. Versuche es erneut.</string>
     <string name="reset_still_listed">Die App-Sperre wurde zurückgesetzt und die Kopie deiner Chats auf diesem Smartphone ist weg. Dein Server konnte nicht benachrichtigt werden, daher steht dieses Smartphone vielleicht noch in deinen Sitzungen. Melde es von einem anderen Gerät oder auf der Website deines Kontos ab.</string>
     <string name="lock_reset_prompt_title">App-Sperre von ChatCtrl zurücksetzen</string>
     <string name="lock_reset_prompt_subtitle">Bestätige mit der Displaysperre deines Smartphones, dass du es bist</string>
@@ -1042,7 +1043,8 @@
     <string name="settings_unreadable_sure_body">Deine eigenen Einstellungen musst du neu vornehmen. Optionen wie „In Screenshots verbergen“ sind dann aus. Die beschädigte Datei wird aufbewahrt.</string>
     <string name="settings_unreadable_back">Zurück</string>
     <string name="settings_unreadable_failed">Das hat nicht geklappt.</string>
-    <string name="signed_out_still_listed">Du bist abgemeldet und die Kopie deiner Chats auf diesem Smartphone ist weg. Dein Server konnte nicht benachrichtigt werden, daher steht dieses Smartphone vielleicht noch in deinen Sitzungen. Melde es von einem anderen Gerät oder auf der Website deines Kontos ab.</string>
+    <string name="signed_out_copy_left">Ein Teil der Kopie deiner Chats auf diesem Smartphone konnte nicht gelöscht werden. Er ist noch verschlüsselt, und ChatCtrl versucht es bei jedem Start erneut.</string>
+    <string name="signed_out_still_listed">Du bist auf diesem Smartphone abgemeldet. Dein Server konnte nicht benachrichtigt werden, daher steht dieses Smartphone vielleicht noch in deinen Sitzungen. Melde es von einem anderen Gerät oder auf der Website deines Kontos ab.</string>
     <string name="hold_chat">Deine Einstellungen können nicht gelesen werden, daher weiß ChatCtrl nicht, welche Geräte deine verschlüsselten Nachrichten lesen dürfen. Was du hier sendest, wartet auf diesem Telefon, auch wenn du ChatCtrl schließt.</string>
     <string name="hold_notice">Was du in verschlüsselten Chats sendest, wartet bis dahin auf diesem Telefon.</string>
     <string name="hold_sure">Was in verschlüsselten Chats wartet, geht dann an jedes Gerät der Personen dort, verifiziert oder nicht. Wenn du das nicht willst, geh zurück und brich es zuerst im Chat ab.</string>

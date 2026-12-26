@@ -123,14 +123,34 @@ class SessionStore(
     /** A sign-in that neither file could give is still kept aside, encrypted. Reads the disk. */
     val keepsUnread: Boolean get() = twice != null && twice.hasAside
 
-    private fun open(text: String?): Saved {
-        val plain = when (val s = box.open(text ?: return Saved.None)) {
+    /** One reading of a saved text: a second one may fail, and then the two wouldn't fit together. [json]: null when it didn't open. */
+    private class Reading(val saved: Saved, val sealed: Boolean = false, val json: String? = null)
+
+    private fun reading(text: String?): Reading {
+        val plain = when (val s = box.open(text ?: return Reading(Saved.None))) {
             is Secret.Text -> s.value
-            is Secret.Unreadable -> return Saved.Unreadable(s.busy)
+            is Secret.Unreadable -> return Reading(Saved.Unreadable(s.busy))
         }
-        val json = if (!lock.isSealed(plain)) plain
-        else lock.open(plain) ?: return if (lock.isOpen) Saved.Unreadable(busy = false) else Saved.Locked
-        return parse(json)?.let { Saved.Open(it) } ?: Saved.Unreadable(busy = false)
+        val sealed = lock.isSealed(plain)
+        // Once more: locked and unlocked again in between, it opens after all.
+        val json = if (!sealed) plain else lock.open(plain) ?: (if (lock.isOpen) lock.open(plain) else null)
+            ?: return Reading(if (lock.isOpen) Saved.Unreadable(busy = false) else Saved.Locked, sealed = true)
+        return Reading(parse(json)?.let { Saved.Open(it) } ?: Saved.Unreadable(busy = false), sealed, json)
+    }
+
+    /**
+     * What stands under [key], with the tokens renewed since. When those can't be opened just now, neither can the whole:
+     * the old tokens alone may be worthless, and would be saved in place of the new ones.
+     */
+    private fun withRenewed(key: String, renewedKey: String): Reading {
+        val now = reading(sp.getString(key, null))
+        val s = (now.saved as? Saved.Open)?.session ?: return now
+        return when (val renewed = reading(sp.getString(renewedKey, null)).saved) {
+            is Saved.Open -> Reading(Saved.Open(renewedOver(s, renewed.session)), now.sealed, now.json)
+            is Saved.Unreadable -> if (renewed.busy) Reading(renewed, now.sealed) else now
+            Saved.Locked -> Reading(Saved.Locked, now.sealed)
+            Saved.None -> now
+        }
     }
 
     /** Throws rather than saving it with less protection than asked for. */
@@ -164,8 +184,7 @@ class SessionStore(
     }
 
     /** Tokens renewed while the session itself couldn't be opened belong to it as long as it is the same device. */
-    private fun withRenewed(s: StoredSession, renewed: String?): StoredSession {
-        val r = (open(renewed) as? Saved.Open)?.session ?: return s
+    private fun renewedOver(s: StoredSession, r: StoredSession): StoredSession {
         if (r.userId != s.userId || r.deviceId != s.deviceId) return s
         return s.copy(accessToken = r.accessToken, refreshToken = r.refreshToken, oauthData = r.oauthData ?: s.oauthData, homeserverUrl = r.homeserverUrl)
     }
@@ -175,10 +194,7 @@ class SessionStore(
 
     /** What is saved, and whether it can be opened now. */
     @Synchronized
-    fun read(): Saved = if (stillUnread()) Saved.Unreadable(busy = false) else when (val s = open(sp.getString(CURRENT, null))) {
-        is Saved.Open -> Saved.Open(withRenewed(s.session, sp.getString(RENEWED, null)))
-        else -> s
-    }
+    fun read(): Saved = if (stillUnread()) Saved.Unreadable(busy = false) else withRenewed(CURRENT, RENEWED).saved
 
     /** The saved session, or null when there's none or it can't be opened now. */
     fun load(): StoredSession? = (read() as? Saved.Open)?.session
@@ -256,12 +272,18 @@ class SessionStore(
         var changed = false
         fun one(key: String, renewedKey: String) {
             val text = sp.getString(key, null) ?: return
-            val s = (open(text) as? Saved.Open)?.session ?: return
-            val renewed = sp.getString(renewedKey, null)
-            if (renewed != null && open(renewed) !is Saved.Open) return
-            val sealed = (box.open(text) as? Secret.Text)?.let { lock.isSealed(it.value) }
-            if (renewed == null && sealed == seal && !box.isOld(text)) return
-            edit.putString(key, text(withRenewed(s, renewed), seal)).remove(renewedKey)
+            val now = reading(text)
+            val s = (now.saved as? Saved.Open)?.session ?: return
+            // Renewed tokens that nothing opens any more stay as they are, and don't keep the sign-in from being sealed.
+            val renewed = when (val r = reading(sp.getString(renewedKey, null)).saved) {
+                is Saved.Open -> r.session
+                is Saved.Unreadable -> if (r.busy) return else null
+                Saved.Locked -> return
+                Saved.None -> null
+            }
+            if (renewed == null && now.sealed == seal && !box.isOld(text)) return
+            edit.putString(key, text(if (renewed == null) s else renewedOver(s, renewed), seal))
+            if (renewed != null) edit.remove(renewedKey)
             changed = true
         }
         one(CURRENT, RENEWED)
@@ -269,16 +291,33 @@ class SessionStore(
         if (changed) commit(edit)
     }
 
-    /** Whether the secure storage doesn't answer for something saved here, though it may later. */
+    /**
+     * Before the app lock goes off for good, and its key with it: takes its seal off everything saved here, or changes
+     * nothing. Each text is read once, and all of them before anything is written. Throws when one can't be opened just now
+     * or when it couldn't be saved. What nothing opens any more, such as a sign-in from a lock whose key was lost, stays as it is.
+     */
     @Synchronized
-    fun anyBusy(): Boolean = (listOf(CURRENT) + earlierIds().map { EARLIER + it }).any { (open(sp.getString(it, null)) as? Saved.Unreadable)?.busy == true }
+    fun unseal() {
+        check(!stillUnread()) { "saved sign-in can't be read" }
+        val open = mutableMapOf<String, String>()
+        for (key in sp.all.keys.filter { it == CURRENT || it == RENEWED || it.startsWith(EARLIER) || it.startsWith(EARLIER_RENEWED) }) {
+            val now = reading(sp.getString(key, null))
+            check(now.saved != Saved.Locked) { "locked" }
+            check((now.saved as? Saved.Unreadable)?.busy != true) { "secure storage busy" }
+            if (now.sealed && now.json != null) open[key] = now.json
+        }
+        if (open.isEmpty()) return
+        val edit = sp.edit()
+        for ((key, json) in open) edit.putString(key, box.encrypt(json))
+        commitOrTakeBack(edit)
+    }
 
     private fun earlierIds() = sp.all.keys.filter { it.startsWith(EARLIER) }.map { it.removePrefix(EARLIER) }.sorted()
 
     /** Sessions from before the present one. Tries to open each one again. */
     @Synchronized
     fun earlier(): List<Earlier> = earlierIds().map { id ->
-        Earlier(id, (open(sp.getString(EARLIER + id, null)) as? Saved.Open)?.session?.let { withRenewed(it, sp.getString(EARLIER_RENEWED + id, null)) })
+        Earlier(id, (withRenewed(EARLIER + id, EARLIER_RENEWED + id).saved as? Saved.Open)?.session)
     }
 
     /** Makes an earlier session the present one; the present one is kept in its place. False when it can't be opened. */

@@ -222,16 +222,11 @@ class AppGraph(val context: Context) {
     /** Turns the app lock off (after the PIN was confirmed): the sign-in goes back to Keystore-only encryption. */
     suspend fun disableLock() {
         withContext(Dispatchers.IO) {
-            // What the secure storage doesn't open just now may open later, but not without the lock's key.
-            check(!store.anyBusy()) { "secure storage busy" }
-            try {
-                store.reseal(seal = false)
-                vault.disable()
-            } catch (e: Exception) {
+            // What the secure storage doesn't open just now may open later, but not without the lock's key: then the lock stays on.
+            vault.turnOff(
                 // Still on: sealed again at once. What can't be saved now either is sealed at the next unlock.
-                withContext(NonCancellable) { runCatching { store.reseal() } }
-                throw e
-            }
+                sealAgain = { withContext(NonCancellable) { runCatching { store.reseal() } } },
+            ) { store.unseal() }
         }
     }
 
@@ -443,12 +438,18 @@ class AppGraph(val context: Context) {
                 s.logout()
             } == true
             if (!told) runCatching { s.shutdown() }
-            withContext(Dispatchers.IO) {
+            val left = withContext(Dispatchers.IO) {
                 runCatching { s.paths.deleteAll() }
                 runCatching { removeDiscarded() }
+                s.paths.dataDir.exists() || s.paths.cacheDir.exists()
             }
+            val more = listOfNotNull(
+                said.message,
+                if (told) null else Strings.str(R.string.signed_out_still_listed),
+                if (left) Strings.str(R.string.signed_out_copy_left) else null,
+            ).joinToString("\n\n")
             // Not over what came after: another sign-in that is there by now.
-            if (!told) _state.compareAndSet(said, AppState.SignedOut(listOfNotNull(said.message, Strings.str(R.string.signed_out_still_listed)).joinToString("\n\n")))
+            if (!told || left) _state.compareAndSet(said, AppState.SignedOut(more))
         }
         true
     }
