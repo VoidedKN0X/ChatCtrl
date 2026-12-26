@@ -283,6 +283,7 @@ object PushNotifications {
     }
 
     /** In place of the chat's notification: the reply waits in the chat, or it wasn't taken at all. Never says what it was. */
+    @android.annotation.SuppressLint("MissingPermission") // Without it nothing is shown, and runCatching takes the rest.
     fun replyNotSent(context: Context, roomId: String, waits: Boolean) {
         val text = Strings.str(if (waits) R.string.hold_reply else R.string.reply_not_sent_body)
         val n = NotificationCompat.Builder(context, Notifier.CHANNEL_MESSAGES)
