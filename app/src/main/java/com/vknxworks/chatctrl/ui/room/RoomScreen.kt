@@ -931,7 +931,6 @@ fun RoomScreen(
         StickerSheet(
             session, roomId,
             onDismiss = { pickingSticker = false },
-            onError = { msg -> scope.launch { snackbar.showSnackbar(msg.ifBlank { Strings.str(R.string.stickers_send_failed) }) } },
         ) { sticker ->
             pickingSticker = false
             val replyTo = (mode as? ComposerMode.Reply)?.item?.eventId

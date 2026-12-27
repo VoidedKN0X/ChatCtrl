@@ -41,7 +41,7 @@ class StickerService(private val session: MatrixSession) {
     /** Your own pack, the packs you enabled from other rooms, and this room's default pack. */
     suspend fun packs(roomId: String): List<StickerPack> = withContext(Dispatchers.IO) {
         val out = ArrayList<StickerPack>()
-        val mine = userPack()
+        val mine = shownPack()
         out += StickerPack("mine", Strings.str(R.string.stickers_my_pack), true, parseImages(mine))
         // Room packs: the ones enabled in account data, then this room's default pack ("" state key).
         val wanted = LinkedHashSet<Pair<String, String>>()
@@ -73,8 +73,8 @@ class StickerService(private val session: MatrixSession) {
         out
     }
 
-    private suspend fun userPack(): JSONObject =
-        runCatching { session.client.accountData(USER_EMOTES)?.let { JSONObject(it) } }.getOrNull() ?: JSONObject()
+    /** Your own pack as this phone last saw it, only for showing. Throws when it can't be read. */
+    private suspend fun shownPack(): JSONObject = session.client.accountData(USER_EMOTES)?.let { JSONObject(it) } ?: JSONObject()
 
     /** The pictures of a pack that may be used as stickers (a pack or picture can be limited to emoticons). */
     private fun parseImages(pack: JSONObject): List<Sticker> {
@@ -124,10 +124,13 @@ class StickerService(private val session: MatrixSession) {
     /** Adds a picture that is already on a homeserver (a sticker someone sent) to your own pack. */
     suspend fun addToMine(url: String, body: String, width: Int, height: Int, mime: String?) = withContext(Dispatchers.IO) {
         if (!url.startsWith("mxc://")) error(Strings.str(R.string.stickers_add_failed))
-        val pack = userPack()
-        val images = pack.optJSONObject("images") ?: JSONObject().also { pack.put("images", it) }
+        AccountLists.change(session, USER_EMOTES) { pack -> withSticker(pack, url, body, width, height, mime) }
+    }
+
+    private fun withSticker(pack: JSONObject, url: String, body: String, width: Int, height: Int, mime: String?): JSONObject? {
+        val images = if (pack.has("images")) pack.getJSONObject("images") else JSONObject().also { pack.put("images", it) }
         for (code in images.keys()) {
-            if (images.optJSONObject(code)?.optString("url") == url) return@withContext
+            if (images.optJSONObject(code)?.optString("url") == url) return null
         }
         val info = JSONObject()
         if (width > 0) info.put("w", width)
@@ -135,7 +138,7 @@ class StickerService(private val session: MatrixSession) {
         if (!mime.isNullOrBlank()) info.put("mimetype", mime)
         val image = JSONObject().put("url", url).put("body", body.take(100)).put("info", info).put("usage", JSONArray().put("sticker"))
         images.put(freeShortcode(images, body), image)
-        session.client.setAccountData(USER_EMOTES, pack.toString())
+        return pack
     }
 
     /** Uploads a picture from the phone (not encrypted: pack pictures never are) and adds it to your own pack. */
@@ -165,11 +168,9 @@ class StickerService(private val session: MatrixSession) {
 
     /** Takes a sticker out of your own pack. The picture itself stays on the homeserver. */
     suspend fun removeFromMine(shortcode: String) = withContext(Dispatchers.IO) {
-        val pack = userPack()
-        val images = pack.optJSONObject("images") ?: return@withContext
-        if (!images.has(shortcode)) return@withContext
-        images.remove(shortcode)
-        session.client.setAccountData(USER_EMOTES, pack.toString())
+        AccountLists.change(session, USER_EMOTES) { pack ->
+            pack.takeIf { it.optJSONObject("images")?.remove(shortcode) != null }
+        }
     }
 
     /** A shortcode other apps accept (letters, digits, "-" and "_") that the pack doesn't use yet. */

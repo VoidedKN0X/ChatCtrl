@@ -145,8 +145,14 @@ fun SettingsScreen(
         RoomNotificationMode.MUTE to stringResource(R.string.mode_off),
     )
     fun setMode(dms: Boolean, m: RoomNotificationMode) {
+        val before = if (dms) dmMode else groupMode
         if (dms) dmMode = m else groupMode = m
-        scope.launch { runCatching { account.setDefaultMode(dms, m) }.onFailure { snackbar.showSnackbar(it.userMessage()) } }
+        scope.launch {
+            runCatching { account.setDefaultMode(dms, m) }.onFailure {
+                if (dms) dmMode = before else groupMode = before
+                snackbar.showSnackbar(it.userMessage())
+            }
+        }
     }
 
     Scaffold(
@@ -282,13 +288,19 @@ fun SettingsScreen(
                     stringResource(R.string.mentions_subtitle),
                     checked = mentions,
                     icon = Icons.Outlined.AlternateEmail,
-                ) { on -> mentions = on; scope.launch { runCatching { account.setMentionsEnabled(on) } } }
+                ) { on ->
+                    mentions = on
+                    scope.launch { runCatching { account.setMentionsEnabled(on) }.onFailure { mentions = !on; snackbar.showSnackbar(it.userMessage()) } }
+                }
                 GroupSwitch(
                     stringResource(R.string.invites),
                     stringResource(R.string.invites_subtitle),
                     checked = invites,
                     icon = Icons.Outlined.MailOutline,
-                ) { on -> invites = on; scope.launch { runCatching { account.setInvitesEnabled(on) } } }
+                ) { on ->
+                    invites = on
+                    scope.launch { runCatching { account.setInvitesEnabled(on) }.onFailure { invites = !on; snackbar.showSnackbar(it.userMessage()) } }
+                }
             }
 
             // ---------- Privacy and security (the shared Ctrl series app lock) ----------
@@ -435,7 +447,11 @@ fun SettingsScreen(
                 Group(stringResource(R.string.group_ignored)) {
                     ignored.forEach { id ->
                         GroupRow(id, stringResource(R.string.ignored_unignore), icon = Icons.Outlined.Block, onClick = {
-                            scope.launch { runCatching { account.unignore(id) }.onSuccess { ignored = ignored - id } }
+                            scope.launch {
+                                runCatching { account.unignore(id) }
+                                    .onSuccess { ignored = ignored - id }
+                                    .onFailure { snackbar.showSnackbar(it.userMessage()) }
+                            }
                         })
                     }
                 }

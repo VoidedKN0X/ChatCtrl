@@ -37,6 +37,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.vknxworks.chatctrl.R
@@ -51,6 +54,7 @@ import com.vknxworks.chatctrl.ui.CtrlShapes
 import com.vknxworks.chatctrl.ui.components.CtrlLabel
 import com.vknxworks.chatctrl.ui.components.CtrlSheet
 import com.vknxworks.chatctrl.ui.lock.AppLock
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /**
@@ -62,7 +66,6 @@ fun StickerSheet(
     session: MatrixSession,
     roomId: String,
     onDismiss: () -> Unit,
-    onError: (String) -> Unit,
     onPick: (Sticker) -> Unit,
 ) {
     val service = remember { StickerService(session) }
@@ -72,16 +75,23 @@ fun StickerSheet(
     var reload by remember { mutableIntStateOf(0) }
     var adding by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf<Sticker?>(null) }
+    // What went wrong last, said in the sheet itself: the page's own messages are behind it.
+    var problem by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(reload) {
-        packs = runCatching { service.packs(roomId) }.getOrElse { onError(it.userMessage()); emptyList() }
+        packs = runCatching { service.packs(roomId) }.getOrElse {
+            if (it is CancellationException) throw it
+            problem = it.userMessage().ifBlank { context.getString(R.string.something_went_wrong) }
+            packs.orEmpty()
+        }
     }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
         adding = true
+        problem = null
         scope.launch {
             runCatching { service.addFromFile(context, uri) }
                 .onSuccess { reload++ }
-                .onFailure { onError(it.userMessage().ifBlank { context.getString(R.string.stickers_add_failed) }) }
+                .onFailure { problem = it.userMessage().ifBlank { context.getString(R.string.stickers_add_failed) } }
             adding = false
         }
     }
@@ -98,11 +108,19 @@ fun StickerSheet(
                 Text(stringResource(R.string.stickers_add), modifier = Modifier.padding(start = 6.dp))
             }
         }
+        problem?.let {
+            Text(
+                it,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
         val loaded = packs
         when {
             loaded == null -> Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
             }
+            loaded.isEmpty() -> {}
             loaded.all { it.stickers.isEmpty() } -> Text(
                 stringResource(R.string.stickers_empty),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -151,10 +169,11 @@ fun StickerSheet(
             destructive = true,
             onDismiss = { removing = null },
             onConfirm = {
+                problem = null
                 scope.launch {
                     runCatching { service.removeFromMine(s.shortcode) }
                         .onSuccess { reload++ }
-                        .onFailure { onError(it.userMessage()) }
+                        .onFailure { problem = it.userMessage().ifBlank { context.getString(R.string.something_went_wrong) } }
                 }
             },
         )

@@ -59,8 +59,14 @@ class AccountService(private val session: MatrixSession) {
     suspend fun accountManagementUrl(): String? = io { runCatching { client.accountUrl(null) }.getOrNull() }
 
     suspend fun ignoredUsers(): List<String> = io { client.ignoredUsers() }
-    suspend fun unignore(userId: String) = io { client.unignoreUser(userId) }
-    suspend fun ignore(userId: String) = io { client.ignoreUser(userId) }
+    suspend fun unignore(userId: String) = setIgnored(userId, false)
+    suspend fun ignore(userId: String) = setIgnored(userId, true)
+
+    /** Not by the Matrix library: it changes the list this phone has, which is an empty one until it heard from the server. */
+    private suspend fun setIgnored(userId: String, on: Boolean) = io {
+        require(userId != session.userId)
+        AccountLists.change(session, "m.ignored_user_list") { AccountLists.ignoring(it, userId, on) }
+    }
 
     /** Directory search, plus an exact lookup when a full Matrix ID was typed. */
     suspend fun searchUsers(term: String): List<UserProfile> = io {
@@ -89,11 +95,11 @@ class AccountService(private val session: MatrixSession) {
 
     /** From the server and not from what this phone knows: writing back half a list would lose the other half. */
     private suspend fun markDirect(userId: String, roomId: String) {
-        val path = "/_matrix/client/v3/user/${MatrixHttp.enc(session.userId)}/account_data/m.direct"
-        val (code, now) = MatrixHttp.request(session, "GET", path, returnErrors = true)
-        val list = if (code == 404 && now.optString("errcode") == "M_NOT_FOUND") "{}" else if (code == 200) now.toString() else error("HTTP $code")
-        val next = checkNotNull(RoomRequest.withDirect(list, userId, roomId)) { "the list can't be understood" }
-        if (next != list) client.setAccountData("m.direct", next)
+        AccountLists.change(session, "m.direct") { now ->
+            val list = now.toString()
+            val next = checkNotNull(RoomRequest.withDirect(list, userId, roomId)) { "the list can't be understood" }
+            if (next != list) JSONObject(next) else null
+        }
     }
 
     /** Asking for something, or for what is so already, changes nothing: tried again on a bad connection. */

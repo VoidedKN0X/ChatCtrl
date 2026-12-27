@@ -282,7 +282,7 @@ class RoomController(val session: MatrixSession, val room: Room) {
     fun unban(userId: String) = act { room.unbanUser(userId, null); loadMembers() }
     fun enableEncryption() = act { room.enableEncryption() }
     fun report(eventId: String, reason: String?) = act { room.reportContent(eventId, reason) }
-    fun ignore(userId: String) = act { session.client.ignoreUser(userId) }
+    fun ignore(userId: String) = act { AccountService(session).ignore(userId) }
 
     fun setNotificationMode(mode: RoomNotificationMode?) = act {
         val settings = session.notificationSettings()

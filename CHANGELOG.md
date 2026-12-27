@@ -20,6 +20,10 @@ Not checked on a phone yet.
 - When your server had renewed the sign-in while ChatCtrl was locked, and the secure storage failed just then, the old one could be used or saved in its place. Found by reading the code too.
 - **Turning on fingerprint unlock asks for your app PIN first.** Before, somebody who got hold of the unlocked phone and could add a fingerprint to it could keep a way into ChatCtrl.
 - After signing out, ChatCtrl says so when part of this phone's copy of your chats couldn't be deleted.
+- **Adding or removing a sticker can't empty your sticker pack any more.** When your own pack couldn't be read, ChatCtrl took it for an empty one and would have saved it that way, over all your stickers. Now it changes the pack the server has, and without one it changes nothing. Found by reading the code.
+- **Ignoring somebody can't empty your list of ignored people any more.** Before ChatCtrl had heard from the server, it changed the empty list on this phone and would have saved that one over yours. Now it changes the list the server has. Found by reading the code.
+- When the server refuses to stop ignoring somebody, or to change what you're notified about, the settings page says so, and the switch goes back.
+- When stickers can't be loaded, added or removed, the sticker sheet says why. The message was hidden behind it.
 - On the PIN page, the keys no longer lose their background after a wrong PIN, and a long message that goes away doesn't move them. While a PIN is being saved the page says so, and Cancel and Back wait for it.
 - The "New chat" button has a name for TalkBack.
 - A long name of a setting isn't cut off after two lines any more with large text.
