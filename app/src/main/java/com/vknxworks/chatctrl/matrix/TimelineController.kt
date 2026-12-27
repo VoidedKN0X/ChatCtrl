@@ -306,6 +306,7 @@ class TimelineController(
         }
 
         var sendError: String? = null
+        var refused = false
         var uploadProgress: Float? = null
         val sendState = e.localSendState
         // Only failed sends keep a handle; one that is sending again or was sent lets its native handle go.
@@ -323,6 +324,7 @@ class TimelineController(
                 e.lazyProvider.getSendHandle()?.let { failedHandles[key] = it }
                 // The reason the SDK gives, shown under the message so a failed send can be explained.
                 sendError = (s.error.toString() + if (s.isRecoverable) " " + Strings.str(R.string.send_error_will_retry) else "").take(400)
+                refused = !s.isRecoverable
                 SendStatus.FAILED
             }
         }
@@ -364,6 +366,7 @@ class TimelineController(
             readBy = e.readReceipts.keys.filter { it != session.userId && it != e.sender },
             shield = shield,
             sendError = sendError,
+            refused = refused,
             uploadProgress = uploadProgress,
             receipts = e.readReceipts.entries
                 .filter { it.key != session.userId && it.key != e.sender }

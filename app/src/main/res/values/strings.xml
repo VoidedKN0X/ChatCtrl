@@ -602,6 +602,7 @@
     <string name="read">Read</string>
     <string name="sent">Sent</string>
     <string name="not_sent_tap_to_retry_hold_for">Not sent. Tap to retry, hold for options.</string>
+    <string name="not_sent_others_wait">Not sent, and what you write after it waits. Tap to retry, hold for options.</string>
     <string name="play">Play</string>
     <string name="location_3">Location</string>
     <string name="verify_this_device_to_read_this">Verify this device to read this message.</string>

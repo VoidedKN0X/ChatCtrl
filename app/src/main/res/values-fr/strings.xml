@@ -572,6 +572,7 @@
     <string name="read">Lu</string>
     <string name="sent">Envoyé</string>
     <string name="not_sent_tap_to_retry_hold_for">Non envoyé. Appuyez pour réessayer, maintenez pour les options.</string>
+    <string name="not_sent_others_wait">Non envoyé, et ce que vous écrivez ensuite attend. Appuyez pour réessayer, maintenez pour les options.</string>
     <string name="play">Lire</string>
     <string name="location_3">Position</string>
     <string name="verify_this_device_to_read_this">Vérifiez cet appareil pour lire ce message.</string>

@@ -574,6 +574,7 @@
     <string name="read">Gelezen</string>
     <string name="sent">Verzonden</string>
     <string name="not_sent_tap_to_retry_hold_for">Niet verzonden. Tik om opnieuw te proberen, houd ingedrukt voor opties.</string>
+    <string name="not_sent_others_wait">Niet verzonden, en wat je erna schrijft wacht. Tik om opnieuw te proberen, houd ingedrukt voor opties.</string>
     <string name="play">Afspelen</string>
     <string name="location_3">Locatie</string>
     <string name="verify_this_device_to_read_this">Verifieer dit apparaat om dit bericht te lezen.</string>

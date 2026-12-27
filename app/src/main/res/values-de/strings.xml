@@ -572,6 +572,7 @@
     <string name="read">Gelesen</string>
     <string name="sent">Gesendet</string>
     <string name="not_sent_tap_to_retry_hold_for">Nicht gesendet. Tippe zum Wiederholen, halte gedrückt für Optionen.</string>
+    <string name="not_sent_others_wait">Nicht gesendet, und was du danach schreibst, wartet. Tippe zum Wiederholen, halte gedrückt für Optionen.</string>
     <string name="play">Abspielen</string>
     <string name="location_3">Standort</string>
     <string name="verify_this_device_to_read_this">Verifiziere dieses Gerät, um diese Nachricht zu lesen.</string>

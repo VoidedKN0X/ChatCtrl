@@ -84,6 +84,12 @@ class MatrixSession(
     private val _syncState = MutableStateFlow(SyncServiceState.IDLE)
     val syncState: StateFlow<SyncServiceState> = _syncState.asStateFlow()
 
+    /** Syncing works and the session isn't being closed: only then waiting messages are tried again. */
+    private val maySend = MutableStateFlow(false)
+    private val sendAgain = SendAgain(maySend, ::now) { roomId ->
+        if (!shuttingDown) client.getRoom(roomId)?.use { hold.open(it) }
+    }
+
     private val _rooms = MutableStateFlow<List<RoomSummary>>(emptyList())
     val rooms: StateFlow<List<RoomSummary>> = _rooms.asStateFlow()
 
@@ -170,6 +176,7 @@ class MatrixSession(
         handles += syncService.state(object : SyncServiceStateObserver {
             override fun onUpdate(state: SyncServiceState) {
                 _syncState.value = state
+                maySend.value = state == SyncServiceState.RUNNING && !shuttingDown
                 syncWake.trySend(Unit)
             }
         })
@@ -192,10 +199,25 @@ class MatrixSession(
             _syncState.first { it == SyncServiceState.RUNNING }
             runCatching { client.enableAllSendQueues(true) }
         }
+        scope.launch { sendAgain.run() }
+        runCatching {
+            handles += client.subscribeToSendQueueStatus(object : org.matrix.rustcomponents.sdk.SendQueueRoomErrorListener {
+                override fun onError(roomId: String, error: org.matrix.rustcomponents.sdk.ClientException) {
+                    val asked = ((error as? org.matrix.rustcomponents.sdk.ClientException.MatrixApi)?.kind as? org.matrix.rustcomponents.sdk.ErrorKind.LimitExceeded) ?: return
+                    sendAgain.askedToWait(asked.retryAfterMs?.toLong() ?: 0L)
+                }
+            })
+        }
         // A recording is only let go once the server has the message.
         scope.launch { runCatching {
             sentHandle = client.subscribeToSendQueueUpdates(object : org.matrix.rustcomponents.sdk.SendQueueRoomUpdateListener {
                 override fun onUpdate(roomId: String, update: org.matrix.rustcomponents.sdk.RoomSendQueueUpdate) {
+                    when (update) {
+                        is org.matrix.rustcomponents.sdk.RoomSendQueueUpdate.SendError -> sendAgain.failed(roomId, update.isRecoverable)
+                        is org.matrix.rustcomponents.sdk.RoomSendQueueUpdate.SentEvent -> sendAgain.sent()
+                        is org.matrix.rustcomponents.sdk.RoomSendQueueUpdate.NewLocalEvent -> scope.launch { sendAgain.written(roomId) }
+                        else -> {}
+                    }
                     if (update is org.matrix.rustcomponents.sdk.RoomSendQueueUpdate.SentEvent && UnsentVoice.waitsIn(roomId)) {
                         scope.launch { voiceName(roomId, update.eventId)?.let(UnsentVoice::sent) }
                     }
@@ -480,12 +502,14 @@ class MatrixSession(
     /** The first step of a sign-out: nothing new comes in while this phone's copy is deleted. */
     suspend fun stopSyncing() = withContext(Dispatchers.IO) {
         shuttingDown = true
+        maySend.value = false
         withTimeoutOrNull(3_000) { runCatching { syncService.stop() } }
     }
 
     /** Signs out at the server and releases everything. False when the server couldn't be told. */
     suspend fun logout(): Boolean = withContext(Dispatchers.IO) {
         shuttingDown = true
+        maySend.value = false
         runCatching { syncService.stop() }
         val done = runCatching { client.logout() }.isSuccess
         close()
@@ -495,6 +519,7 @@ class MatrixSession(
     /** Stops syncing and releases everything without contacting the server (used when the session is already dead). */
     suspend fun shutdown() = withContext(Dispatchers.IO) {
         shuttingDown = true
+        maySend.value = false
         runCatching { syncService.stop() }
         close()
     }
