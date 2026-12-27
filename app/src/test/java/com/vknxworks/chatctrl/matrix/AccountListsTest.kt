@@ -19,8 +19,14 @@ class AccountListsTest {
         assertEquals(0, AccountLists.toChange(404, JSONObject("""{"errcode":"M_NOT_FOUND","error":"Not found"}"""))!!.length())
 
     @Test fun `any other answer is not an empty list`() {
-        for ((code, body) in listOf(404 to "{}", 404 to """{"errcode":"M_UNRECOGNIZED"}""", 401 to """{"errcode":"M_UNKNOWN_TOKEN"}""", 500 to "{}", 502 to "{}", 302 to "{}"))
+        for ((code, body) in listOf(404 to "{}", 204 to "{}", 201 to "{}", 404 to """{"errcode":"M_UNRECOGNIZED"}""", 401 to """{"errcode":"M_UNKNOWN_TOKEN"}""", 500 to "{}", 502 to "{}", 302 to "{}"))
             assertNull("$code $body", AccountLists.toChange(code, JSONObject(body)))
+    }
+
+    @Test fun `a success with nothing in it is no list`() {
+        for ((code, text) in listOf(200 to "", 200 to "  ", 204 to ""))
+            assertThrows("$code '$text'", java.io.IOException::class.java) { MatrixHttp.answer(code, text, needsBody = true) }
+        assertEquals(0, AccountLists.toChange(200, MatrixHttp.answer(200, "{}", needsBody = true))!!.length())
     }
 
     @Test fun `ignoring one keeps the others and what else is in the list`() {

@@ -17,14 +17,14 @@ object AccountLists {
     /** Writes what [next] makes of the list [type]; nothing when that is null. */
     suspend fun change(session: MatrixSession, type: String, next: (JSONObject) -> JSONObject?): Unit = turn.withLock {
         val path = "/_matrix/client/v3/user/${MatrixHttp.enc(session.userId)}/account_data/${MatrixHttp.enc(type)}"
-        val (code, json) = MatrixHttp.request(session, "GET", path, returnErrors = true)
+        val (code, json) = MatrixHttp.request(session, "GET", path, returnErrors = true, needsBody = true)
         val now = toChange(code, json) ?: error(json.optString("error").ifBlank { Strings.str(R.string.http, code) })
         next(now)?.let { session.client.setAccountData(type, it.toString()) }
     }
 
     /** The list to change, from the server's answer [code] and [json]: an empty one only when the server says there is none. Null: not known. */
     internal fun toChange(code: Int, json: JSONObject): JSONObject? = when {
-        code in 200..299 -> json
+        code == 200 -> json
         code == 404 && json.optString("errcode") == "M_NOT_FOUND" -> JSONObject()
         else -> null
     }

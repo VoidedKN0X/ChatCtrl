@@ -28,9 +28,12 @@ object MatrixHttp {
     }
 
     /** A success that isn't JSON is no answer from the server: a proxy's sign-in page, say. It never counts as an empty one. */
-    fun answer(code: Int, text: String): JSONObject = runCatching { JSONObject(text.ifBlank { "{}" }) }.getOrElse {
-        if (code in 200..299) throw java.io.IOException(Strings.str(R.string.http, code))
-        JSONObject()
+    fun answer(code: Int, text: String, needsBody: Boolean = false): JSONObject {
+        if (needsBody && code in 200..299 && text.isBlank()) throw java.io.IOException(Strings.str(R.string.http, code))
+        return runCatching { JSONObject(text.ifBlank { "{}" }) }.getOrElse {
+            if (code in 200..299) throw java.io.IOException(Strings.str(R.string.http, code))
+            JSONObject()
+        }
     }
 
     fun enc(s: String): String = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
@@ -38,6 +41,7 @@ object MatrixHttp {
     /**
      * Sends an authenticated JSON request. Throws on errors unless [returnErrors] is set, in which case
      * the status code and error body come back for the caller to handle (e.g. 401 auth challenges).
+     * [needsBody]: a success without anything in it is no answer either, for what is changed and written back.
      * [once]: the phone's own HTTP code never sends [body] a second time either, as it does when a connection breaks.
      */
     suspend fun request(
@@ -47,6 +51,7 @@ object MatrixHttp {
         body: JSONObject? = null,
         returnErrors: Boolean = false,
         once: Boolean = false,
+        needsBody: Boolean = false,
     ): Pair<Int, JSONObject> = withContext(Dispatchers.IO) {
         val conn = (URL(session.homeserver.trimEnd('/') + path).openConnection() as HttpURLConnection).apply {
             requestMethod = method
@@ -70,7 +75,7 @@ object MatrixHttp {
             // What was sent once can't be sent again with other credentials: Android reports a 401 like this.
             val code = try { conn.responseCode } catch (e: java.net.HttpRetryException) { e.responseCode() }
             val text = (if (code in 200..299) conn.inputStream else conn.errorStream)?.use { readCapped(it) }.orEmpty()
-            val json = answer(code, text)
+            val json = answer(code, text, needsBody)
             if (code !in 200..299 && !returnErrors) error(json.optString("error").ifBlank { Strings.str(R.string.http, code) })
             code to json
         } finally {
