@@ -4,6 +4,8 @@ import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
 import com.vknxworks.chatctrl.ChatCtrlApp
+import com.vknxworks.chatctrl.R
+import com.vknxworks.chatctrl.Strings
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,7 +32,8 @@ object Joining {
         if (roomId in _busy.getAndUpdate { it + roomId }) return
         session.scope.launch {
             try {
-                session.getRoom(roomId)?.use { act(it) }
+                val room = session.getRoom(roomId) ?: error(Strings.str(R.string.this_room_isn_t_available_yet_it_may))
+                room.use { act(it) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
