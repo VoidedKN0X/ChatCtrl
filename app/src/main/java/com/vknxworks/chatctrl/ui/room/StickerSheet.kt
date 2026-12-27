@@ -78,7 +78,7 @@ fun StickerSheet(
     // What went wrong last, said in the sheet itself: the page's own messages are behind it.
     var problem by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(reload) {
-        packs = runCatching { service.packs(roomId) }.getOrElse {
+        packs = runCatching { service.packs(roomId, changed = reload > 0) }.getOrElse {
             if (it is CancellationException) throw it
             problem = it.userMessage().ifBlank { context.getString(R.string.something_went_wrong) }
             packs.orEmpty()

@@ -26,7 +26,13 @@ object AccountLists {
     /** The list [type] as the server has it now. Throws when that isn't known. */
     suspend fun read(session: MatrixSession, type: String): JSONObject {
         val path = "/_matrix/client/v3/user/${MatrixHttp.enc(session.userId)}/account_data/${MatrixHttp.enc(type)}"
-        suspend fun ask() = MatrixHttp.request(session, "GET", path, returnErrors = true, needsBody = true)
+        suspend fun ask() = try {
+            MatrixHttp.request(session, "GET", path, returnErrors = true, needsBody = true)
+        } catch (e: MatrixHttp.NoAnswer) {
+            error(Strings.str(R.string.list_unread, e.code.toString()))
+        } catch (_: java.io.IOException) {
+            error(Strings.str(R.string.chats_unreachable))
+        }
         var answer = ask()
         if (answer.first == 401) {
             // The sign-in is renewed by the SDK, as part of any request of its own.

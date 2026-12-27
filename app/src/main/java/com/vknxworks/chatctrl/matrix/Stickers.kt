@@ -6,6 +6,7 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import com.vknxworks.chatctrl.R
 import com.vknxworks.chatctrl.Strings
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -38,10 +39,10 @@ data class StickerPack(
  */
 class StickerService(private val session: MatrixSession) {
 
-    /** Your own pack, the packs you enabled from other rooms, and this room's default pack. */
-    suspend fun packs(roomId: String): List<StickerPack> = withContext(Dispatchers.IO) {
+    /** Your own pack, the packs you enabled from other rooms, and this room's default pack. [changed]: just now, by you. */
+    suspend fun packs(roomId: String, changed: Boolean = false): List<StickerPack> = withContext(Dispatchers.IO) {
         val out = ArrayList<StickerPack>()
-        val mine = shownPack()
+        val mine = shownPack(changed)
         out += StickerPack("mine", Strings.str(R.string.stickers_my_pack), true, parseImages(mine))
         // Room packs: the ones enabled in account data, then this room's default pack ("" state key).
         val wanted = LinkedHashSet<Pair<String, String>>()
@@ -73,8 +74,19 @@ class StickerService(private val session: MatrixSession) {
         out
     }
 
-    /** Your own pack as this phone last saw it, only for showing. Throws when it can't be read. */
-    private suspend fun shownPack(): JSONObject = session.client.accountData(USER_EMOTES)?.let { JSONObject(it) } ?: JSONObject()
+    /**
+     * Your own pack as this phone last saw it, only for showing. Throws when it can't be read. After a change it is asked for:
+     * the phone hears of its own change with the next sync.
+     */
+    private suspend fun shownPack(changed: Boolean): JSONObject = (if (changed) serverPack() else null) ?: session.client.accountData(USER_EMOTES)?.let { JSONObject(it) } ?: JSONObject()
+
+    private suspend fun serverPack(): JSONObject? = try {
+        AccountLists.read(session, USER_EMOTES)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    }
 
     /** The pictures of a pack that may be used as stickers (a pack or picture can be limited to emoticons). */
     private fun parseImages(pack: JSONObject): List<Sticker> {

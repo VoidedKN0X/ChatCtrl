@@ -27,6 +27,7 @@ Not checked on a phone yet.
 - When accepting or declining an invitation, or leaving a chat, fails in the chat list, ChatCtrl says why. Nothing happened before.
 - When the server refuses to stop ignoring somebody, or to change what you're notified about, the settings page says so, and the switch goes back.
 - When stickers can't be loaded, added or removed, the sticker sheet says why. The message was hidden behind it.
+- The sticker sheet shows a sticker you added or removed that way at once, also when the server is late to report the change back to the phone. Seen with a made-up server.
 - On the PIN page, the keys no longer lose their background after a wrong PIN, and a long message that goes away doesn't move them. While a PIN is being saved the page says so, and Cancel and Back wait for it.
 - The "New chat" button has a name for TalkBack.
 - A long name of a setting isn't cut off after two lines any more with large text.

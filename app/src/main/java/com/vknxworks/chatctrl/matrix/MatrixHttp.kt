@@ -27,11 +27,14 @@ object MatrixHttp {
         return out.toString("UTF-8")
     }
 
+    /** Something answered [code], but not with what the server would say: nothing, or a page. */
+    class NoAnswer(val code: Int) : java.io.IOException(Strings.str(R.string.http, code))
+
     /** A success that isn't JSON is no answer from the server: a proxy's sign-in page, say. It never counts as an empty one. */
     fun answer(code: Int, text: String, needsBody: Boolean = false): JSONObject {
-        if (needsBody && code in 200..299 && text.isBlank()) throw java.io.IOException(Strings.str(R.string.http, code))
+        if (needsBody && code in 200..299 && text.isBlank()) throw NoAnswer(code)
         return runCatching { JSONObject(text.ifBlank { "{}" }) }.getOrElse {
-            if (code in 200..299) throw java.io.IOException(Strings.str(R.string.http, code))
+            if (code in 200..299) throw NoAnswer(code)
             JSONObject()
         }
     }
