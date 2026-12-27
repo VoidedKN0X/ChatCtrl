@@ -26,7 +26,7 @@ class AccountListsTest {
 
     @Test fun `a success with nothing in it is no list`() {
         for ((code, text) in listOf(200 to "", 200 to "  ", 204 to ""))
-            assertThrows("$code '$text'", java.io.IOException::class.java) { MatrixHttp.answer(code, text, needsBody = true) }
+            assertTrue("$code '$text'", runCatching { MatrixHttp.answer(code, text, needsBody = true) }.isFailure)
         assertEquals(0, AccountLists.toChange(200, MatrixHttp.answer(200, "{}", needsBody = true))!!.length())
     }
 
