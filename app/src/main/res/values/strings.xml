@@ -1094,6 +1094,8 @@
     <string name="island_reduce_transparency">Reduce transparency</string>
     <string name="island_reduce_transparency_subtitle">Solid panels instead of glass, nothing blurred</string>
     <string name="room_unsure">The server gave no answer, so it isn\'t known whether this chat was made. Look in your chat list before you try again.</string>
+    <string name="list_unread">Nothing changed: the server\'s answer can\'t be used (HTTP %1$s)</string>
+    <string name="direct_waiting">Nothing changed: your direct chats are still loading. Try again soon.</string>
     <string name="voice_not_sent">Voice message (%1$d:%2$02d) not sent. It\'s kept until you send or delete it.</string>
     <string name="sign_out_unsent">Messages that aren\'t sent yet are deleted.</string>
     <string name="voice_unsure">It isn\'t known whether an earlier voice message (%1$d:%2$02d) was sent. Look in the chat before you try again.</string>

@@ -2,8 +2,11 @@ package com.vknxworks.chatctrl.matrix
 
 import com.vknxworks.chatctrl.R
 import com.vknxworks.chatctrl.Strings
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
+import org.json.JSONArray
 import org.json.JSONObject
 
 /**
@@ -16,11 +19,49 @@ object AccountLists {
 
     /** Writes what [next] makes of the list [type]; nothing when that is null. */
     suspend fun change(session: MatrixSession, type: String, next: (JSONObject) -> JSONObject?): Unit = turn.withLock {
-        val path = "/_matrix/client/v3/user/${MatrixHttp.enc(session.userId)}/account_data/${MatrixHttp.enc(type)}"
-        val (code, json) = MatrixHttp.request(session, "GET", path, returnErrors = true, needsBody = true)
-        val now = toChange(code, json) ?: error(json.optString("error").ifBlank { Strings.str(R.string.http, code) })
-        next(now)?.let { session.client.setAccountData(type, it.toString()) }
+        next(read(session, type))?.let { session.client.setAccountData(type, it.toString()) }
     }
+
+    /** The list [type] as the server has it now. Throws when that isn't known. */
+    suspend fun read(session: MatrixSession, type: String): JSONObject {
+        val path = "/_matrix/client/v3/user/${MatrixHttp.enc(session.userId)}/account_data/${MatrixHttp.enc(type)}"
+        suspend fun ask() = MatrixHttp.request(session, "GET", path, returnErrors = true, needsBody = true)
+        var answer = ask()
+        if (answer.first == 401) {
+            // The sign-in is renewed by the SDK, as part of any request of its own.
+            runCatching { session.client.searchUsers(session.userId, 1u) }
+            answer = ask()
+        }
+        val (code, json) = answer
+        return toChange(code, json) ?: error(json.optString("error").ifBlank { Strings.str(R.string.list_unread, code.toString()) })
+    }
+
+    /**
+     * Runs [block], in which the Matrix library writes your direct chats back by itself: it starts from the list this phone has.
+     * So that one must have everything the server's has first; after signing in it comes with the first sync. Otherwise nothing is done.
+     */
+    suspend fun <T> withDirect(session: MatrixSession, block: suspend () -> T): T = turn.withLock {
+        val server = read(session, DIRECT)
+        withTimeoutOrNull(DIRECT_WAIT_MS) {
+            while (!hasAll(ownDirect(session), server)) delay(500)
+            true
+        } ?: error(Strings.str(R.string.direct_waiting))
+        block()
+    }
+
+    /** Your direct chats as this phone has them. */
+    suspend fun ownDirect(session: MatrixSession): JSONObject =
+        session.client.accountData(DIRECT)?.let { own -> runCatching { JSONObject(own) }.getOrNull() } ?: JSONObject()
+
+    /** Whether [own] has every room that [server] has, with the same person. */
+    internal fun hasAll(own: JSONObject, server: JSONObject): Boolean = server.keys().asSequence().all { user ->
+        val rooms = server.optJSONArray(user).rooms()
+        rooms.isEmpty() || own.optJSONArray(user).rooms().containsAll(rooms)
+    }
+
+    internal fun holds(list: JSONObject, roomId: String): Boolean = list.keys().asSequence().any { roomId in list.optJSONArray(it).rooms() }
+
+    private fun JSONArray?.rooms(): Set<Any> = if (this == null) emptySet() else (0 until length()).mapTo(HashSet()) { get(it) }
 
     /** The list to change, from the server's answer [code] and [json]: an empty one only when the server says there is none. Null: not known. */
     internal fun toChange(code: Int, json: JSONObject): JSONObject? = when {
@@ -37,5 +78,7 @@ object AccountLists {
         return list.put(IGNORED_USERS, users)
     }
 
+    const val DIRECT = "m.direct"
+    private const val DIRECT_WAIT_MS = 10_000L
     private const val IGNORED_USERS = "ignored_users"
 }

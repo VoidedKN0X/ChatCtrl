@@ -1027,6 +1027,8 @@
     <string name="island_reduce_transparency">Minder transparantie</string>
     <string name="island_reduce_transparency_subtitle">Effen panelen in plaats van glas, niets wazig</string>
     <string name="room_unsure">De server gaf geen antwoord, dus het is niet bekend of deze chat gemaakt is. Kijk in je chatlijst voordat je het opnieuw probeert.</string>
+    <string name="list_unread">Niets gewijzigd: het antwoord van de server is onbruikbaar (HTTP %1$s)</string>
+    <string name="direct_waiting">Niets gewijzigd: je directe chats worden nog geladen. Probeer zo weer.</string>
     <string name="voice_not_sent">Spraakbericht (%1$d:%2$02d) niet verstuurd. Het blijft bewaard tot je het verstuurt of verwijdert.</string>
     <string name="sign_out_unsent">Berichten die nog niet verstuurd zijn, worden verwijderd.</string>
     <string name="voice_unsure">Het is niet bekend of een eerder spraakbericht (%1$d:%2$02d) verstuurd is. Kijk in de chat voordat je het opnieuw probeert.</string>

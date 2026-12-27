@@ -86,7 +86,11 @@ class AccountService(private val session: MatrixSession) {
         val dm = newDms.getOrPut("${session.userId} $userId") { NewDm() }
         dm.turn.withLock {
             // Made a moment ago; the list of direct chats just doesn't say so yet.
-            val id = dm.made?.takeIf { it in joinedIds() } ?: create(dm.room, RoomRequest.direct(userId)).also { dm.made = it }
+            val id = dm.made?.takeIf { it in joinedIds() } ?: run {
+                // Not one that can't be put with your direct chats.
+                AccountLists.read(session, AccountLists.DIRECT)
+                create(dm.room, RoomRequest.direct(userId)).also { dm.made = it }
+            }
             if (runCatching { again { markDirect(userId, id) } }.isSuccess) dm.made = null
             awaitRoom(id)
             id
@@ -95,7 +99,7 @@ class AccountService(private val session: MatrixSession) {
 
     /** From the server and not from what this phone knows: writing back half a list would lose the other half. */
     private suspend fun markDirect(userId: String, roomId: String) {
-        AccountLists.change(session, "m.direct") { now ->
+        AccountLists.change(session, AccountLists.DIRECT) { now ->
             val list = now.toString()
             val next = checkNotNull(RoomRequest.withDirect(list, userId, roomId)) { "the list can't be understood" }
             if (next != list) JSONObject(next) else null
@@ -184,7 +188,7 @@ class AccountService(private val session: MatrixSession) {
     }
 
     suspend fun join(idOrAlias: String, via: List<String> = emptyList()): String = io {
-        client.joinRoomByIdOrAlias(idOrAlias.trim(), via).use { it.id() }
+        Joining.join(session, idOrAlias.trim(), via)
     }
 
     // region encryption recovery

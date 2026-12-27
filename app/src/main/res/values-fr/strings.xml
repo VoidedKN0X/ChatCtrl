@@ -1024,6 +1024,8 @@
     <string name="island_reduce_transparency">Réduire la transparence</string>
     <string name="island_reduce_transparency_subtitle">Des panneaux pleins au lieu du verre, sans flou</string>
     <string name="room_unsure">Le serveur n\'a pas répondu, on ne sait donc pas si cette discussion a été créée. Regardez dans votre liste avant de réessayer.</string>
+    <string name="list_unread">Rien n\'a changé : réponse du serveur inutilisable (HTTP %1$s)</string>
+    <string name="direct_waiting">Rien n\'a changé : vos discussions directes chargent encore. Réessayez.</string>
     <string name="voice_not_sent">Message vocal (%1$d:%2$02d) non envoyé. Il est conservé jusqu\'à ce que vous l\'envoyiez ou le supprimiez.</string>
     <string name="sign_out_unsent">Les messages pas encore envoyés sont supprimés.</string>
     <string name="voice_unsure">On ne sait pas si un message vocal précédent (%1$d:%2$02d) a été envoyé. Regardez dans la discussion avant de réessayer.</string>

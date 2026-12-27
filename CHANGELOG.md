@@ -23,6 +23,8 @@ Not checked on a phone yet.
 - After signing out, ChatCtrl says so when part of this phone's copy of your chats couldn't be deleted.
 - **Adding or removing a sticker can't empty your sticker pack any more.** When your own pack couldn't be read, ChatCtrl took it for an empty one and would have saved it that way, over all your stickers. Now it changes the pack the server has, and without one it changes nothing. Found by reading the code.
 - **Ignoring somebody can't empty your list of ignored people any more.** Before ChatCtrl had heard from the server, it changed the empty list on this phone and would have saved that one over yours. Now it changes the list the server has. Found by reading the code.
+- **Accepting an invitation to a direct chat can't empty your list of direct chats any more.** Before ChatCtrl had heard from the server, for example right after signing in, the list it wrote back had only the new chat in it. ChatCtrl now waits until it has your whole list, 10 seconds at most, and otherwise changes nothing and says so. Found by reading the code.
+- When accepting or declining an invitation, or leaving a chat, fails in the chat list, ChatCtrl says why. Nothing happened before.
 - When the server refuses to stop ignoring somebody, or to change what you're notified about, the settings page says so, and the switch goes back.
 - When stickers can't be loaded, added or removed, the sticker sheet says why. The message was hidden behind it.
 - On the PIN page, the keys no longer lose their background after a wrong PIN, and a long message that goes away doesn't move them. While a PIN is being saved the page says so, and Cancel and Back wait for it.

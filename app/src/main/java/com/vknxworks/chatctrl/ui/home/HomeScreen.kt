@@ -73,8 +73,10 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vknxworks.chatctrl.matrix.Joining
 import com.vknxworks.chatctrl.matrix.MatrixSession
 import com.vknxworks.chatctrl.matrix.RoomSummary
+import com.vknxworks.chatctrl.matrix.userMessage
 import com.vknxworks.chatctrl.ui.Avatar
 import com.vknxworks.chatctrl.ui.CenteredLoading
 import com.vknxworks.chatctrl.ui.ConfirmDialog
@@ -137,6 +139,8 @@ fun HomeScreen(
     val verification by session.verification.collectAsStateWithLifecycle()
     val recovery by session.recovery.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    fun say(e: Throwable) = android.widget.Toast.makeText(context, e.userMessage(), android.widget.Toast.LENGTH_LONG).show()
 
     var filter by rememberSaveable { mutableStateOf(RoomFilter.ALL) }
     var searching by rememberSaveable { mutableStateOf(false) }
@@ -439,13 +443,13 @@ fun HomeScreen(
                             onOpen = { onOpenRoom(room.roomId) },
                             onAccept = {
                                 scope.launch {
-                                    runCatching { session.getRoom(room.roomId)?.use { it.join() } }
+                                    runCatching { session.getRoom(room.roomId)?.use { Joining.join(session, it) } }.onFailure(::say)
                                     session.refreshRoom(room.roomId)
                                 }
                             },
                             onDecline = {
                                 scope.launch {
-                                    runCatching { session.getRoom(room.roomId)?.use { it.leave() } }
+                                    runCatching { session.getRoom(room.roomId)?.use { Joining.leave(session, it) } }.onFailure(::say)
                                 }
                             },
                         )
@@ -527,7 +531,7 @@ fun HomeScreen(
             confirm = stringResource(R.string.room_leave),
             destructive = true,
             onDismiss = { leaving = null },
-            onConfirm = { scope.launch { runCatching { session.getRoom(room.roomId)?.use { it.leave() } } } },
+            onConfirm = { scope.launch { runCatching { session.getRoom(room.roomId)?.use { Joining.leave(session, it) } }.onFailure(::say) } },
         )
     }
 }

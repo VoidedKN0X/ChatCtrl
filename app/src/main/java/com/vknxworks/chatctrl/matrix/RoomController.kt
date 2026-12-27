@@ -268,9 +268,9 @@ class RoomController(val session: MatrixSession, val room: Room) {
         scope.launch { runCatching { block() }.onFailure { _error.value = it.userMessage() } }
     }
 
-    fun join(onDone: () -> Unit = {}) = act { room.join(); withContext(Dispatchers.Main) { onDone() } }
-    fun leave(onDone: () -> Unit) = act { room.leave(); withContext(Dispatchers.Main) { onDone() } }
-    fun forget(onDone: () -> Unit) = act { room.leave(); runCatching { room.forget() }; withContext(Dispatchers.Main) { onDone() } }
+    fun join(onDone: () -> Unit = {}) = act { Joining.join(session, room); withContext(Dispatchers.Main) { onDone() } }
+    fun leave(onDone: () -> Unit) = act { Joining.leave(session, room); withContext(Dispatchers.Main) { onDone() } }
+    fun forget(onDone: () -> Unit) = act { Joining.leave(session, room); runCatching { Joining.forget(session, room) }; withContext(Dispatchers.Main) { onDone() } }
     fun setName(name: String) = act { room.setName(name) }
     fun setTopic(topic: String) = act { room.setTopic(topic) }
     fun setFavourite(on: Boolean) = act { room.setIsFavourite(on, null); session.refreshRoom(roomId) }

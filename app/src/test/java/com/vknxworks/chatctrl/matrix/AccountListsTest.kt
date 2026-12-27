@@ -3,6 +3,7 @@ package com.vknxworks.chatctrl.matrix
 import org.json.JSONException
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -27,6 +28,17 @@ class AccountListsTest {
         for ((code, text) in listOf(200 to "", 200 to "  ", 204 to ""))
             assertThrows("$code '$text'", java.io.IOException::class.java) { MatrixHttp.answer(code, text, needsBody = true) }
         assertEquals(0, AccountLists.toChange(200, MatrixHttp.answer(200, "{}", needsBody = true))!!.length())
+    }
+
+    @Test fun `this phone's direct chats must have all of the server's`() {
+        val server = JSONObject("""{"@ann:x":["!a:x"],"@bob:x":["!b:x","!c:x"],"@old:x":[]}""")
+        assertFalse(AccountLists.hasAll(JSONObject(), server))
+        assertFalse(AccountLists.hasAll(JSONObject("""{"@ann:x":["!a:x"],"@bob:x":["!b:x"]}"""), server))
+        assertFalse(AccountLists.hasAll(JSONObject("""{"@ann:x":["!a:x","!b:x","!c:x"]}"""), server))
+        assertTrue(AccountLists.hasAll(JSONObject("""{"@bob:x":["!c:x","!b:x"],"@ann:x":["!a:x"],"@new:x":["!n:x"]}"""), server))
+        assertTrue(AccountLists.hasAll(JSONObject(), JSONObject()))
+        assertTrue(AccountLists.holds(server, "!c:x"))
+        assertFalse(AccountLists.holds(server, "!d:x"))
     }
 
     @Test fun `ignoring one keeps the others and what else is in the list`() {

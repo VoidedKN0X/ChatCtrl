@@ -87,7 +87,7 @@ class SpaceBrowser(private val session: MatrixSession) {
 
     /** Joins a room listed in a space, through the servers the space names for it. Returns its room ID. */
     suspend fun join(child: SpaceChild): String = withContext(Dispatchers.IO) {
-        session.client.joinRoomByIdOrAlias(child.roomId, child.via).use { it.id() }
+        Joining.join(session, child.roomId, child.via)
     }
 
     private companion object {
