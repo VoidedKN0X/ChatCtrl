@@ -11,6 +11,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.matrix.rustcomponents.sdk.JoinRule
@@ -268,9 +269,17 @@ class RoomController(val session: MatrixSession, val room: Room) {
         scope.launch { runCatching { block() }.onFailure { _error.value = it.userMessage() } }
     }
 
-    fun join(onDone: () -> Unit = {}) = act { Joining.join(session, room); withContext(Dispatchers.Main) { onDone() } }
-    fun leave(onDone: () -> Unit) = act { Joining.leave(session, room); withContext(Dispatchers.Main) { onDone() } }
-    fun forget(onDone: () -> Unit) = act { Joining.leave(session, room); runCatching { Joining.forget(session, room) }; withContext(Dispatchers.Main) { onDone() } }
+    fun join() = move { Joining.join(session, it) }
+    fun leave(onDone: () -> Unit) = move(onDone) { Joining.leave(session, it) }
+    fun forget(onDone: () -> Unit) = move(onDone) { Joining.leave(session, it); runCatching { Joining.forget(session, it) } }
+
+    /** [block] goes on when this page closes; [onDone] is for the page that is still open. */
+    private fun move(onDone: () -> Unit = {}, block: suspend (Room) -> Unit) =
+        Joining.start(session, roomId, onError = { if (scope.isActive) _error.value = it.userMessage() else Joining.say(it) }) { room ->
+            block(room)
+            withContext(Dispatchers.Main) { if (scope.isActive) onDone() }
+        }
+
     fun setName(name: String) = act { room.setName(name) }
     fun setTopic(topic: String) = act { room.setTopic(topic) }
     fun setFavourite(on: Boolean) = act { room.setIsFavourite(on, null); session.refreshRoom(roomId) }

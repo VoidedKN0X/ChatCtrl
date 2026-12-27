@@ -76,7 +76,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vknxworks.chatctrl.matrix.Joining
 import com.vknxworks.chatctrl.matrix.MatrixSession
 import com.vknxworks.chatctrl.matrix.RoomSummary
-import com.vknxworks.chatctrl.matrix.userMessage
 import com.vknxworks.chatctrl.ui.Avatar
 import com.vknxworks.chatctrl.ui.CenteredLoading
 import com.vknxworks.chatctrl.ui.ConfirmDialog
@@ -139,8 +138,7 @@ fun HomeScreen(
     val verification by session.verification.collectAsStateWithLifecycle()
     val recovery by session.recovery.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
-    val context = androidx.compose.ui.platform.LocalContext.current
-    fun say(e: Throwable) = android.widget.Toast.makeText(context, e.userMessage(), android.widget.Toast.LENGTH_LONG).show()
+    val busyRooms by Joining.busy.collectAsStateWithLifecycle()
 
     var filter by rememberSaveable { mutableStateOf(RoomFilter.ALL) }
     var searching by rememberSaveable { mutableStateOf(false) }
@@ -441,17 +439,9 @@ fun HomeScreen(
                         InviteRow(
                             room,
                             onOpen = { onOpenRoom(room.roomId) },
-                            onAccept = {
-                                scope.launch {
-                                    runCatching { session.getRoom(room.roomId)?.use { Joining.join(session, it) } }.onFailure(::say)
-                                    session.refreshRoom(room.roomId)
-                                }
-                            },
-                            onDecline = {
-                                scope.launch {
-                                    runCatching { session.getRoom(room.roomId)?.use { Joining.leave(session, it) } }.onFailure(::say)
-                                }
-                            },
+                            busy = room.roomId in busyRooms,
+                            onAccept = { Joining.start(session, room.roomId) { Joining.join(session, it) } },
+                            onDecline = { Joining.start(session, room.roomId) { Joining.leave(session, it) } },
                         )
                     } else {
                         RoomRow(
@@ -531,7 +521,7 @@ fun HomeScreen(
             confirm = stringResource(R.string.room_leave),
             destructive = true,
             onDismiss = { leaving = null },
-            onConfirm = { scope.launch { runCatching { session.getRoom(room.roomId)?.use { Joining.leave(session, it) } }.onFailure(::say) } },
+            onConfirm = { Joining.start(session, room.roomId) { Joining.leave(session, it) } },
         )
     }
 }
@@ -665,7 +655,7 @@ private fun RoomRow(room: RoomSummary, draft: String?, selected: Boolean, onClic
 }
 
 @Composable
-private fun InviteRow(room: RoomSummary, onOpen: () -> Unit, onAccept: () -> Unit, onDecline: () -> Unit) {
+private fun InviteRow(room: RoomSummary, busy: Boolean, onOpen: () -> Unit, onAccept: () -> Unit, onDecline: () -> Unit) {
     // Plain Ctrl list row with a 1 dp divider on top.
     Column(Modifier.fillMaxWidth()) {
         Box(Modifier.fillMaxWidth().padding(horizontal = Gutter).height(1.dp).background(CtrlColors.Divider))
@@ -689,8 +679,8 @@ private fun InviteRow(room: RoomSummary, onOpen: () -> Unit, onAccept: () -> Uni
                 UnreadBadge(0, highlight = true, muted = false)
             }
             Row(Modifier.padding(start = 62.dp, top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                CtrlSecondaryButton(onClick = onDecline) { Text(stringResource(R.string.invite_decline)) }
-                CtrlButton(onClick = onAccept) { Text(stringResource(R.string.invite_accept)) }
+                CtrlSecondaryButton(onClick = onDecline, enabled = !busy) { Text(stringResource(R.string.invite_decline)) }
+                CtrlButton(onClick = onAccept, enabled = !busy) { Text(stringResource(R.string.invite_accept)) }
             }
         }
     }

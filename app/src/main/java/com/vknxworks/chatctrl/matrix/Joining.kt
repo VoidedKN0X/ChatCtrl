@@ -1,5 +1,17 @@
 package com.vknxworks.chatctrl.matrix
 
+import android.os.Handler
+import android.os.Looper
+import android.widget.Toast
+import com.vknxworks.chatctrl.ChatCtrlApp
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.getAndUpdate
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import org.matrix.rustcomponents.sdk.Membership
 import org.matrix.rustcomponents.sdk.Room
 
@@ -8,16 +20,40 @@ import org.matrix.rustcomponents.sdk.Room
  * direct chats, see [AccountLists.withDirect].
  */
 object Joining {
-    suspend fun join(session: MatrixSession, room: Room) {
-        if (!room.directInvitation()) return room.join()
-        AccountLists.withDirect(session) {
-            // A second tap waited here behind the first one.
-            if (room.membership() != Membership.JOINED) joined(room) { room.join() }
-        }
+    private val _busy = MutableStateFlow<Set<String>>(emptySet())
+
+    /** The rooms you are coming into or going out of right now. */
+    val busy: StateFlow<Set<String>> = _busy.asStateFlow()
+
+    /** Goes on when you leave the page: it can wait for your list of direct chats. One thing at a time per room. */
+    fun start(session: MatrixSession, roomId: String, onError: (Throwable) -> Unit = ::say, act: suspend (Room) -> Unit) {
+        if (roomId in _busy.getAndUpdate { it + roomId }) return
+        session.scope.launch {
+            try {
+                session.getRoom(roomId)?.use { act(it) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                onError(e)
+            }
+        }.invokeOnCompletion { _busy.update { it - roomId } }
     }
 
-    /** Joins by address or ID; that can be one you have an invitation to. Returns its room ID. */
-    suspend fun join(session: MatrixSession, idOrAlias: String, via: List<String>): String {
+    /** For when there is no page of the room to show it on. */
+    fun say(e: Throwable) {
+        Handler(Looper.getMainLooper()).post { Toast.makeText(ChatCtrlApp.instance, e.userMessage(), Toast.LENGTH_LONG).show() }
+    }
+
+    suspend fun join(session: MatrixSession, room: Room) {
+        if (room.directInvitation()) AccountLists.withDirect(session) { joined(room) { room.join() } } else room.join()
+        session.refreshRoom(room.id())
+    }
+
+    /** Joins by address or ID; that can be one you have an invitation to. Returns its room ID. Goes on when you leave the page too. */
+    suspend fun join(session: MatrixSession, idOrAlias: String, via: List<String>): String =
+        session.scope.async { byAddress(session, idOrAlias, via) }.await()
+
+    private suspend fun byAddress(session: MatrixSession, idOrAlias: String, via: List<String>): String {
         val client = session.client
         suspend fun plain() = client.joinRoomByIdOrAlias(idOrAlias, via).use { it.id() }
         val invited = client.rooms().any { room -> room.use { it.membership() == Membership.INVITED } }

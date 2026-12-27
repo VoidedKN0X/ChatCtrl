@@ -2,6 +2,7 @@ package com.vknxworks.chatctrl.matrix
 
 import com.vknxworks.chatctrl.R
 import com.vknxworks.chatctrl.Strings
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -29,7 +30,12 @@ object AccountLists {
         var answer = ask()
         if (answer.first == 401) {
             // The sign-in is renewed by the SDK, as part of any request of its own.
-            runCatching { session.client.searchUsers(session.userId, 1u) }
+            try {
+                session.client.searchUsers(session.userId, 1u)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+            }
             answer = ask()
         }
         val (code, json) = answer

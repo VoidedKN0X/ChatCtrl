@@ -173,7 +173,7 @@ fun SpaceContentsSheet(
                                 scope.launch {
                                     runCatching { browser.join(c) }
                                         .onSuccess { reload++ }
-                                        .onFailure { Toast.makeText(context, it.userMessage().ifBlank { context.getString(R.string.spaces_join_failed) }, Toast.LENGTH_LONG).show() }
+                                        .onFailure { if (it !is kotlinx.coroutines.CancellationException) Toast.makeText(context, it.userMessage().ifBlank { context.getString(R.string.spaces_join_failed) }, Toast.LENGTH_LONG).show() }
                                     joining = null
                                 }
                             }) { Text(stringResource(R.string.spaces_join)) }

@@ -223,6 +223,7 @@ fun RoomScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val header by room.header.collectAsStateWithLifecycle()
+    val busyRooms by com.vknxworks.chatctrl.matrix.Joining.busy.collectAsStateWithLifecycle()
     val typing by room.typing.collectAsStateWithLifecycle()
     val permissions by room.permissions.collectAsStateWithLifecycle()
     val members by room.members.collectAsStateWithLifecycle()
@@ -685,7 +686,7 @@ fun RoomScreen(
                     }
                 }
                 when {
-                    membership == Membership.INVITED -> InviteBar(header?.inviterName, haze, onAccept = { room.join() }, onDecline = { room.leave(onBack) })
+                    membership == Membership.INVITED -> InviteBar(header?.inviterName, haze, busy = roomId in busyRooms, onAccept = { room.join() }, onDecline = { room.leave(onBack) })
                     membership == Membership.LEFT || membership == Membership.BANNED -> {
                         IslandNote(if (membership == Membership.BANNED) stringResource(R.string.you_were_banned_from_this_room) else stringResource(R.string.you_left_this_room), haze)
                     }
@@ -1149,15 +1150,15 @@ private fun IslandNote(text: String, haze: HazeState) {
 }
 
 @Composable
-private fun InviteBar(inviter: String?, haze: HazeState, onAccept: () -> Unit, onDecline: () -> Unit) {
+private fun InviteBar(inviter: String?, haze: HazeState, busy: Boolean, onAccept: () -> Unit, onDecline: () -> Unit) {
     Column(
         Modifier.widthIn(max = 560.dp).fillMaxWidth().glassIsland(haze, CtrlShapes.Card).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(stringResource(R.string.invited_you_to_join, inviter ?: stringResource(R.string.invite_someone)), style = MaterialTheme.typography.bodyMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            CtrlSecondaryButton(onClick = onDecline, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.invite_decline)) }
-            CtrlButton(onClick = onAccept, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.invite_accept)) }
+            CtrlSecondaryButton(onClick = onDecline, enabled = !busy, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.invite_decline)) }
+            CtrlButton(onClick = onAccept, enabled = !busy, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.invite_accept)) }
         }
     }
 }
