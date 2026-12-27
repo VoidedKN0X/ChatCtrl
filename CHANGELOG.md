@@ -23,6 +23,7 @@ Not checked on a phone yet.
 - On the PIN page, the keys no longer lose their background after a wrong PIN, and a long message that goes away doesn't move them. While a PIN is being saved the page says so, and Cancel and Back wait for it.
 - The "New chat" button has a name for TalkBack.
 - A long name of a setting isn't cut off after two lines any more with large text.
+- A settings file that can't be written no longer leaves an empty or half file behind.
 
 ## v2.12.7 (2026-12-25)
 

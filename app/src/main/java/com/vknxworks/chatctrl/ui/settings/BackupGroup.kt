@@ -19,6 +19,7 @@ import com.vknxworks.chatctrl.BuildConfig
 import com.vknxworks.chatctrl.ChatCtrlApp
 import com.vknxworks.chatctrl.R
 import com.vknxworks.chatctrl.data.BubbleStyle
+import com.vknxworks.chatctrl.data.ChosenFile
 import com.vknxworks.chatctrl.data.SettingsBackup
 import com.vknxworks.chatctrl.ui.ConfirmDialog
 import com.vknxworks.chatctrl.ui.Group
@@ -49,9 +50,10 @@ fun BackupGroup() {
             val ok = runCatching {
                 val text = SettingsBackup.export(prefs, BuildConfig.VERSION_NAME, OffsetDateTime.now().toString())
                 withContext(Dispatchers.IO) {
-                    context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray()) } ?: error("no stream")
+                    ChosenFile.write(context.contentResolver, uri) { it.write(text.toByteArray()) }
                 }
             }.isSuccess
+            if (!ok) withContext(Dispatchers.IO) { ChosenFile.deleteIfEmpty(context.contentResolver, uri) }
             toast(if (ok) R.string.backup_saved else R.string.backup_save_failed)
         }
     }
