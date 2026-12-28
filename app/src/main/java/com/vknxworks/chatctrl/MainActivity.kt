@@ -88,9 +88,9 @@ class MainActivity : ComponentActivity() {
                     LaunchedEffect(shielded, lockShown) {
                         if (!isFinishing && !isDestroyed) window.shield(shielded, sensitiveData = lockShown)
                     }
+                    val state by graph.state.collectAsStateWithLifecycle()
                     Box(Modifier.fillMaxSize()) {
                         Surface(Modifier.fillMaxSize(), color = androidx.compose.material3.MaterialTheme.colorScheme.background) {
-                            val state by graph.state.collectAsStateWithLifecycle()
                             // While locked the chats aren't composed at all (so nothing is readable through accessibility
                             // services); their saved state, including the navigation back stack, is kept here so
                             // unlocking returns to the same screen.
@@ -111,7 +111,8 @@ class MainActivity : ComponentActivity() {
                         // Never over a lock or PIN page: starting over turns "Hide in screenshots" off.
                         if (settingsLost && !lockShown) com.vknxworks.chatctrl.ui.SettingsNotice(
                             graph::goOnWithoutSettings, graph::readSettingsAgain,
-                            waits = graph.prefs.unreadable && graph.session != null, startOver = graph::startSettingsOver,
+                            // Also while the sign-in is still being opened: this page can be there before it.
+                            waits = graph.prefs.unreadable && state !is AppState.SignedOut, startOver = graph::startSettingsOver,
                         )
                     }
                 }
