@@ -163,7 +163,7 @@ class RoomController(val session: MatrixSession, val room: Room) {
             isDm = isDm,
             isEncrypted = info.encryptionState == EncryptionState.ENCRYPTED,
             // Looked at with every change: a chat can become encrypted while it is open.
-            held = session.hold.holds(room).also { if (it) room.enableSendQueue(false) },
+            held = session.hold.holds(room).also { if (it) session.hold.shut(room) },
             isPublic = info.isPublic == true,
             isFavourite = info.isFavourite,
             isLowPriority = info.isLowPriority,
