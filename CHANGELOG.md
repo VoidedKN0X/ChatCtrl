@@ -2,9 +2,15 @@
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
-## v2.12.8 (2026-12-27)
+## v2.12.8 (2026-12-28)
 
-Not checked on a phone yet.
+Checked before this release was published, with a made-up Matrix server on a computer and a made-up account, without a crash of ChatCtrl. The test builds could reach nothing but that server.
+
+On a Samsung Galaxy S9, with a build shrunk like the released one: the update from 2.12.7 with the app lock on, where the PIN, the sign-in and the messages were kept; the lock off and on again, each with a restart; five wrong PINs and the wait after them; ChatCtrl ended by Android at several moments while the lock was going off, where the lock stayed on and the PIN still worked, or it was off for good; a sign-in the server renewed while ChatCtrl was locked; "Forgot PIN?". A sticker added, removed and refused, somebody ignored and not ignored any more, and invitations to direct chats: with a server that gave the list, gave none, answered with a web page or an error, or cut the connection. Messages written while the server asked for a rest, while its answer got lost, while it refused one, during an outage with ChatCtrl in the background, and while another program answered in its place: each arrived once and in order, some only after "Try again", and the account stayed signed in.
+
+With a build that lets the test damage the settings file, on that phone and on an Android emulator: the page about it, signed in, signed out and with the app lock on. On the emulator: with settings that can't be read, text, a photo, a voice message, a reaction, an edit and a reply from a notification in an encrypted chat stayed on the phone, also after a new start, and so did the next message in a chat that became encrypted while it was open; a chat without encryption went on. After "Try again" or "Start over" the rest went out once and in order, without the message that was cancelled. A sticker and a call were refused. Signing out with a silent server and signing in again after 14 seconds. With a build like the released one, also on the emulator: messages written without a connection or while the server was busy, with ChatCtrl closed in between; a message forwarded to a chat that wasn't open yet, where 2.12.7 failed.
+
+**Not tried:** a real Matrix server, a real fingerprint, calls, a phone that is really full, and a list that changes on another device in the same moment.
 
 ### Changed
 - **Messages that were still waiting when you closed ChatCtrl go out at the next connection,** in the order you wrote them. Until now you had to open that chat first. A message that couldn't be sent still waits for your "Try again".
