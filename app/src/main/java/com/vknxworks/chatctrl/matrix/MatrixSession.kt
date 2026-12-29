@@ -320,6 +320,7 @@ class MatrixSession(
             val now = now()
             val active = _appActive.value || backgroundHolds.get() > 0
             val online = network.online
+            if (network.justConfirmed()) nextRestartAt = 0L
             val state = _syncState.value
 
             if (active != wasActive) {
@@ -552,21 +553,35 @@ sealed interface NotificationFetch {
     data object Nothing : NotificationFetch
 }
 
-/** Follows whether Android has a network with internet, and calls [onChange] when that changes. */
+/**
+ * Follows whether Android has a network, and calls [onChange] when that changes. A network counts too when Android
+ * couldn't confirm the internet behind it: the server may stand at home, or the network blocks Android's own check.
+ */
 private class NetworkWatch(context: android.content.Context, private val onChange: () -> Unit) {
     private val cm = context.getSystemService(android.net.ConnectivityManager::class.java)
     @Volatile var online: Boolean = true
         private set
+    private val confirmed = java.util.concurrent.atomic.AtomicBoolean()
+    private val newlyConfirmed = java.util.concurrent.atomic.AtomicBoolean()
     private val callback = object : android.net.ConnectivityManager.NetworkCallback() {
         override fun onCapabilitiesChanged(network: android.net.Network, caps: android.net.NetworkCapabilities) {
-            update(
-                caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-                    caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)
-            )
+            val internet = caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            val nowConfirmed = internet && caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+            if (!confirmed.getAndSet(nowConfirmed) && nowConfirmed) {
+                newlyConfirmed.set(true)
+                onChange()
+            }
+            update(internet)
         }
-        override fun onLost(network: android.net.Network) = update(false)
+        override fun onLost(network: android.net.Network) {
+            confirmed.set(false)
+            update(false)
+        }
         override fun onUnavailable() = update(false)
     }
+
+    /** Once true after the internet was confirmed, such as after signing in on a Wi-Fi's own page. */
+    fun justConfirmed() = newlyConfirmed.getAndSet(false)
 
     private fun update(value: Boolean) {
         if (online != value) {
