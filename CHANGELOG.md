@@ -7,6 +7,7 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 Not checked on a phone yet.
 
 ### Fixed
+- **The chats come on a network whose internet Android can't confirm**, such as at home with the internet down and your server beside you, or where Android's own check is blocked. After signing in, the list could stay empty without a word, until ChatCtrl was started again.
 - **A file you send keeps its name.** The others saw a long number in front of it, and spaces, accents and emoji had become "_". Now only a path, invisible characters and what is over 200 bytes long go; the ending stays. Voice messages keep the name ChatCtrl gives them.
 - The copy ChatCtrl makes of a file before it sends it is deleted right after that, also when sending fails, and at the next start if ChatCtrl was ended in between.
 - **Sharing something into ChatCtrl always shows where to choose the chat.** With a chat open nothing seemed to happen: the list to choose from only came after you went back yourself. If ChatCtrl was locked meanwhile, the chat that was open took the file.
