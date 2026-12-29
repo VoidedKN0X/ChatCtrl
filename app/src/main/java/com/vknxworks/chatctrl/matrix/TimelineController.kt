@@ -595,7 +595,9 @@ class TimelineController(
     fun retry(item: TimelineEntry.Message) = launchAction {
         // After a failed send the SDK pauses this chat's send queue; switch it back on, or a retry does nothing.
         runCatching { session.hold.open(room) }
-        failedHandles.remove(item.key)?.tryResend()
+        val handle = failedHandles.remove(item.key) ?: return@launchAction
+        // When that didn't work, the handle goes back, so that another tap can try again.
+        try { handle.tryResend() } catch (e: Exception) { failedHandles.putIfAbsent(item.key, handle); throw e }
     }
 
     /** Tries every failed message in this chat again, oldest first. */
@@ -604,7 +606,7 @@ class TimelineController(
         val failed = _entries.value.filterIsInstance<TimelineEntry.Message>().filter { it.status == SendStatus.FAILED }
         for (item in failed) {
             val handle = failedHandles.remove(item.key) ?: continue
-            runCatching { handle.tryResend() }
+            runCatching { handle.tryResend() }.onFailure { failedHandles.putIfAbsent(item.key, handle) }
         }
     }
 
