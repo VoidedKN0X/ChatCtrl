@@ -507,6 +507,7 @@ fun RoomScreen(
         scope.launch { listState.animateScrollToItem(0) }
     }
 
+    val pollsBusy by timeline.pollsBusy.collectAsStateWithLifecycle()
     val actions = run {
         MessageActions(
             onLongPress = { sheetFor = it },
@@ -516,6 +517,7 @@ fun RoomScreen(
             onOpenThread = { item -> item.eventId?.let(onOpenThread) },
             onJumpToReply = { jumpTo(it) },
             onVote = { item, answer -> item.eventId?.let { timeline.vote(it, answer) } },
+            pollsBusy = pollsBusy,
             onRetry = { timeline.retry(it) },
             deviceUnverified = verification == org.matrix.rustcomponents.sdk.VerificationState.UNVERIFIED,
             recoveryIncomplete = recovery == org.matrix.rustcomponents.sdk.RecoveryState.INCOMPLETE,
@@ -958,13 +960,14 @@ fun RoomScreen(
             val replyTo = (mode as? ComposerMode.Reply)?.item?.eventId
             if (mode !is ComposerMode.Edit) mode = ComposerMode.Normal
             followLatest = true
-            scope.launch {
-                if (header?.held == true || vm.sdkRoom?.let { session.hold.holds(it) } == true) {
-                    snackbar.showSnackbar(Strings.str(R.string.hold_sticker))
-                    return@launch
-                }
-                runCatching { stickers.send(vm.sdkRoom ?: error(Strings.str(R.string.stickers_send_failed)), sticker, replyTo, threadRootId) }
-                    .onFailure { snackbar.showSnackbar(it.userMessage().ifBlank { Strings.str(R.string.stickers_send_failed) }) }
+            // Goes on when the chat is left meanwhile, with a room of its own: the page's is let go then.
+            val id = vm.sdkRoom?.id()
+            val tell = { text: String -> scope.launch { snackbar.showSnackbar(text) } }
+            com.vknxworks.chatctrl.ChatCtrlApp.graph.scope.launch {
+                runCatching {
+                    val own = id?.let { session.getRoom(it) } ?: error(Strings.str(R.string.stickers_send_failed))
+                    own.use { if (session.hold.holds(it)) tell(Strings.str(R.string.hold_sticker)) else stickers.send(it, sticker, replyTo, threadRootId) }
+                }.onFailure { tell(it.userMessage().ifBlank { Strings.str(R.string.stickers_send_failed) }) }
             }
         }
     }

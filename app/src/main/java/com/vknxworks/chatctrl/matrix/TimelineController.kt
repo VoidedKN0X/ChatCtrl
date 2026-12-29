@@ -15,8 +15,12 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.getAndUpdate
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
 import org.matrix.rustcomponents.sdk.AssetType
 import org.matrix.rustcomponents.sdk.AudioInfo
 import org.matrix.rustcomponents.sdk.DateDividerMode
@@ -615,9 +619,40 @@ class TimelineController(
         (item.content as? UiContent.Audio)?.let { UnsentVoice.sent(it.filename) }
     }
 
-    fun vote(pollEventId: String, answerId: String) = launchAction { it.sendPollResponse(pollEventId, listOf(answerId)) }
+    private val _pollsBusy = MutableStateFlow<Set<String>>(emptySet())
+    /** The polls whose vote or end is being sent. */
+    val pollsBusy: StateFlow<Set<String>> = _pollsBusy.asStateFlow()
 
-    fun endPoll(pollEventId: String) = launchAction { it.endPoll(pollEventId, Strings.str(R.string.the_poll_has_ended)) }
+    fun vote(pollEventId: String, answerId: String) =
+        toPoll(pollEventId, "org.matrix.msc3381.poll.response", R.string.vote_not_sent) { put(it, JSONObject().put("answers", JSONArray().put(answerId))) }
+
+    fun endPoll(pollEventId: String) = toPoll(pollEventId, "org.matrix.msc3381.poll.end", R.string.poll_not_ended) {
+        put(it, JSONObject()).put("org.matrix.msc1767.text", Strings.str(R.string.the_poll_has_ended))
+    }
+
+    /**
+     * Sends straight to the server, one at a time for each poll. In the library's queue a refused vote stays in front of everything written
+     * after it, for good, and a poll has no way to show that. Goes on when the chat is left meanwhile.
+     */
+    private fun toPoll(pollEventId: String, type: String, notSent: Int, content: JSONObject.(String) -> Unit) {
+        if (pollEventId in _pollsBusy.getAndUpdate { it + pollEventId }) return
+        val id = room.id()
+        com.vknxworks.chatctrl.ChatCtrlApp.graph.scope.launch {
+            try {
+                val body = JSONObject().put("m.relates_to", JSONObject().put("rel_type", "m.reference").put("event_id", pollEventId)).apply { content(type) }
+                // A room of its own: the page's is let go when the chat is left.
+                val held = (session.getRoom(id) ?: error("")).use { r -> session.hold.holds(r).also { if (!it) r.sendRaw(type, body.toString()) } }
+                if (held) _error.value = Strings.str(R.string.hold_poll)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val reason = e.userMessage()
+                _error.value = Strings.str(notSent) + if (reason.isBlank()) "" else " (${reason.take(200)})"
+            } finally {
+                _pollsBusy.update { it - pollEventId }
+            }
+        }
+    }
 
     fun createPoll(question: String, answers: List<String>, disclosed: Boolean) = launchAction {
         it.createPoll(question, answers, 1u, if (disclosed) PollKind.DISCLOSED else PollKind.UNDISCLOSED)

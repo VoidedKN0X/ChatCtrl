@@ -122,6 +122,8 @@ class MessageActions(
     val onOpenThread: (TimelineEntry.Message) -> Unit,
     val onJumpToReply: (String) -> Unit,
     val onVote: (TimelineEntry.Message, String) -> Unit,
+    /** The polls whose vote or end is being sent: another tap waits until the server answered. */
+    val pollsBusy: Set<String> = emptySet(),
     val onRetry: (TimelineEntry.Message) -> Unit,
     /** This device isn't verified, so it can't get keys from your other devices or the backup. */
     val deviceUnverified: Boolean = false,
@@ -559,7 +561,7 @@ private fun MessageBody(item: TimelineEntry.Message, onBubble: Color, bigEmoji: 
             onBubble,
             null,
         )
-        is UiContent.Poll -> PollView(c, onBubble) { answer -> actions.onVote(item, answer) }
+        is UiContent.Poll -> PollView(c, onBubble, busy = item.eventId in actions.pollsBusy) { answer -> actions.onVote(item, answer) }
         is UiContent.Redacted -> Row(pad, verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Outlined.Block, null, Modifier.size(16.dp), tint = onBubble.copy(alpha = 0.6f))
             Spacer(Modifier.width(6.dp))
@@ -640,7 +642,7 @@ private fun LiveLocationRow(
 }
 
 @Composable
-private fun PollView(poll: UiContent.Poll, onBubble: Color, onVote: (String) -> Unit) {
+private fun PollView(poll: UiContent.Poll, onBubble: Color, busy: Boolean, onVote: (String) -> Unit) {
     val voted = poll.answers.any { it.mine }
     val showResults = poll.ended || (poll.disclosed && voted)
     Column(Modifier.padding(12.dp).widthIn(min = 240.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -652,7 +654,7 @@ private fun PollView(poll: UiContent.Poll, onBubble: Color, onVote: (String) -> 
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(10.dp))
                     .border(1.dp, if (a.mine) accentOn(onBubble) else onBubble.copy(alpha = 0.25f), RoundedCornerShape(10.dp))
-                    .clickable(enabled = !poll.ended) { onVote(a.id) }
+                    .clickable(enabled = !poll.ended && !busy) { onVote(a.id) }
                     .padding(10.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -667,6 +669,7 @@ private fun PollView(poll: UiContent.Poll, onBubble: Color, onVote: (String) -> 
         }
         Text(
             when {
+                busy -> Strings.str(R.string.sending)
                 poll.ended -> Strings.plural(R.plurals.poll_final_votes, poll.totalVotes, poll.totalVotes)
                 !poll.disclosed -> Strings.str(R.string.results_will_show_when_the_poll_ends)
                 voted -> Strings.plural(R.plurals.poll_votes, poll.totalVotes, poll.totalVotes)

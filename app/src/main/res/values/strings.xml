@@ -94,7 +94,7 @@
     <string name="app_lock_subtitle">Ask for an app PIN (and optionally your fingerprint) when opening ChatCtrl. Separate from your phone\'s PIN</string>
     <string name="app_lock_footer">While ChatCtrl is locked, your saved sign-in and the key to its encrypted message store are encrypted with your PIN, and the connection to your homeserver is closed until you unlock.</string>
     <string name="app_lock_footer_background">Notifications are on, so the background check and push can still open your account while ChatCtrl is locked: your saved sign-in is then only encrypted with the Android Keystore, as without the app lock. Turn off notifications to keep it sealed with your PIN too. Message text is hidden on the lock screen unless you choose to show it in Notifications.</string>
-    <string name="app_lock_footer_off">ChatCtrl has no analytics or tracking. It only talks to your homeserver, and to your push server through ntfy (or the push app you chose) when push is on.</string>
+    <string name="app_lock_footer_off">ChatCtrl has no analytics or tracking. It only talks to your homeserver and its sign-in page, its call service during calls, OpenStreetMap while a location map is open or you send a location, and, when push is on, your push server.</string>
     <string name="lock_prompt_subtitle">Your chats</string>
     <string name="lock_legacy_pin_body">Enter your old ChatCtrl PIN one last time, then choose a new app PIN.</string>
     <string name="lock_forgot_body">The PIN can\'t be recovered, because it encrypts your saved sign-in. ChatCtrl will sign out on this phone and delete its copy of your chats and keys. With recovery set up, your message history comes back after you sign in again; without it, older encrypted messages can\'t be read on this phone any more. If your phone has a screen lock, you\'ll confirm with it first.</string>
@@ -741,6 +741,8 @@
     <string name="edit_not_loaded">The message you were editing can\'t be loaded. If you send this, it\'s a new message.</string>
     <string name="delete_not_sent">The message wasn\'t deleted.</string>
     <string name="reaction_not_sent">Your reaction wasn\'t sent.</string>
+    <string name="vote_not_sent">Your vote wasn\'t sent.</string>
+    <string name="poll_not_ended">The poll wasn\'t ended.</string>
     <string name="attach">Attach</string>
     <string name="photo_or_video">Photo or video</string>
     <string name="poll">Poll</string>
@@ -1127,6 +1129,7 @@
     <string name="hold_sure">What waits in encrypted chats then goes out to every device of the people there, verified or not. To prevent that, go back and cancel it in the chat first.</string>
     <string name="hold_forward">Not sent yet: it waits in %1$s until your settings can be read.</string>
     <string name="hold_sticker">Not sent: stickers can\'t wait for your settings.</string>
+    <string name="hold_poll">Not sent: a poll can\'t wait for your settings.</string>
     <string name="hold_call">You can\'t start a call in an encrypted chat while your settings can\'t be read. Answering and joining calls works.</string>
     <string name="hold_reply_title">Not sent yet</string>
     <string name="hold_reply">Your reply waits in the chat, because your settings can\'t be read. Open ChatCtrl.</string>

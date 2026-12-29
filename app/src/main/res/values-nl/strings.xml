@@ -88,7 +88,7 @@
     <string name="app_lock_subtitle">Vraag een app-pincode (en als je wilt je vingerafdruk) bij het openen van ChatCtrl. Los van de pincode van je telefoon</string>
     <string name="app_lock_footer">Terwijl ChatCtrl vergrendeld is, zijn je opgeslagen aanmelding en de sleutel van de versleutelde berichtenopslag versleuteld met je pincode, en is de verbinding met je homeserver gesloten tot je ontgrendelt.</string>
     <string name="app_lock_footer_background">Meldingen staan aan, dus de achtergrondcontrole en push kunnen je account nog openen terwijl ChatCtrl vergrendeld is: je opgeslagen aanmelding is dan alleen versleuteld met de Android Keystore, zoals zonder app-vergrendeling. Zet meldingen uit om ze ook met je pincode te verzegelen. Berichttekst blijft verborgen op het vergrendelscherm, tenzij je bij Meldingen kiest om die te tonen.</string>
-    <string name="app_lock_footer_off">ChatCtrl heeft geen analytics of tracking. De app praat alleen met je homeserver, en met je pushserver via ntfy (of de push-app die je koos) als push aanstaat.</string>
+    <string name="app_lock_footer_off">ChatCtrl heeft geen analytics of tracking. De app praat alleen met je homeserver en de aanmeldpagina ervan, met de belservice ervan tijdens gesprekken, met OpenStreetMap terwijl een locatiekaart openstaat of je een locatie verstuurt, en, als push aanstaat, met je pushserver.</string>
     <string name="lock_prompt_subtitle">Je chats</string>
     <string name="lock_legacy_pin_body">Voer je oude ChatCtrl-pincode nog één keer in en kies daarna een nieuwe app-pincode.</string>
     <string name="lock_forgot_body">De pincode kan niet worden hersteld, omdat ze je opgeslagen aanmelding versleutelt. ChatCtrl meldt zich af op deze telefoon en wist zijn kopie van je chats en sleutels. Als herstel is ingesteld, komt je berichtgeschiedenis terug nadat je je opnieuw aanmeldt; zonder herstel kunnen oudere versleutelde berichten op deze telefoon niet meer worden gelezen. Heeft je telefoon een schermvergrendeling, dan bevestig je eerst daarmee.</string>
@@ -713,6 +713,8 @@
     <string name="edit_not_loaded">Het bericht dat je aan het bewerken was, kan niet worden geladen. Als je dit verstuurt, is het een nieuw bericht.</string>
     <string name="delete_not_sent">Het bericht is niet verwijderd.</string>
     <string name="reaction_not_sent">Je reactie is niet verstuurd.</string>
+    <string name="vote_not_sent">Je stem is niet verstuurd.</string>
+    <string name="poll_not_ended">De peiling is niet beëindigd.</string>
     <string name="attach">Bijvoegen</string>
     <string name="photo_or_video">Foto of video</string>
     <string name="poll">Peiling</string>
@@ -1060,6 +1062,7 @@
     <string name="hold_sure">Wat in versleutelde chats wacht, gaat dan naar elk apparaat van de mensen daar, geverifieerd of niet. Wil je dat niet, ga dan terug en annuleer het eerst in de chat.</string>
     <string name="hold_forward">Nog niet verstuurd: het wacht in %1$s tot je instellingen gelezen kunnen worden.</string>
     <string name="hold_sticker">Niet verstuurd: stickers kunnen niet op je instellingen wachten.</string>
+    <string name="hold_poll">Niet verstuurd: een peiling kan niet op je instellingen wachten.</string>
     <string name="hold_call">Je kunt geen gesprek beginnen in een versleutelde chat zolang je instellingen niet gelezen kunnen worden. Opnemen en meedoen kan wel.</string>
     <string name="hold_reply_title">Nog niet verstuurd</string>
     <string name="hold_reply">Je antwoord wacht in de chat, omdat je instellingen niet gelezen kunnen worden. Open ChatCtrl.</string>

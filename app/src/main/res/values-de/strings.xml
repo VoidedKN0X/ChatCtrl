@@ -86,7 +86,7 @@
     <string name="app_lock_subtitle">Beim Öffnen von ChatCtrl nach einer App-PIN (und optional deinem Fingerabdruck) fragen. Getrennt von der PIN deines Telefons</string>
     <string name="app_lock_footer">Solange ChatCtrl gesperrt ist, sind deine gespeicherte Anmeldung und der Schlüssel zum verschlüsselten Nachrichtenspeicher mit deiner PIN verschlüsselt, und die Verbindung zu deinem Homeserver bleibt bis zum Entsperren geschlossen.</string>
     <string name="app_lock_footer_background">Benachrichtigungen sind an, daher können Hintergrundabruf und Push dein Konto auch öffnen, während ChatCtrl gesperrt ist: Deine gespeicherte Anmeldung ist dann nur mit dem Android Keystore verschlüsselt, wie ohne App-Sperre. Schalte Benachrichtigungen aus, um sie auch mit deiner PIN versiegelt zu halten. Nachrichtentext wird auf dem Sperrbildschirm ausgeblendet, außer du lässt ihn unter Benachrichtigungen anzeigen.</string>
-    <string name="app_lock_footer_off">ChatCtrl hat keine Analysen und kein Tracking. Die App spricht nur mit deinem Homeserver und, wenn Push an ist, über ntfy (oder die gewählte Push-App) mit deinem Push-Server.</string>
+    <string name="app_lock_footer_off">ChatCtrl hat keine Analysen und kein Tracking. Die App spricht nur mit deinem Homeserver und dessen Anmeldeseite, während Anrufen mit dessen Anrufdienst, mit OpenStreetMap, solange eine Standortkarte offen ist oder du einen Standort sendest, und, wenn Push an ist, mit deinem Push-Server.</string>
     <string name="lock_prompt_subtitle">Deine Chats</string>
     <string name="lock_legacy_pin_body">Gib ein letztes Mal deine alte ChatCtrl-PIN ein und lege dann eine neue App-PIN fest.</string>
     <string name="lock_forgot_body">Die PIN lässt sich nicht wiederherstellen, weil sie deine gespeicherte Anmeldung verschlüsselt. ChatCtrl meldet sich auf diesem Telefon ab und löscht seine Kopie deiner Chats und Schlüssel. Mit eingerichteter Wiederherstellung kommt dein Nachrichtenverlauf nach der erneuten Anmeldung zurück; ohne sie können ältere verschlüsselte Nachrichten auf diesem Telefon nicht mehr gelesen werden. Wenn dein Smartphone eine Displaysperre hat, bestätigst du zuerst damit.</string>
@@ -711,6 +711,8 @@
     <string name="edit_not_loaded">Die Nachricht, die du bearbeitet hast, kann nicht geladen werden. Wenn du das sendest, ist es eine neue Nachricht.</string>
     <string name="delete_not_sent">Die Nachricht wurde nicht gelöscht.</string>
     <string name="reaction_not_sent">Deine Reaktion wurde nicht gesendet.</string>
+    <string name="vote_not_sent">Deine Stimme wurde nicht gesendet.</string>
+    <string name="poll_not_ended">Die Umfrage wurde nicht beendet.</string>
     <string name="attach">Anhängen</string>
     <string name="photo_or_video">Foto oder Video</string>
     <string name="poll">Umfrage</string>
@@ -1057,6 +1059,7 @@
     <string name="hold_sure">Was in verschlüsselten Chats wartet, geht dann an jedes Gerät der Personen dort, verifiziert oder nicht. Wenn du das nicht willst, geh zurück und brich es zuerst im Chat ab.</string>
     <string name="hold_forward">Noch nicht gesendet: Es wartet in %1$s, bis deine Einstellungen gelesen werden können.</string>
     <string name="hold_sticker">Nicht gesendet: Sticker können nicht auf deine Einstellungen warten.</string>
+    <string name="hold_poll">Nicht gesendet: Eine Umfrage kann nicht auf deine Einstellungen warten.</string>
     <string name="hold_call">In einem verschlüsselten Chat kannst du keinen Anruf starten, solange deine Einstellungen nicht gelesen werden können. Annehmen und Beitreten geht.</string>
     <string name="hold_reply_title">Noch nicht gesendet</string>
     <string name="hold_reply">Deine Antwort wartet im Chat, weil deine Einstellungen nicht gelesen werden können. Öffne ChatCtrl.</string>

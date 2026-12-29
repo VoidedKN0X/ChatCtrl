@@ -86,7 +86,7 @@
     <string name="app_lock_subtitle">Demander un code PIN d\'appli (et éventuellement votre empreinte) à l\'ouverture de ChatCtrl. Distinct du code PIN de votre téléphone</string>
     <string name="app_lock_footer">Tant que ChatCtrl est verrouillé, votre connexion enregistrée et la clé de son stockage de messages chiffré sont chiffrées avec votre code PIN, et la connexion à votre serveur d\'accueil reste fermée jusqu\'au déverrouillage.</string>
     <string name="app_lock_footer_background">Les notifications sont activées, donc la vérification en arrière-plan et le push peuvent toujours ouvrir votre compte pendant que ChatCtrl est verrouillé : votre connexion enregistrée n\'est alors chiffrée qu\'avec l\'Android Keystore, comme sans verrouillage de l\'appli. Désactivez les notifications pour la garder scellée aussi avec votre code PIN. Le texte des messages est masqué sur l\'écran de verrouillage, sauf si vous choisissez de l\'afficher dans Notifications.</string>
-    <string name="app_lock_footer_off">ChatCtrl n\'a ni statistiques ni pistage. Il communique uniquement avec votre serveur d\'accueil, et avec votre serveur push via ntfy (ou l\'appli push choisie) quand le push est activé.</string>
+    <string name="app_lock_footer_off">ChatCtrl n\'a ni statistiques ni pistage. Il communique uniquement avec votre serveur d\'accueil et sa page de connexion, son service d\'appel pendant les appels, OpenStreetMap quand une carte de position est ouverte ou que vous envoyez une position, et, quand le push est activé, votre serveur push.</string>
     <string name="lock_prompt_subtitle">Vos discussions</string>
     <string name="lock_legacy_pin_body">Saisissez une dernière fois votre ancien code PIN ChatCtrl, puis choisissez un nouveau code PIN d\'appli.</string>
     <string name="lock_forgot_body">Le code PIN ne peut pas être récupéré, car il chiffre votre connexion enregistrée. ChatCtrl se déconnectera sur ce téléphone et supprimera sa copie de vos discussions et clés. Si la récupération est configurée, votre historique revient après la reconnexion ; sinon, les anciens messages chiffrés ne pourront plus être lus sur ce téléphone. Si votre téléphone a un verrouillage d\'écran, vous confirmerez d\'abord avec celui-ci.</string>
@@ -711,6 +711,8 @@
     <string name="edit_not_loaded">Le message que vous modifiiez ne peut pas être chargé. Si vous envoyez ceci, ce sera un nouveau message.</string>
     <string name="delete_not_sent">Le message n\'a pas été supprimé.</string>
     <string name="reaction_not_sent">Votre réaction n\'a pas été envoyée.</string>
+    <string name="vote_not_sent">Votre vote n\'a pas été envoyé.</string>
+    <string name="poll_not_ended">Le sondage n\'a pas été terminé.</string>
     <string name="attach">Joindre</string>
     <string name="photo_or_video">Photo ou vidéo</string>
     <string name="poll">Sondage</string>
@@ -1057,6 +1059,7 @@
     <string name="hold_sure">Ce qui attend dans les discussions chiffrées part alors vers tous les appareils des personnes présentes, vérifiés ou non. Pour l\'éviter, revenez en arrière et annulez-le d\'abord dans la discussion.</string>
     <string name="hold_forward">Pas encore envoyé : il attend dans %1$s que vos réglages puissent être lus.</string>
     <string name="hold_sticker">Non envoyé : un autocollant ne peut pas attendre vos réglages.</string>
+    <string name="hold_poll">Non envoyé : un sondage ne peut pas attendre vos réglages.</string>
     <string name="hold_call">Vous ne pouvez pas lancer d\'appel dans une discussion chiffrée tant que vos réglages ne peuvent pas être lus. Répondre et rejoindre un appel fonctionne.</string>
     <string name="hold_reply_title">Pas encore envoyé</string>
     <string name="hold_reply">Votre réponse attend dans la discussion, car vos réglages ne peuvent pas être lus. Ouvrez ChatCtrl.</string>
