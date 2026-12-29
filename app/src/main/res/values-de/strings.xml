@@ -572,6 +572,7 @@
     <string name="read">Gelesen</string>
     <string name="sent">Gesendet</string>
     <string name="not_sent_tap_to_retry_hold_for">Nicht gesendet. Tippe zum Wiederholen, halte gedrückt für Optionen.</string>
+    <string name="not_sent_others_wait">Nicht gesendet, und was du danach schreibst, wartet. Tippe zum Wiederholen, halte gedrückt für Optionen.</string>
     <string name="play">Abspielen</string>
     <string name="location_3">Standort</string>
     <string name="verify_this_device_to_read_this">Verifiziere dieses Gerät, um diese Nachricht zu lesen.</string>
@@ -710,6 +711,8 @@
     <string name="edit_not_loaded">Die Nachricht, die du bearbeitet hast, kann nicht geladen werden. Wenn du das sendest, ist es eine neue Nachricht.</string>
     <string name="delete_not_sent">Die Nachricht wurde nicht gelöscht.</string>
     <string name="reaction_not_sent">Deine Reaktion wurde nicht gesendet.</string>
+    <string name="vote_not_sent">Deine Stimme wurde nicht gesendet.</string>
+    <string name="poll_not_ended">Die Umfrage wurde nicht beendet.</string>
     <string name="attach">Anhängen</string>
     <string name="photo_or_video">Foto oder Video</string>
     <string name="poll">Umfrage</string>

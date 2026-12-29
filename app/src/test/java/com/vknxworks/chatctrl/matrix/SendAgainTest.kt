@@ -42,23 +42,6 @@ class SendAgainTest {
         assertEquals(0, opened.size)
     }
 
-    @Test fun aRefusalOpensTheChatForTheRestAtOnceAndOnce() = test { again ->
-        again.refused("a")
-        assertEquals(listOf("a"), opened.map { it.first })
-        delay(250)
-        assertEquals(1, opened.size)
-    }
-
-    @Test fun afterARefusalNothingIsTriedWithoutAConnection() = test { again ->
-        running.value = false
-        again.refused("a")
-        delay(250)
-        assertEquals(0, opened.size)
-        running.value = true
-        until(1)
-        assertEquals(listOf("a"), opened.map { it.first })
-    }
-
     @Test fun somethingNewOpensTheChatAtOnceAndOnlyThatOne() = test { again ->
         again.failed("a", passing = true)
         again.failed("b", passing = true)

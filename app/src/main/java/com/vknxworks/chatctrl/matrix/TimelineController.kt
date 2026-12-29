@@ -10,11 +10,13 @@ import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.matrix.rustcomponents.sdk.AssetType
@@ -311,6 +313,7 @@ class TimelineController(
         }
 
         var sendError: String? = null
+        var refused = false
         var uploadProgress: Float? = null
         val sendState = e.localSendState
         // Only failed sends keep a handle; one that is sending again or was sent lets its native handle go.
@@ -328,6 +331,7 @@ class TimelineController(
                 e.lazyProvider.getSendHandle()?.let { failedHandles[key] = it }
                 // The reason the SDK gives, shown under the message so a failed send can be explained.
                 sendError = (s.error.toString() + if (s.isRecoverable) " " + Strings.str(R.string.send_error_will_retry) else "").take(400)
+                refused = !s.isRecoverable
                 SendStatus.FAILED
             }
         }
@@ -369,6 +373,7 @@ class TimelineController(
             readBy = e.readReceipts.keys.filter { it != session.userId && it != e.sender },
             shield = shield,
             sendError = sendError,
+            refused = refused,
             uploadProgress = uploadProgress,
             receipts = e.readReceipts.entries
                 .filter { it.key != session.userId && it.key != e.sender }
@@ -378,10 +383,10 @@ class TimelineController(
         if (e.isOwn && eventId != null) {
             val edit = e.editSendState
             if (edit is EventSendState.SendingFailed && !edit.isRecoverable) {
-                if (_refusedEdits.refused(entry, queued = true)) tellRefused(R.string.edit_not_sent, edit)
+                if (_refusedEdits.refused(entry, queued = true)) tellRefused(R.string.edit_not_sent, edit.error)
             } else _refusedEdits.goesOn(key)
         }
-        // A refused deletion or reaction would go on looking done.
+        // A refused deletion or reaction would go on looking done, and the library sends nothing more in this chat before it is out.
         takeOut(e, e.redactionSendState, "delete $key", R.string.delete_not_sent, org.matrix.rustcomponents.sdk.SendTarget.Redaction)
         e.reactions.forEach { r ->
             val mine = r.senders.firstOrNull { it.senderId == session.userId } ?: return@forEach
@@ -390,8 +395,8 @@ class TimelineController(
         return entry
     }
 
-    private fun tellRefused(what: Int, state: EventSendState.SendingFailed) {
-        val reason = (state.error as? org.matrix.rustcomponents.sdk.QueueWedgeError.GenericApiError)?.msg.orEmpty()
+    private fun tellRefused(what: Int, error: org.matrix.rustcomponents.sdk.QueueWedgeError) {
+        val reason = (error as? org.matrix.rustcomponents.sdk.QueueWedgeError.GenericApiError)?.msg.orEmpty()
         _error.value = Strings.str(what) + if (reason.isBlank()) "" else " (${reason.take(200)})"
     }
 
@@ -402,7 +407,7 @@ class TimelineController(
             return
         }
         if (!takenOut.add(key)) return
-        tellRefused(what, state)
+        tellRefused(what, state.error)
         val id = e.eventOrTransactionId
         scope.launch { runCatching { timeline?.abortSend(id, target) } }
     }
@@ -612,9 +617,29 @@ class TimelineController(
         (item.content as? UiContent.Audio)?.let { UnsentVoice.sent(it.filename) }
     }
 
-    fun vote(pollEventId: String, answerId: String) = launchAction { it.sendPollResponse(pollEventId, listOf(answerId)) }
+    fun vote(pollEventId: String, answerId: String) = launchAction { t ->
+        unlessRefused(t, R.string.vote_not_sent) { t.sendPollResponse(pollEventId, listOf(answerId)) }
+    }
 
-    fun endPoll(pollEventId: String) = launchAction { it.endPoll(pollEventId, Strings.str(R.string.the_poll_has_ended)) }
+    fun endPoll(pollEventId: String) = launchAction { t ->
+        unlessRefused(t, R.string.poll_not_ended) { t.endPoll(pollEventId, Strings.str(R.string.the_poll_has_ended)) }
+    }
+
+    /** Does [send], and takes what it sent out of the library again when the server refuses it: a poll doesn't show that, and it would hold up the chat. */
+    private suspend fun unlessRefused(t: Timeline, what: Int, send: suspend () -> Unit) = kotlinx.coroutines.coroutineScope {
+        val end = async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+            var id: String? = null
+            session.queueUpdates.first { (chat, u) ->
+                if (chat == room.id() && id == null && u is org.matrix.rustcomponents.sdk.RoomSendQueueUpdate.NewLocalEvent) id = u.transactionId
+                (u is org.matrix.rustcomponents.sdk.RoomSendQueueUpdate.SentEvent && u.transactionId == id) ||
+                    (u is org.matrix.rustcomponents.sdk.RoomSendQueueUpdate.SendError && !u.isRecoverable && u.transactionId == id)
+            }.second
+        }
+        runCatching { send() }.onFailure { end.cancel(); throw it }
+        val refused = end.await() as? org.matrix.rustcomponents.sdk.RoomSendQueueUpdate.SendError ?: return@coroutineScope
+        tellRefused(what, refused.error)
+        t.abortSend(EventOrTransactionId.TransactionId(refused.transactionId), org.matrix.rustcomponents.sdk.SendTarget.Event)
+    }
 
     fun createPoll(question: String, answers: List<String>, disclosed: Boolean) = launchAction {
         it.createPoll(question, answers, 1u, if (disclosed) PollKind.DISCLOSED else PollKind.UNDISCLOSED)

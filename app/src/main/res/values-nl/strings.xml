@@ -574,6 +574,7 @@
     <string name="read">Gelezen</string>
     <string name="sent">Verzonden</string>
     <string name="not_sent_tap_to_retry_hold_for">Niet verzonden. Tik om opnieuw te proberen, houd ingedrukt voor opties.</string>
+    <string name="not_sent_others_wait">Niet verzonden, en wat je erna schrijft wacht. Tik om opnieuw te proberen, houd ingedrukt voor opties.</string>
     <string name="play">Afspelen</string>
     <string name="location_3">Locatie</string>
     <string name="verify_this_device_to_read_this">Verifieer dit apparaat om dit bericht te lezen.</string>
@@ -712,6 +713,8 @@
     <string name="edit_not_loaded">Het bericht dat je aan het bewerken was, kan niet worden geladen. Als je dit verstuurt, is het een nieuw bericht.</string>
     <string name="delete_not_sent">Het bericht is niet verwijderd.</string>
     <string name="reaction_not_sent">Je reactie is niet verstuurd.</string>
+    <string name="vote_not_sent">Je stem is niet verstuurd.</string>
+    <string name="poll_not_ended">De peiling is niet beëindigd.</string>
     <string name="attach">Bijvoegen</string>
     <string name="photo_or_video">Foto of video</string>
     <string name="poll">Peiling</string>
