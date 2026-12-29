@@ -1,4 +1,5 @@
 package com.vknxworks.chatctrl.ui.room
+import com.vknxworks.chatctrl.ui.lock.findActivity
 import com.vknxworks.chatctrl.ui.EggKind
 import com.vknxworks.chatctrl.ui.rememberEgg
 
@@ -188,7 +189,7 @@ private sealed interface ComposerMode {
 
 private class ComposerNow(
     val text: TextFieldValue, val mode: ComposerMode, val mentions: List<String>,
-    val staged: List<Uri>, val caption: String, val poll: PollDraft?,
+    val staged: List<Uri>, val caption: String, val poll: PollDraft?, val question: TextQuestion?,
 )
 
 /** A poll being written. */
@@ -198,7 +199,15 @@ private class PollDraft {
     var disclosed by mutableStateOf(true)
 }
 
+/** A question about [item] with a text to type: the reason of a report, or a new caption. */
+private class TextQuestion(val item: TimelineEntry.Message, val caption: Boolean, text: String) {
+    var text by mutableStateOf(text)
+}
+
 private val openComposers = OpenComposers<ComposerNow>()
+
+/** Signed out: what was being typed goes too. */
+fun forgetOpenComposers() = openComposers.clear()
 
 @Composable
 fun RoomScreen(
@@ -264,7 +273,7 @@ fun RoomScreen(
     val mentions = remember { mutableStateListOf<String>() }
     var sheetFor by remember { mutableStateOf<TimelineEntry.Message?>(null) }
     var deleting by remember { mutableStateOf<TimelineEntry.Message?>(null) }
-    var reporting by remember { mutableStateOf<TimelineEntry.Message?>(null) }
+    var question by remember { mutableStateOf<TextQuestion?>(null) }
     var source by remember { mutableStateOf<String?>(null) }
     var attachMenu by remember { mutableStateOf(false) }
     var newPoll by remember { mutableStateOf<PollDraft?>(null) }
@@ -291,6 +300,13 @@ fun RoomScreen(
     val levels by recorder.levels.collectAsStateWithLifecycle()
     val elapsed by recorder.elapsed.collectAsStateWithLifecycle()
     DisposableEffect(Unit) { onDispose { recorder.cancel(); AudioPlayer.stop() } }
+    // Turning the phone moves the chat to another page, and a recording ends with its page: the screen stays as it is until it's done.
+    DisposableEffect(recording) {
+        val activity = context.findActivity().takeIf { recording }
+        val before = activity?.requestedOrientation
+        activity?.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LOCKED
+        onDispose { if (before != null) activity.requestedOrientation = before }
+    }
     val linkPreviews by ChatCtrlApp.graph.prefs.linkPreviews.collectAsStateWithLifecycle()
     val linkPreviewsE2ee by ChatCtrlApp.graph.prefs.linkPreviewsEncrypted.collectAsStateWithLifecycle()
     val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -317,21 +333,32 @@ fun RoomScreen(
     val composerKey = "${session.userId} $roomId ${threadRootId.orEmpty()}"
     LaunchedEffect(Unit) {
         val before = if (focusEventId == null) openComposers.take(composerKey, page) else null
-        if (before != null && newPoll == null) newPoll = before.poll
-        if (before != null && composer.text.isEmpty()) {
+        // Not empty when Android brought it back, after the app lock or a new start: the text alone, not what it belongs to.
+        val kept = composer.text
+        if (before != null) {
+            if (newPoll == null) newPoll = before.poll
+            if (question == null) question = before.question
+        }
+        if (before != null && (kept.isEmpty() || kept == before.text.text)) {
             composer = before.text
             mode = before.mode
             mentions.clear()
             mentions.addAll(before.mentions)
             staged = before.staged
             caption = before.caption
-        } else if (focusEventId == null && composer.text.isEmpty()) {
-            room.loadDraft(threadRootId)?.let { d ->
+        } else if (focusEventId == null) {
+            // Out of the box until it's known whether it is an edit: that must never go out as a new message.
+            val shown = composer
+            composer = TextFieldValue("")
+            val draft = room.loadDraft(threadRootId)
+            if (kept.isNotEmpty()) composer = shown
+            draft?.let { d ->
                 val edited = (d.draftType as? org.matrix.rustcomponents.sdk.ComposerDraftType.Edit)?.eventId
                 if (edited != null) {
-                    pendingEdit = edited to d.plainText
+                    composer = TextFieldValue("")
+                    pendingEdit = edited to kept.ifEmpty { d.plainText }
                 } else {
-                    composer = TextFieldValue(d.plainText, TextRange(d.plainText.length))
+                    if (kept.isEmpty()) composer = TextFieldValue(d.plainText, TextRange(d.plainText.length))
                     (d.draftType as? org.matrix.rustcomponents.sdk.ComposerDraftType.Reply)?.let { pendingReplyId = it.eventId }
                 }
             }
@@ -369,7 +396,7 @@ fun RoomScreen(
         timeline.isBack(edit)
     }
     androidx.compose.runtime.SideEffect {
-        if (draftLoaded && focusEventId == null) openComposers.shows(composerKey, page, ComposerNow(composer, mode, mentions.toList(), staged, caption, newPoll))
+        if (draftLoaded && focusEventId == null) openComposers.shows(composerKey, page, ComposerNow(composer, mode, mentions.toList(), staged, caption, newPoll, question))
     }
     LaunchedEffect(pendingReplyId, entries) {
         val id = pendingReplyId ?: return@LaunchedEffect
@@ -386,7 +413,7 @@ fun RoomScreen(
     val latestMode by androidx.compose.runtime.rememberUpdatedState(mode)
     DisposableEffect(Unit) {
         onDispose {
-            if (draftLoaded && focusEventId == null && openComposers.left(composerKey, page)) {
+            if (draftLoaded && focusEventId == null && openComposers.left(composerKey, page, com.vknxworks.chatctrl.ui.lock.lockCovering(ChatCtrlApp.graph.lock.legacyPinSet, ChatCtrlApp.graph.vault))) {
                 room.saveDraft(latestComposer, (latestMode as? ComposerMode.Reply)?.item?.eventId, (latestMode as? ComposerMode.Edit)?.item?.eventId, threadRootId)
             }
         }
@@ -855,15 +882,10 @@ fun RoomScreen(
                 }
             }
             if (item.isOwn && item.isEditable && (item.content is UiContent.Image || item.content is UiContent.Video || item.content is UiContent.File)) {
-                var editingCaption by remember { mutableStateOf(false) }
-                SettingRow(Icons.Outlined.Edit, stringResource(R.string.edit_caption)) { editingCaption = true }
-                if (editingCaption) {
-                    TextInputDialog(
-                        stringResource(R.string.caption),
-                        initial = when (val c = item.content) { is UiContent.Image -> c.caption; is UiContent.Video -> c.caption; is UiContent.File -> c.caption; else -> null }.orEmpty(),
-                        onDismiss = { editingCaption = false },
-                        onConfirm = { timeline.editCaption(item, it); sheetFor = null },
-                    )
+                SettingRow(Icons.Outlined.Edit, stringResource(R.string.edit_caption)) {
+                    val now = when (val c = item.content) { is UiContent.Image -> c.caption; is UiContent.Video -> c.caption; is UiContent.File -> c.caption; else -> null }
+                    question = TextQuestion(item, caption = true, now.orEmpty())
+                    sheetFor = null
                 }
             }
             val copyable = when (val c = item.content) {
@@ -919,7 +941,7 @@ fun RoomScreen(
                     scope.launch { source = timeline.source(item.eventId) ?: Strings.str(R.string.source_isn_t_available_for_this) }
                 }
                 if (!item.isOwn) {
-                    SettingRow(Icons.Outlined.Flag, stringResource(R.string.report)) { reporting = item; sheetFor = null }
+                    SettingRow(Icons.Outlined.Flag, stringResource(R.string.report)) { question = TextQuestion(item, caption = false, ""); sheetFor = null }
                 }
             }
             if (item.content !is UiContent.Redacted && item.eventId != null && (item.isOwn || permissions.canRedactOthers)) {
@@ -1023,12 +1045,17 @@ fun RoomScreen(
         )
     }
 
-    reporting?.let { item ->
-        TextInputDialog(
-            stringResource(R.string.report_message),
+    question?.let { q ->
+        val item = q.item
+        if (q.caption) TextInputDialog(
+            stringResource(R.string.caption), q.text, { q.text = it },
+            onDismiss = { question = null },
+            onConfirm = { timeline.editCaption(item, it) },
+        ) else TextInputDialog(
+            stringResource(R.string.report_message), q.text, { q.text = it },
             label = stringResource(R.string.reason_optional),
             confirm = stringResource(R.string.report),
-            onDismiss = { reporting = null },
+            onDismiss = { question = null },
             onConfirm = { reason -> item.eventId?.let { room.report(it, reason.ifBlank { null }) }; scope.launch { snackbar.showSnackbar(Strings.str(R.string.reported_to_your_server_s_admins)) } },
         )
     }

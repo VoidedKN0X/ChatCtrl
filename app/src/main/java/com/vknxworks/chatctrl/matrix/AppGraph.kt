@@ -491,6 +491,7 @@ class AppGraph(val context: Context) {
         runCatching { LinkPreviews.clear() }
         withContext(Dispatchers.Main) {
             runCatching { com.vknxworks.chatctrl.ui.room.AudioPlayer.stop() }
+            runCatching { com.vknxworks.chatctrl.ui.room.forgetOpenComposers() }
             runCatching { coil3.SingletonImageLoader.get(context).memoryCache?.clear() }
         }
         forgetCalls()

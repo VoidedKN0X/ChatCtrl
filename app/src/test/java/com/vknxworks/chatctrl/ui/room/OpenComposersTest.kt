@@ -41,4 +41,28 @@ class OpenComposersTest {
         assertNull(open.take("room", wide))
         assertNull(open.take("other", wide))
     }
+
+    /** The app lock can stay up for hours: what was typed waits, for the page that opens after it. */
+    @Test
+    fun underTheAppLockItWaits() {
+        open.shows("room", upright, "half a poll")
+        assertTrue(open.left("room", upright, locked = true))
+        open.shows("other", wide, "x")
+        open.left("other", wide)
+        time += 3_600_000
+        open.shows("third", wide, "y")
+        open.left("third", wide)
+        assertEquals("half a poll", open.take("room", wide))
+        open.left("room", wide)
+        time += 60_000
+        assertNull(open.take("room", upright))
+    }
+
+    @Test
+    fun signedOutNothingStays() {
+        open.shows("room", upright, "half a poll")
+        open.left("room", upright, locked = true)
+        open.clear()
+        assertNull(open.take("room", wide))
+    }
 }

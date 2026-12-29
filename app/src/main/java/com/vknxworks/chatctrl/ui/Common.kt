@@ -311,13 +311,28 @@ fun TextInputDialog(
     onConfirm: (String) -> Unit,
 ) {
     var value by remember { mutableStateOf(initial) }
+    TextInputDialog(title, value, { value = it }, label, confirm, singleLine, onDismiss, onConfirm)
+}
+
+/** The same, for a text that is kept outside, so that it outlives this page. */
+@Composable
+fun TextInputDialog(
+    title: String,
+    value: String,
+    onValue: (String) -> Unit,
+    label: String = "",
+    confirm: String = stringResource(R.string.save),
+    singleLine: Boolean = true,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit,
+) {
     com.vknxworks.chatctrl.ui.components.CtrlDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
             com.vknxworks.chatctrl.ui.components.CtrlTextField(
                 value = value,
-                onValueChange = { value = it },
+                onValueChange = onValue,
                 label = { if (label.isNotEmpty()) Text(label) },
                 singleLine = singleLine,
                 modifier = Modifier.fillMaxWidth(),

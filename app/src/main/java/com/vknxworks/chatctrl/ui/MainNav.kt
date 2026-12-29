@@ -365,7 +365,7 @@ private fun MainHost(
     NavHost(nav, startDestination = "home") {
         composable("home") {
             // The list too stays as it is, alone or beside a chat: the search, the filter, the place in it.
-            val home = remember {
+            val home = remember(nav, session) {
                 androidx.compose.runtime.movableContentOf { modifier: Modifier, open: (String) -> Unit, selected: String? ->
                     androidx.compose.foundation.layout.Box(modifier) {
                         HomeScreen(
