@@ -38,6 +38,9 @@ sealed interface TimelineEntry {
         /** How much of an attachment has been uploaded (0..1) while it is still sending; null when unknown. */
         val uploadProgress: Float? = null,
     ) : TimelineEntry {
+        /** Not from the timeline: see [standIn]. */
+        val isStandIn get() = key.startsWith(STAND_IN)
+
         /** Small grey centred line (joins, renames…) rather than a chat bubble. */
         val isStateLike get() = content is UiContent.Event
     }
@@ -118,3 +121,16 @@ data class LiveShare(val startTs: Long, val timeoutMs: Long, val liveFlag: Boole
     /** Still running at [now]: not stopped by its sender and not past its end time. */
     fun isLiveAt(now: Long): Boolean = liveFlag && now < endsAt
 }
+
+private const val STAND_IN = "standin:"
+
+/**
+ * In place of a message that isn't loaded (yet), for the draft of an edit or a reply: it knows which message it is, so
+ * the draft never becomes a new message of its own.
+ */
+fun standIn(eventId: String, text: String, own: Boolean) = TimelineEntry.Message(
+    key = STAND_IN + eventId, eventId = eventId, transactionId = null, sender = "", senderName = "…", senderAvatar = null,
+    isOwn = own, timestamp = 0, content = UiContent.Text(text, null), reactions = emptyList(), reply = null, edited = false,
+    status = SendStatus.SENT, canReply = true, isEditable = own, threadReplies = 0, threadLatest = null,
+    readBy = emptyList(), shield = null,
+)

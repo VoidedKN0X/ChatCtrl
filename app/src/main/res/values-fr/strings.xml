@@ -708,7 +708,7 @@
     <string name="replying_to">Réponse à %1$s</string>
     <string name="editing">Modification</string>
     <string name="edit_not_sent">Votre modification d\'un message n\'a pas été envoyée.</string>
-    <string name="edit_not_loaded">Le message que vous modifiiez ne peut pas être chargé. Si vous envoyez ceci, ce sera un nouveau message.</string>
+    <string name="edit_not_loaded">Le message que vous modifiiez ne peut pas être chargé. Votre modification n\'a pas été envoyée.</string>
     <string name="delete_not_sent">Le message n\'a pas été supprimé.</string>
     <string name="reaction_not_sent">Votre réaction n\'a pas été envoyée.</string>
     <string name="vote_not_sent">Votre vote n\'a pas été envoyé.</string>

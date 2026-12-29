@@ -8,6 +8,9 @@ import org.matrix.rustcomponents.sdk.HumanQrLoginException
 import com.vknxworks.chatctrl.Strings
 import com.vknxworks.chatctrl.R
 
+/** The message of an edit didn't turn up, so nothing was sent. */
+class EditNotLoadedException : Exception()
+
 /** A short, readable explanation of what went wrong, for snackbars and error rows. */
 fun Throwable.userMessage(): String {
     when (this) {
@@ -22,6 +25,7 @@ fun Throwable.userMessage(): String {
         is com.vknxworks.chatctrl.data.SignInBackException -> return Strings.str(R.string.session_back)
         is com.vknxworks.chatctrl.data.SignInNotKeptException -> return Strings.str(R.string.session_not_kept)
         is com.vknxworks.chatctrl.data.SignInNotSavedException -> return Strings.str(R.string.session_not_saved)
+        is EditNotLoadedException -> return Strings.str(R.string.edit_not_loaded)
         is RoomUnsureException -> return Strings.str(R.string.room_unsure)
         is HumanQrLoginException -> return Strings.str(
             when (this) {

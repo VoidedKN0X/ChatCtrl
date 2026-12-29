@@ -57,6 +57,7 @@ import org.matrix.rustcomponents.sdk.UploadSource
 import org.matrix.rustcomponents.sdk.VideoInfo
 import org.matrix.rustcomponents.sdk.VirtualTimelineItem
 import org.matrix.rustcomponents.sdk.contentWithoutRelationFromMessage
+import kotlinx.coroutines.flow.first
 import org.matrix.rustcomponents.sdk.messageEventContentFromMarkdown
 import org.matrix.rustcomponents.sdk.messageEventContentFromMarkdownAsEmote
 import uniffi.matrix_sdk.PaginationStatus
@@ -541,12 +542,17 @@ class TimelineController(
         if (replyTo != null) t.sendReply(content, replyTo) else t.send(content)
     }
 
-    fun edit(item: TimelineEntry.Message, text: String, mentions: List<String>) = launchAction { t ->
-        val id = item.id() ?: return@launchAction
-        // Text sent as the edit of a picture or a file would take its place. It can only be the caption.
-        val media = item.content is UiContent.Image || item.content is UiContent.Video || item.content is UiContent.Audio || item.content is UiContent.File
+    fun edit(message: TimelineEntry.Message, text: String, mentions: List<String>) = launchAction { t ->
+        var item = message
         _refusedEdits.sending(item.key, text, mentions)
         runCatching {
+            if (item.isStandIn) {
+                item = loadBackTo(t, item.eventId.orEmpty()) ?: throw EditNotLoadedException()
+                _refusedEdits.sending(item.key, text, mentions)
+            }
+            val id = item.id() ?: return@launchAction
+            // Text sent as the edit of a picture or a file would take its place. It can only be the caption.
+            val media = item.content is UiContent.Image || item.content is UiContent.Video || item.content is UiContent.Audio || item.content is UiContent.File
             if (media) t.edit(id, EditedContent.MediaCaption(text.ifBlank { null }, null, null))
             else t.edit(id, EditedContent.RoomMessage(messageEventContentFromMarkdown(text).withMentions(Mentions(mentions.distinct(), false))))
         }.onFailure {
@@ -554,6 +560,20 @@ class TimelineController(
             if (it !is kotlinx.coroutines.CancellationException) _refusedEdits.refused(item, queued = false)
             throw it
         }
+    }
+
+    /** The message with [eventId], for which older messages are loaded until it's there. Null when it doesn't turn up. */
+    private suspend fun loadBackTo(t: Timeline, eventId: String): TimelineEntry.Message? {
+        fun find() = _entries.value.firstOrNull { it is TimelineEntry.Message && it.eventId == eventId } as? TimelineEntry.Message
+        var start = false
+        repeat(60) {
+            // What was loaded shows up here a moment later.
+            kotlinx.coroutines.withTimeoutOrNull(1_000) { _entries.first { find() != null } }
+            find()?.let { return it }
+            if (start) return null
+            start = t.paginateBackwards(50u)
+        }
+        return find()
     }
 
     /** Takes a refused edit out of the library, so the message shows again what the others see. Its text then waits in [refusedEdits]. */

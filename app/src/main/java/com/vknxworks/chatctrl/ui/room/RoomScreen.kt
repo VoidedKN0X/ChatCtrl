@@ -165,7 +165,6 @@ import com.vknxworks.chatctrl.ui.SettingRow
 import com.vknxworks.chatctrl.ui.TextInputDialog
 import com.vknxworks.chatctrl.ui.copyText
 import com.vknxworks.chatctrl.ui.shareText
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.matrix.rustcomponents.sdk.Membership
@@ -327,8 +326,6 @@ fun RoomScreen(
 
     // Drafts: restore what was typed last time, keep saving while typing, and save once more on leaving.
     var draftLoaded by remember { mutableStateOf(false) }
-    var pendingReplyId by remember { mutableStateOf<String?>(null) }
-    var pendingEdit by remember { mutableStateOf<Pair<String, String>?>(null) }
     val page = remember { Any() }
     val composerKey = "${session.userId} $roomId ${threadRootId.orEmpty()}"
     LaunchedEffect(Unit) {
@@ -347,38 +344,19 @@ fun RoomScreen(
             staged = before.staged
             caption = before.caption
         } else if (focusEventId == null) {
-            // Out of the box until it's known whether it is an edit: that must never go out as a new message.
-            val shown = composer
-            composer = TextFieldValue("")
-            val draft = room.loadDraft(threadRootId)
-            if (kept.isNotEmpty()) composer = shown
-            draft?.let { d ->
-                val edited = (d.draftType as? org.matrix.rustcomponents.sdk.ComposerDraftType.Edit)?.eventId
-                if (edited != null) {
-                    composer = TextFieldValue("")
-                    pendingEdit = edited to kept.ifEmpty { d.plainText }
-                } else {
-                    if (kept.isEmpty()) composer = TextFieldValue(d.plainText, TextRange(d.plainText.length))
-                    (d.draftType as? org.matrix.rustcomponents.sdk.ComposerDraftType.Reply)?.let { pendingReplyId = it.eventId }
+            // Until this is read the box takes no typing and Send does nothing (see draftLoaded): the text could be an edit,
+            // which must never go out as a new message. If the draft can't be read (the library fails, or doesn't answer in
+            // time), what the text belongs to isn't known: then it stays as the text of a new message.
+            kotlinx.coroutines.withTimeoutOrNull(3_000) { room.loadDraft(threadRootId) }?.let { d ->
+                if (kept.isEmpty()) composer = TextFieldValue(d.plainText, TextRange(d.plainText.length))
+                // The message itself may not be loaded yet, or be far back.
+                when (val type = d.draftType) {
+                    is org.matrix.rustcomponents.sdk.ComposerDraftType.Edit -> mode = ComposerMode.Edit(com.vknxworks.chatctrl.matrix.standIn(type.eventId, composer.text, own = true))
+                    is org.matrix.rustcomponents.sdk.ComposerDraftType.Reply -> mode = ComposerMode.Reply(com.vknxworks.chatctrl.matrix.standIn(type.eventId, "", own = false))
+                    else -> Unit
                 }
             }
         }
-        if (pendingEdit == null) draftLoaded = true
-    }
-    // An unfinished edit waits for its message, so it can't be sent as a new one by accident; if that doesn't show up, the text still comes back.
-    val latestEntries by androidx.compose.runtime.rememberUpdatedState(entries)
-    LaunchedEffect(pendingEdit) {
-        val (id, text) = pendingEdit ?: return@LaunchedEffect
-        val item = kotlinx.coroutines.withTimeoutOrNull(5_000) {
-            androidx.compose.runtime.snapshotFlow { latestEntries.firstOrNull { it is TimelineEntry.Message && it.eventId == id } as? TimelineEntry.Message }
-                .filterNotNull().first()
-        }
-        if (composer.text.isEmpty()) {
-            composer = TextFieldValue(text, TextRange(text.length))
-            if (item != null) mode = ComposerMode.Edit(item)
-            else scope.launch { snackbar.showSnackbar(Strings.str(R.string.edit_not_loaded), duration = androidx.compose.material3.SnackbarDuration.Long) }
-        }
-        pendingEdit = null
         draftLoaded = true
     }
     // A refused edit comes back into the message box, once that is free: what is being typed there now goes first.
@@ -398,10 +376,12 @@ fun RoomScreen(
     androidx.compose.runtime.SideEffect {
         if (draftLoaded && focusEventId == null) openComposers.shows(composerKey, page, ComposerNow(composer, mode, mentions.toList(), staged, caption, newPoll, question))
     }
-    LaunchedEffect(pendingReplyId, entries) {
-        val id = pendingReplyId ?: return@LaunchedEffect
-        (entries.firstOrNull { it is TimelineEntry.Message && it.eventId == id } as? TimelineEntry.Message)?.let {
-            mode = ComposerMode.Reply(it); pendingReplyId = null
+    // The message a draft belongs to, once it is loaded.
+    LaunchedEffect(mode, entries) {
+        val waiting = when (val m = mode) { is ComposerMode.Edit -> m.item; is ComposerMode.Reply -> m.item; ComposerMode.Normal -> null }
+        if (waiting?.isStandIn != true) return@LaunchedEffect
+        (entries.firstOrNull { it is TimelineEntry.Message && it.eventId == waiting.eventId } as? TimelineEntry.Message)?.let {
+            mode = if (mode is ComposerMode.Edit) ComposerMode.Edit(it) else ComposerMode.Reply(it)
         }
     }
     LaunchedEffect(composer.text, mode) {
@@ -523,6 +503,7 @@ fun RoomScreen(
 
     val egg = rememberEgg()
     fun send() {
+        if (!draftLoaded) return
         // Easter eggs, as in Element: /shrug and /tableflip put their face in front of the message.
         val raw = composer.text.trim()
         val text = when {
@@ -759,8 +740,10 @@ fun RoomScreen(
                         focusRequester = composerFocus,
                         value = composer,
                         onValueChange = {
-                            composer = it
-                            room.onComposerChanged(it.text)
+                            if (draftLoaded) {
+                                composer = it
+                                room.onComposerChanged(it.text)
+                            }
                         },
                         mode = mode,
                         onCancelMode = {

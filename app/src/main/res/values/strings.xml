@@ -738,7 +738,7 @@
     <string name="replying_to">Replying to %1$s</string>
     <string name="editing">Editing</string>
     <string name="edit_not_sent">Your change to a message wasn\'t sent.</string>
-    <string name="edit_not_loaded">The message you were editing can\'t be loaded. If you send this, it\'s a new message.</string>
+    <string name="edit_not_loaded">The message you were editing can\'t be loaded, so your change wasn\'t sent.</string>
     <string name="delete_not_sent">The message wasn\'t deleted.</string>
     <string name="reaction_not_sent">Your reaction wasn\'t sent.</string>
     <string name="vote_not_sent">Your vote wasn\'t sent.</string>
