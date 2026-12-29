@@ -2,7 +2,7 @@
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
-## v2.12.9 (2026-12-29)
+## v2.12.9 (2026-12-30)
 
 Not checked on a phone yet.
 
@@ -18,8 +18,11 @@ Not checked on a phone yet.
 - **A vote that the server refuses no longer looks cast, and no longer closes the chat for everything you write after it.** Votes, and the end of a poll, now go straight to the server: while that lasts it says "Sending", and a refusal is told at once. Without a connection a vote doesn't wait any more; ChatCtrl says it wasn't sent. **A chat that already holds messages back behind a refused vote stays that way with this update.**
 - **"Tap to retry" also works under a photo, a video, a voice message, a file and a location,** and on the red line itself. A tap only opened the photo, while the chat stayed held up.
 - A sticker still goes out when you leave the chat right after choosing it.
-- When ChatCtrl can't load the message you were editing, it says that sending makes a new message.
+- **An edit you started is always sent as an edit.** With the app lock on, its text went out as a new message once the lock had come up in between. If the message is far back, ChatCtrl loads the older ones when you send; if it doesn't turn up, ChatCtrl says so, sends nothing, and your text stays in the message box.
+- **What you are typing in a chat stays when the app lock comes up over it:** a poll, a caption, the reason of a report, and the files you picked.
 - **When the phone changes between light and dark, the page stays as it is.** Until now it started again, and what you had typed in a form was gone: a new group, a poll, a recovery key.
+- **The same when the phone turns:** open questions, what is typed in them, and the search and the filter of the chat list stay. In an open chat a poll you are writing, a caption and the reason of a report stay too.
+- **A voice message goes on recording when you turn the phone.** The screen keeps its direction until you send or discard it. On tablets and unfolded phones Android may turn it all the same, and then the recording ends.
 - **Every question can be read to its end with large text or with the phone on its side.** Title and words scroll together, the question is wider, and long buttons stand under each other.
 - The notice about settings that can't be read looks like ChatCtrl's other questions.
 
@@ -27,7 +30,7 @@ Not checked on a phone yet.
 - The line about privacy in the settings names everything ChatCtrl talks to: also your homeserver's sign-in page, its call service during calls, and OpenStreetMap for maps.
 
 ### Known
-- Turning the phone on its side or back closes a question that is open, and what you had typed in it is gone, such as a new poll or a new group. The message box keeps its text. The next version repairs this.
+- In an open chat, questions without a text to type, such as the one before deleting a message, close when the phone turns.
 
 ## v2.12.8 (2026-12-28)
 
