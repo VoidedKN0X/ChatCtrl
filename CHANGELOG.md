@@ -2,6 +2,17 @@
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v2.12.9 (2026-12-29)
+
+Not checked on a phone yet.
+
+### Fixed
+- **A file you send keeps its name.** The others saw a long number in front of it, and spaces, accents and emoji had become "_". Now only a path, invisible characters and what is over 200 bytes long go; the ending stays. Voice messages keep the name ChatCtrl gives them.
+- The copy ChatCtrl makes of a file before it sends it is deleted right after that, also when sending fails, and at the next start if ChatCtrl was ended in between.
+- **When the phone changes between light and dark, the page stays as it is.** Until now it started again, and what you had typed in a form was gone: a new group, a poll, a recovery key.
+- **Every question can be read to its end with large text or with the phone on its side.** Title and words scroll together, the question is wider, and long buttons stand under each other.
+- The notice about settings that can't be read looks like ChatCtrl's other questions.
+
 ## v2.12.8 (2026-12-28)
 
 Checked before this release was published, with a made-up Matrix server on a computer and a made-up account, without a crash of ChatCtrl. The test builds could reach nothing but that server.
