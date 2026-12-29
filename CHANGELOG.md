@@ -14,10 +14,15 @@ Not checked on a phone yet.
 - **An edit you started stays an edit when you send a file, a sticker or a location in between.** Its text would have gone out as a new message.
 - **An edit that the server refuses no longer looks sent.** The message showed the new text with a tick, while the others never got it. Now ChatCtrl says so, the message shows its old text again, and what you typed is back in the message box.
 - **A reaction or a deletion that the server refuses no longer looks done, and no longer holds up the chat.** A refused reaction, deletion or edit kept everything written after it from leaving, and nothing said so. Now ChatCtrl says what wasn't sent, the message shows again what the others see, and the rest goes out. In a chat that isn't open this happens when you open it.
+- **A vote that the server refuses no longer looks cast, and no longer closes the chat for everything you write after it.** Votes, and the end of a poll, now go straight to the server: while that lasts it says "Sending", and a refusal is told at once. Without a connection a vote doesn't wait any more; ChatCtrl says it wasn't sent. **A chat that already holds messages back behind a refused vote stays that way with this update.**
+- A sticker still goes out when you leave the chat right after choosing it.
 - When ChatCtrl can't load the message you were editing, it says that sending makes a new message.
 - **When the phone changes between light and dark, the page stays as it is.** Until now it started again, and what you had typed in a form was gone: a new group, a poll, a recovery key.
 - **Every question can be read to its end with large text or with the phone on its side.** Title and words scroll together, the question is wider, and long buttons stand under each other.
 - The notice about settings that can't be read looks like ChatCtrl's other questions.
+
+### Changed
+- The line about privacy in the settings names everything ChatCtrl talks to: also your homeserver's sign-in page, its call service during calls, and OpenStreetMap for maps.
 
 ## v2.12.8 (2026-12-28)
 
