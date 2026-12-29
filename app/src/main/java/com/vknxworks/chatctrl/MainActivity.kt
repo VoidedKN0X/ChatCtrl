@@ -15,6 +15,9 @@ import androidx.compose.foundation.layout.Box
 import com.vknxworks.chatctrl.ui.lock.AppLock
 import com.vknxworks.chatctrl.ui.lock.AppLockOverlay
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.SystemBarStyle
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
@@ -66,6 +69,13 @@ class MainActivity : ComponentActivity() {
             handleIntent(intent)
         }
         setContent {
+            // Follows the phone's dark theme without starting the page again: what was typed or open stays.
+            val dark = isSystemInDarkTheme()
+            DisposableEffect(dark) {
+                val bars = if (dark) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT) else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+                enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+                onDispose { }
+            }
             ChatCtrlTheme {
                 PulseStatusBarHost(LocalCtrlColors.current.isDark) {
                     val graph = ChatCtrlApp.graph

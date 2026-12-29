@@ -687,11 +687,6 @@ class TimelineController(
         val name = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
             if (c.moveToFirst()) c.getString(0) else null
         } ?: ("upload." + (MimeTypeMap.getSingleton().getExtensionFromMimeType(mime) ?: "bin"))
-        val dir = File(context.cacheDir, "upload").apply { mkdirs() }
-        // The display name comes from another app: keep it to a plain file name inside the upload folder.
-        val safeName = name.substringAfterLast('/').replace(Regex("[^A-Za-z0-9._ -]"), "_").trim().takeIf { it.isNotEmpty() && it != "." && it != ".." } ?: "upload"
-        val file = File(dir, "${System.currentTimeMillis()}_$safeName")
-        if (!file.canonicalPath.startsWith(dir.canonicalPath + File.separator)) error(Strings.str(R.string.bad_file_name))
         val max = session.maxUploadSize()
         // Too big by the size the other app announces: refuse before copying anything.
         val announced = runCatching {
@@ -700,7 +695,7 @@ class TimelineController(
             }
         }.getOrNull()
         if (AttachmentPlan.tooBig(announced, max)) error(Strings.str(R.string.file_too_big_for_server, AttachmentPlan.formatSize(max ?: 0L)))
-        try {
+        OutgoingFiles.use(File(context.cacheDir, "upload"), name) { file ->
             fun copyIn() {
                 resolver.openInputStream(uri)?.use { input -> file.outputStream().use { input.copyTo(it) } } ?: error(Strings.str(R.string.couldn_t_read_the_file))
             }
@@ -713,10 +708,8 @@ class TimelineController(
             // that first (JPEG, PNG, WebP). If the rewrite fails, the untouched original is copied again so the
             // send itself never breaks because of this.
             if (ExifStrip.strip(file, mime) == ExifStrip.Result.FAILED) copyIn()
+            // Back once the library has taken its own copy.
             sendPrepared(t, file, mime, caption, replyTo)
-        } finally {
-            // Plain copy of what was sent: removed once the SDK has queued the upload.
-            file.delete()
         }
     }
 
