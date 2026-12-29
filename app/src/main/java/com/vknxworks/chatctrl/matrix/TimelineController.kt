@@ -10,13 +10,11 @@ import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.matrix.rustcomponents.sdk.AssetType
@@ -617,29 +615,9 @@ class TimelineController(
         (item.content as? UiContent.Audio)?.let { UnsentVoice.sent(it.filename) }
     }
 
-    fun vote(pollEventId: String, answerId: String) = launchAction { t ->
-        unlessRefused(t, R.string.vote_not_sent) { t.sendPollResponse(pollEventId, listOf(answerId)) }
-    }
+    fun vote(pollEventId: String, answerId: String) = launchAction { it.sendPollResponse(pollEventId, listOf(answerId)) }
 
-    fun endPoll(pollEventId: String) = launchAction { t ->
-        unlessRefused(t, R.string.poll_not_ended) { t.endPoll(pollEventId, Strings.str(R.string.the_poll_has_ended)) }
-    }
-
-    /** Does [send], and takes what it sent out of the library again when the server refuses it: a poll doesn't show that, and it would hold up the chat. */
-    private suspend fun unlessRefused(t: Timeline, what: Int, send: suspend () -> Unit) = kotlinx.coroutines.coroutineScope {
-        val end = async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
-            var id: String? = null
-            session.queueUpdates.first { (chat, u) ->
-                if (chat == room.id() && id == null && u is org.matrix.rustcomponents.sdk.RoomSendQueueUpdate.NewLocalEvent) id = u.transactionId
-                (u is org.matrix.rustcomponents.sdk.RoomSendQueueUpdate.SentEvent && u.transactionId == id) ||
-                    (u is org.matrix.rustcomponents.sdk.RoomSendQueueUpdate.SendError && !u.isRecoverable && u.transactionId == id)
-            }.second
-        }
-        runCatching { send() }.onFailure { end.cancel(); throw it }
-        val refused = end.await() as? org.matrix.rustcomponents.sdk.RoomSendQueueUpdate.SendError ?: return@coroutineScope
-        tellRefused(what, refused.error)
-        t.abortSend(EventOrTransactionId.TransactionId(refused.transactionId), org.matrix.rustcomponents.sdk.SendTarget.Event)
-    }
+    fun endPoll(pollEventId: String) = launchAction { it.endPoll(pollEventId, Strings.str(R.string.the_poll_has_ended)) }
 
     fun createPoll(question: String, answers: List<String>, disclosed: Boolean) = launchAction {
         it.createPoll(question, answers, 1u, if (disclosed) PollKind.DISCLOSED else PollKind.UNDISCLOSED)

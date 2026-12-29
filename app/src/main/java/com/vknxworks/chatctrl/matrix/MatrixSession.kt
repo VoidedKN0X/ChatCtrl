@@ -81,11 +81,6 @@ class MatrixSession(
         return v
     }
 
-    /** What happens to the messages that are being sent, by chat. */
-    val queueUpdates = kotlinx.coroutines.flow.MutableSharedFlow<Pair<String, org.matrix.rustcomponents.sdk.RoomSendQueueUpdate>>(
-        extraBufferCapacity = 256, onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST,
-    )
-
     private val _syncState = MutableStateFlow(SyncServiceState.IDLE)
     val syncState: StateFlow<SyncServiceState> = _syncState.asStateFlow()
 
@@ -217,7 +212,6 @@ class MatrixSession(
         scope.launch { runCatching {
             sentHandle = client.subscribeToSendQueueUpdates(object : org.matrix.rustcomponents.sdk.SendQueueRoomUpdateListener {
                 override fun onUpdate(roomId: String, update: org.matrix.rustcomponents.sdk.RoomSendQueueUpdate) {
-                    queueUpdates.tryEmit(roomId to update)
                     when (update) {
                         is org.matrix.rustcomponents.sdk.RoomSendQueueUpdate.SendError -> sendAgain.failed(roomId, update.isRecoverable)
                         is org.matrix.rustcomponents.sdk.RoomSendQueueUpdate.SentEvent -> sendAgain.sent()

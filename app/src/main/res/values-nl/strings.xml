@@ -713,8 +713,6 @@
     <string name="edit_not_loaded">Het bericht dat je aan het bewerken was, kan niet worden geladen. Als je dit verstuurt, is het een nieuw bericht.</string>
     <string name="delete_not_sent">Het bericht is niet verwijderd.</string>
     <string name="reaction_not_sent">Je reactie is niet verstuurd.</string>
-    <string name="vote_not_sent">Je stem is niet verstuurd.</string>
-    <string name="poll_not_ended">De peiling is niet beëindigd.</string>
     <string name="attach">Bijvoegen</string>
     <string name="photo_or_video">Foto of video</string>
     <string name="poll">Peiling</string>

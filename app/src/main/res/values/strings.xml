@@ -741,8 +741,6 @@
     <string name="edit_not_loaded">The message you were editing can\'t be loaded. If you send this, it\'s a new message.</string>
     <string name="delete_not_sent">The message wasn\'t deleted.</string>
     <string name="reaction_not_sent">Your reaction wasn\'t sent.</string>
-    <string name="vote_not_sent">Your vote wasn\'t sent.</string>
-    <string name="poll_not_ended">The poll wasn\'t ended.</string>
     <string name="attach">Attach</string>
     <string name="photo_or_video">Photo or video</string>
     <string name="poll">Poll</string>

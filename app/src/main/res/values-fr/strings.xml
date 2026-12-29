@@ -711,8 +711,6 @@
     <string name="edit_not_loaded">Le message que vous modifiiez ne peut pas être chargé. Si vous envoyez ceci, ce sera un nouveau message.</string>
     <string name="delete_not_sent">Le message n\'a pas été supprimé.</string>
     <string name="reaction_not_sent">Votre réaction n\'a pas été envoyée.</string>
-    <string name="vote_not_sent">Votre vote n\'a pas été envoyé.</string>
-    <string name="poll_not_ended">Le sondage n\'a pas été terminé.</string>
     <string name="attach">Joindre</string>
     <string name="photo_or_video">Photo ou vidéo</string>
     <string name="poll">Sondage</string>
