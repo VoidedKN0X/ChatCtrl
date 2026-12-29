@@ -182,6 +182,13 @@ fun MainNav(session: MatrixSession) {
             },
         )
     }
+    // Something shared from another app: to the chat list, where a chat is chosen for it. An open chat keeps its draft.
+    val sharing by DeepLinks.share.collectAsStateWithLifecycle()
+    LaunchedEffect(sharing) {
+        if (sharing == null) return@LaunchedEffect
+        paneRoom = null
+        if (nav.currentBackStackEntry?.destination?.route != "home") nav.popBackStack("home", inclusive = false)
+    }
     val openUser by DeepLinks.openUser.collectAsStateWithLifecycle()
     LaunchedEffect(openUser) {
         openUser?.let { DeepLinks.openUser.value = null; nav.navigate("user/${enc(it)}") }

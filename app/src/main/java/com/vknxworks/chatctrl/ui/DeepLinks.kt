@@ -32,6 +32,11 @@ object DeepLinks {
     /** A user from a link, to open their profile. */
     val openUser = MutableStateFlow<String?>(null)
     val share = MutableStateFlow<SharedContent?>(null)
+    /** The [share] the chat list has offered: only a chat opened after that was chosen for it. */
+    var offeredShare: SharedContent? = null
+
+    /** Takes what was shared, for a chat that opens now. Null for one that was open before. */
+    fun takeShare(): SharedContent? = share.value?.takeIf { it === offeredShare }?.also { share.value = null }
 }
 
 /**

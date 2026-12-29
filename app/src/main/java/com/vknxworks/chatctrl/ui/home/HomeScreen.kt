@@ -264,6 +264,11 @@ fun HomeScreen(
             }
             if (!loaded && rooms.isEmpty()) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = Gutter).height(6.dp).clip(RoundedCornerShape(3.dp)), color = CtrlColors.AccentText, trackColor = CtrlColors.ProgressTrack)
             val sharing by com.vknxworks.chatctrl.ui.DeepLinks.share.collectAsStateWithLifecycle()
+            LaunchedEffect(sharing) {
+                // One frame later: a chat that was open when it arrived is gone by then, and can't take it.
+                androidx.compose.runtime.withFrameNanos { }
+                com.vknxworks.chatctrl.ui.DeepLinks.offeredShare = sharing
+            }
             if (sharing != null) {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = Gutter, vertical = 4.dp)

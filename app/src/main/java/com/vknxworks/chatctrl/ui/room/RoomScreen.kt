@@ -306,13 +306,13 @@ fun RoomScreen(
     val composerKey = "${session.userId} $roomId ${threadRootId.orEmpty()}"
     LaunchedEffect(Unit) {
         val before = if (focusEventId == null) openComposers.take(composerKey, page) else null
-        if (before != null && composer.text.isEmpty() && DeepLinks.share.value == null) {
+        if (before != null && composer.text.isEmpty()) {
             composer = before.text
             mode = before.mode
             mentions.clear()
             mentions.addAll(before.mentions)
             staged = before.staged
-        } else if (focusEventId == null && composer.text.isEmpty() && DeepLinks.share.value == null) {
+        } else if (focusEventId == null && composer.text.isEmpty()) {
             room.loadDraft(threadRootId)?.let { d ->
                 val edited = (d.draftType as? org.matrix.rustcomponents.sdk.ComposerDraftType.Edit)?.eventId
                 if (edited != null) {
@@ -366,11 +366,17 @@ fun RoomScreen(
 
     // Something shared from another app waits here for the user to send it.
     LaunchedEffect(Unit) {
-        DeepLinks.share.value?.let { shared ->
-            DeepLinks.share.value = null
-            shared.text?.let { composer = TextFieldValue(it, TextRange(it.length)) }
+        DeepLinks.takeShare()?.let { shared ->
             val files = shared.uris.filter { com.vknxworks.chatctrl.ui.isForeignContentUri(context, it) }
             if (files.isNotEmpty()) staged = files
+            shared.text?.let {
+                // Under what was typed here before. An edit isn't mixed with it.
+                androidx.compose.runtime.snapshotFlow { draftLoaded }.first { loaded -> loaded }
+                val typed = if (mode is ComposerMode.Edit) "" else composer.text
+                if (mode is ComposerMode.Edit) mode = ComposerMode.Normal
+                val text = if (typed.isBlank()) it else typed.trimEnd() + "\n" + it
+                composer = TextFieldValue(text, TextRange(text.length))
+            }
             if (shared.leftOut > 0) {
                 snackbar.showSnackbar(Strings.plural(R.plurals.staging_left_out, shared.leftOut, shared.leftOut, com.vknxworks.chatctrl.ui.MAX_FILES_AT_ONCE))
             }
@@ -935,7 +941,7 @@ fun RoomScreen(
         ) { sticker ->
             pickingSticker = false
             val replyTo = (mode as? ComposerMode.Reply)?.item?.eventId
-            mode = ComposerMode.Normal
+            if (mode !is ComposerMode.Edit) mode = ComposerMode.Normal
             followLatest = true
             scope.launch {
                 if (header?.held == true || vm.sdkRoom?.let { session.hold.holds(it) } == true) {
@@ -1037,7 +1043,8 @@ fun RoomScreen(
                 // One file keeps the single-file path; several go out one per message, in the order shown.
                 if (files.size == 1) timeline.sendAttachment(context, files.first(), caption, replyTo)
                 else timeline.sendAttachments(context, files, caption, replyTo)
-                mode = ComposerMode.Normal
+                // An edit goes on: its text is still in the message box.
+                if (mode !is ComposerMode.Edit) mode = ComposerMode.Normal
                 staged = emptyList()
                 followLatest = true
             },
@@ -1056,7 +1063,7 @@ fun RoomScreen(
                     zoom = loc.zoom,
                     replyTo = (mode as? ComposerMode.Reply)?.item?.eventId,
                 )
-                mode = ComposerMode.Normal
+                if (mode !is ComposerMode.Edit) mode = ComposerMode.Normal
                 followLatest = true
             },
         )
