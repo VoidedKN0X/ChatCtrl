@@ -26,6 +26,9 @@ Not checked on a phone yet.
 ### Changed
 - The line about privacy in the settings names everything ChatCtrl talks to: also your homeserver's sign-in page, its call service during calls, and OpenStreetMap for maps.
 
+### Known
+- Turning the phone on its side or back closes a question that is open, and what you had typed in it is gone, such as a new poll or a new group. The message box keeps its text. The next version repairs this.
+
 ## v2.12.8 (2026-12-28)
 
 Checked before this release was published, with a made-up Matrix server on a computer and a made-up account, without a crash of ChatCtrl. The test builds could reach nothing but that server.
