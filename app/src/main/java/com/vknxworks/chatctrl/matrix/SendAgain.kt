@@ -38,6 +38,18 @@ class SendAgain(
         wake.trySend(Unit)
     }
 
+    /**
+     * The library stops the sending in a chat also after something the server refused, and that can be a reaction or an edit,
+     * where nothing shows it. It keeps what was refused aside, so the rest can go on: at once, or when the connection is back.
+     */
+    suspend fun refused(roomId: String) {
+        if (running.value && now() >= notBefore) runCatching { open(roomId) }
+        else {
+            stopped += roomId
+            wake.trySend(Unit)
+        }
+    }
+
     /** The server has too much to do and asks for [ms] of rest. */
     fun askedToWait(ms: Long) {
         notBefore = maxOf(notBefore, now() + ms.coerceIn(0, MOST_ASKED))

@@ -572,7 +572,6 @@
     <string name="read">Lu</string>
     <string name="sent">Envoyé</string>
     <string name="not_sent_tap_to_retry_hold_for">Non envoyé. Appuyez pour réessayer, maintenez pour les options.</string>
-    <string name="not_sent_others_wait">Non envoyé, et ce que vous écrivez ensuite attend. Appuyez pour réessayer, maintenez pour les options.</string>
     <string name="play">Lire</string>
     <string name="location_3">Position</string>
     <string name="verify_this_device_to_read_this">Vérifiez cet appareil pour lire ce message.</string>
@@ -709,6 +708,8 @@
     <string name="editing">Modification</string>
     <string name="edit_not_sent">Votre modification d\'un message n\'a pas été envoyée.</string>
     <string name="edit_not_loaded">Le message que vous modifiiez ne peut pas être chargé. Si vous envoyez ceci, ce sera un nouveau message.</string>
+    <string name="delete_not_sent">Le message n\'a pas été supprimé.</string>
+    <string name="reaction_not_sent">Votre réaction n\'a pas été envoyée.</string>
     <string name="attach">Joindre</string>
     <string name="photo_or_video">Photo ou vidéo</string>
     <string name="poll">Sondage</string>

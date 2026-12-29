@@ -85,6 +85,8 @@ class TimelineController(
     private val failedHandles = java.util.concurrent.ConcurrentHashMap<String, SendHandle>()
     private val requestedReplies = HashSet<String>()
     private val _refusedEdits = RefusedEdits()
+    /** Refused deletions and reactions that were already taken out. */
+    private val takenOut = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     /** Edits that were refused for good, waiting for a free message box. */
     val refusedEdits: StateFlow<List<RefusedEdit>> = _refusedEdits.waiting
 
@@ -309,7 +311,6 @@ class TimelineController(
         }
 
         var sendError: String? = null
-        var refused = false
         var uploadProgress: Float? = null
         val sendState = e.localSendState
         // Only failed sends keep a handle; one that is sending again or was sent lets its native handle go.
@@ -327,7 +328,6 @@ class TimelineController(
                 e.lazyProvider.getSendHandle()?.let { failedHandles[key] = it }
                 // The reason the SDK gives, shown under the message so a failed send can be explained.
                 sendError = (s.error.toString() + if (s.isRecoverable) " " + Strings.str(R.string.send_error_will_retry) else "").take(400)
-                refused = !s.isRecoverable
                 SendStatus.FAILED
             }
         }
@@ -369,7 +369,6 @@ class TimelineController(
             readBy = e.readReceipts.keys.filter { it != session.userId && it != e.sender },
             shield = shield,
             sendError = sendError,
-            refused = refused,
             uploadProgress = uploadProgress,
             receipts = e.readReceipts.entries
                 .filter { it.key != session.userId && it.key != e.sender }
@@ -379,13 +378,33 @@ class TimelineController(
         if (e.isOwn && eventId != null) {
             val edit = e.editSendState
             if (edit is EventSendState.SendingFailed && !edit.isRecoverable) {
-                if (_refusedEdits.refused(entry, queued = true)) {
-                    val reason = (edit.error as? org.matrix.rustcomponents.sdk.QueueWedgeError.GenericApiError)?.msg.orEmpty()
-                    _error.value = Strings.str(R.string.edit_not_sent) + if (reason.isBlank()) "" else " (${reason.take(200)})"
-                }
+                if (_refusedEdits.refused(entry, queued = true)) tellRefused(R.string.edit_not_sent, edit)
             } else _refusedEdits.goesOn(key)
         }
+        // A refused deletion or reaction would go on looking done.
+        takeOut(e, e.redactionSendState, "delete $key", R.string.delete_not_sent, org.matrix.rustcomponents.sdk.SendTarget.Redaction)
+        e.reactions.forEach { r ->
+            val mine = r.senders.firstOrNull { it.senderId == session.userId } ?: return@forEach
+            takeOut(e, mine.sendState, "react $key ${r.key}", R.string.reaction_not_sent, org.matrix.rustcomponents.sdk.SendTarget.Reaction(r.key))
+        }
         return entry
+    }
+
+    private fun tellRefused(what: Int, state: EventSendState.SendingFailed) {
+        val reason = (state.error as? org.matrix.rustcomponents.sdk.QueueWedgeError.GenericApiError)?.msg.orEmpty()
+        _error.value = Strings.str(what) + if (reason.isBlank()) "" else " (${reason.take(200)})"
+    }
+
+    /** Takes [target] on the message [e] out of the library when the server refused it, once, so the message shows again what the others see. */
+    private fun takeOut(e: EventTimelineItem, state: EventSendState?, key: String, what: Int, target: org.matrix.rustcomponents.sdk.SendTarget) {
+        if (state !is EventSendState.SendingFailed || state.isRecoverable) {
+            takenOut -= key
+            return
+        }
+        if (!takenOut.add(key)) return
+        tellRefused(what, state)
+        val id = e.eventOrTransactionId
+        scope.launch { runCatching { timeline?.abortSend(id, target) } }
     }
 
     private fun mapMessage(type: MessageType, body: String): UiContent = when (type) {

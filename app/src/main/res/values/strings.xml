@@ -602,7 +602,6 @@
     <string name="read">Read</string>
     <string name="sent">Sent</string>
     <string name="not_sent_tap_to_retry_hold_for">Not sent. Tap to retry, hold for options.</string>
-    <string name="not_sent_others_wait">Not sent, and what you write after it waits. Tap to retry, hold for options.</string>
     <string name="play">Play</string>
     <string name="location_3">Location</string>
     <string name="verify_this_device_to_read_this">Verify this device to read this message.</string>
@@ -739,6 +738,8 @@
     <string name="editing">Editing</string>
     <string name="edit_not_sent">Your change to a message wasn\'t sent.</string>
     <string name="edit_not_loaded">The message you were editing can\'t be loaded. If you send this, it\'s a new message.</string>
+    <string name="delete_not_sent">The message wasn\'t deleted.</string>
+    <string name="reaction_not_sent">Your reaction wasn\'t sent.</string>
     <string name="attach">Attach</string>
     <string name="photo_or_video">Photo or video</string>
     <string name="poll">Poll</string>

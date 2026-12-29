@@ -343,7 +343,8 @@ fun RoomScreen(
     }
     // A refused edit comes back into the message box, once that is free: what is being typed there now goes first.
     val refusedEdit = timeline.refusedEdits.collectAsStateWithLifecycle().value.firstOrNull()
-    val boxFree = draftLoaded && composer.text.isEmpty() && mode == ComposerMode.Normal && staged.isEmpty()
+    // Not on a page around a search result: no draft is saved there, so the text would be lost with the page.
+    val boxFree = focusEventId == null && draftLoaded && composer.text.isEmpty() && mode == ComposerMode.Normal && staged.isEmpty()
     LaunchedEffect(refusedEdit, boxFree) {
         val edit = refusedEdit ?: return@LaunchedEffect
         if (!boxFree) return@LaunchedEffect

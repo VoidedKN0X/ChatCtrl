@@ -213,7 +213,8 @@ class MatrixSession(
             sentHandle = client.subscribeToSendQueueUpdates(object : org.matrix.rustcomponents.sdk.SendQueueRoomUpdateListener {
                 override fun onUpdate(roomId: String, update: org.matrix.rustcomponents.sdk.RoomSendQueueUpdate) {
                     when (update) {
-                        is org.matrix.rustcomponents.sdk.RoomSendQueueUpdate.SendError -> sendAgain.failed(roomId, update.isRecoverable)
+                        is org.matrix.rustcomponents.sdk.RoomSendQueueUpdate.SendError ->
+                            if (update.isRecoverable) sendAgain.failed(roomId, passing = true) else scope.launch { sendAgain.refused(roomId) }
                         is org.matrix.rustcomponents.sdk.RoomSendQueueUpdate.SentEvent -> sendAgain.sent()
                         is org.matrix.rustcomponents.sdk.RoomSendQueueUpdate.NewLocalEvent -> scope.launch { sendAgain.written(roomId) }
                         else -> {}
