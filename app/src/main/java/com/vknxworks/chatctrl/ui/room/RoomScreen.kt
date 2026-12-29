@@ -186,7 +186,17 @@ private sealed interface ComposerMode {
     data class Edit(val item: TimelineEntry.Message) : ComposerMode
 }
 
-private class ComposerNow(val text: TextFieldValue, val mode: ComposerMode, val mentions: List<String>, val staged: List<Uri>)
+private class ComposerNow(
+    val text: TextFieldValue, val mode: ComposerMode, val mentions: List<String>,
+    val staged: List<Uri>, val caption: String, val poll: PollDraft?,
+)
+
+/** A poll being written. */
+private class PollDraft {
+    var question by mutableStateOf("")
+    val answers = mutableStateListOf("", "")
+    var disclosed by mutableStateOf(true)
+}
 
 private val openComposers = OpenComposers<ComposerNow>()
 
@@ -257,13 +267,14 @@ fun RoomScreen(
     var reporting by remember { mutableStateOf<TimelineEntry.Message?>(null) }
     var source by remember { mutableStateOf<String?>(null) }
     var attachMenu by remember { mutableStateOf(false) }
-    var creatingPoll by remember { mutableStateOf(false) }
+    var newPoll by remember { mutableStateOf<PollDraft?>(null) }
     var pickingLocation by remember { mutableStateOf(false) }
     var viewingLocation by remember { mutableStateOf<UiContent.Location?>(null) }
     /** The timeline row of the location on the map, so a live location's map follows its new positions. */
     var viewingLocationKey by remember { mutableStateOf<String?>(null) }
     /** Files picked or shared in one go, waiting in the staging dialog to be checked and sent (in this order). */
     var staged by remember { mutableStateOf<List<Uri>>(emptyList()) }
+    var caption by remember { mutableStateOf("") }
     var pickingSticker by remember { mutableStateOf(false) }
     val stickers = remember { com.vknxworks.chatctrl.matrix.StickerService(session) }
     var suspiciousLink by remember { mutableStateOf<Pair<String, String>?>(null) }
@@ -306,12 +317,14 @@ fun RoomScreen(
     val composerKey = "${session.userId} $roomId ${threadRootId.orEmpty()}"
     LaunchedEffect(Unit) {
         val before = if (focusEventId == null) openComposers.take(composerKey, page) else null
+        if (before != null && newPoll == null) newPoll = before.poll
         if (before != null && composer.text.isEmpty()) {
             composer = before.text
             mode = before.mode
             mentions.clear()
             mentions.addAll(before.mentions)
             staged = before.staged
+            caption = before.caption
         } else if (focusEventId == null && composer.text.isEmpty()) {
             room.loadDraft(threadRootId)?.let { d ->
                 val edited = (d.draftType as? org.matrix.rustcomponents.sdk.ComposerDraftType.Edit)?.eventId
@@ -356,7 +369,7 @@ fun RoomScreen(
         timeline.isBack(edit)
     }
     androidx.compose.runtime.SideEffect {
-        if (draftLoaded && focusEventId == null) openComposers.shows(composerKey, page, ComposerNow(composer, mode, mentions.toList(), staged))
+        if (draftLoaded && focusEventId == null) openComposers.shows(composerKey, page, ComposerNow(composer, mode, mentions.toList(), staged, caption, newPoll))
     }
     LaunchedEffect(pendingReplyId, entries) {
         val id = pendingReplyId ?: return@LaunchedEffect
@@ -752,7 +765,7 @@ fun RoomScreen(
                             com.vknxworks.chatctrl.ui.lock.AppLock.expectReturn()
                             pickGif.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.SingleMimeType("image/gif")))
                         },
-                        onPoll = { attachMenu = false; creatingPoll = true },
+                        onPoll = { attachMenu = false; newPoll = PollDraft() },
                         onLocation = { attachMenu = false; pickingLocation = true },
                         recording = recording,
                         // Read inside the recording bar only, so a new level sample redraws that bar, not the whole chat.
@@ -1053,9 +1066,14 @@ fun RoomScreen(
             uris = staged,
             maxUploadSize = maxUploadSize,
             replying = mode is ComposerMode.Reply,
-            onRemove = { i -> staged = com.vknxworks.chatctrl.matrix.AttachmentPlan.removeAt(staged, i) },
-            onCancel = { staged = emptyList() },
-            onSend = { caption ->
+            caption = caption,
+            onCaption = { caption = it },
+            onRemove = { i ->
+                staged = com.vknxworks.chatctrl.matrix.AttachmentPlan.removeAt(staged, i)
+                if (staged.isEmpty()) caption = ""
+            },
+            onCancel = { staged = emptyList(); caption = "" },
+            onSend = {
                 val files = staged
                 val replyTo = (mode as? ComposerMode.Reply)?.item?.eventId
                 // One file keeps the single-file path; several go out one per message, in the order shown.
@@ -1064,6 +1082,7 @@ fun RoomScreen(
                 // An edit goes on: its text is still in the message box.
                 if (mode !is ComposerMode.Edit) mode = ComposerMode.Normal
                 staged = emptyList()
+                caption = ""
                 followLatest = true
             },
         )
@@ -1109,8 +1128,8 @@ fun RoomScreen(
         )
     }
 
-    if (creatingPoll) {
-        PollDialog(onDismiss = { creatingPoll = false }, onCreate = { q, answers, disclosed -> timeline.createPoll(q, answers, disclosed); creatingPoll = false })
+    newPoll?.let { draft ->
+        PollDialog(draft, onDismiss = { newPoll = null }, onCreate = { q, answers, disclosed -> timeline.createPoll(q, answers, disclosed); newPoll = null })
     }
 }
 
@@ -1378,29 +1397,27 @@ private fun previewOf(item: TimelineEntry.Message): String = when (val c = item.
 }
 
 @Composable
-private fun PollDialog(onDismiss: () -> Unit, onCreate: (String, List<String>, Boolean) -> Unit) {
-    var question by remember { mutableStateOf("") }
-    val answers = remember { mutableStateListOf("", "") }
-    var disclosed by remember { mutableStateOf(true) }
+private fun PollDialog(draft: PollDraft, onDismiss: () -> Unit, onCreate: (String, List<String>, Boolean) -> Unit) {
+    val answers = draft.answers
     CtrlDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.create_poll)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                CtrlTextField(question, { question = it }, label = { Text(stringResource(R.string.question)) }, modifier = Modifier.fillMaxWidth())
+                CtrlTextField(draft.question, { draft.question = it }, label = { Text(stringResource(R.string.question)) }, modifier = Modifier.fillMaxWidth())
                 answers.forEachIndexed { i, a ->
                     CtrlTextField(a, { answers[i] = it }, label = { Text(stringResource(R.string.option, i + 1)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 }
                 if (answers.size < 20) TextButton(onClick = { answers.add("") }) { Text(stringResource(R.string.add_option)) }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = disclosed, onCheckedChange = { disclosed = it })
+                    Checkbox(checked = draft.disclosed, onCheckedChange = { draft.disclosed = it })
                     Text(stringResource(R.string.show_results_while_voting))
                 }
             }
         },
         confirmButton = {
-            val valid = question.isNotBlank() && answers.count { it.isNotBlank() } >= 2
-            TextButton(enabled = valid, onClick = { onCreate(question.trim(), answers.filter { it.isNotBlank() }.map { it.trim() }, disclosed) }) { Text(stringResource(R.string.create)) }
+            val valid = draft.question.isNotBlank() && answers.count { it.isNotBlank() } >= 2
+            TextButton(enabled = valid, onClick = { onCreate(draft.question.trim(), answers.filter { it.isNotBlank() }.map { it.trim() }, draft.disclosed) }) { Text(stringResource(R.string.create)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.lock_cancel)) } },
     )

@@ -218,7 +218,13 @@ fun MainNav(session: MatrixSession) {
         }
     }
 
-    val host: @Composable () -> Unit = { MainHost(nav, session, wide, paneRoom, { paneRoom = it }, { showRoom(it) }, { media = it }, { media }, ::selectTab) }
+    // One host for both layouts: when the phone turns, the pages move as they are, with what is typed and open in them.
+    // What depends on the layout comes in as a parameter, so it is never the one of the first layout.
+    val host = remember(nav, session) {
+        androidx.compose.runtime.movableContentOf { wideNow: Boolean, open: (String) -> Unit, select: (Int) -> Unit ->
+            MainHost(nav, session, wideNow, paneRoom, { paneRoom = it }, open, { media = it }, { media }, select)
+        }
+    }
     if (wide) {
         Row(Modifier.fillMaxSize().pulseBackground().windowInsetsPadding(sideInsets())) {
             NavigationRail(
@@ -244,10 +250,10 @@ fun MainNav(session: MatrixSession) {
                 }
                 Spacer(Modifier.weight(1f))
             }
-            androidx.compose.foundation.layout.Box(Modifier.weight(1f).fillMaxHeight()) { host() }
+            androidx.compose.foundation.layout.Box(Modifier.weight(1f).fillMaxHeight()) { host(wide, { showRoom(it) }, ::selectTab) }
         }
     } else {
-        PhoneShell(showTabs = tabIndex >= 0, selectedIndex = tabIndex, onSelect = ::selectTab, content = host)
+        PhoneShell(showTabs = tabIndex >= 0, selectedIndex = tabIndex, onSelect = ::selectTab) { host(wide, { showRoom(it) }, ::selectTab) }
     }
 
     linkError?.let {
@@ -358,23 +364,26 @@ private fun MainHost(
 ) {
     NavHost(nav, startDestination = "home") {
         composable("home") {
-            val home: @Composable (Modifier) -> Unit = { modifier ->
-                androidx.compose.foundation.layout.Box(modifier) {
-                    HomeScreen(
-                        session,
-                        onOpenRoom = { showRoom(it) },
-                        onNewChat = { nav.go("newchat") },
-                        onProfile = { nav.go("you") },
-                        onSecurity = { nav.go("security") },
-                        selectedRoomId = if (wide) paneRoom else null,
-                    )
+            // The list too stays as it is, alone or beside a chat: the search, the filter, the place in it.
+            val home = remember {
+                androidx.compose.runtime.movableContentOf { modifier: Modifier, open: (String) -> Unit, selected: String? ->
+                    androidx.compose.foundation.layout.Box(modifier) {
+                        HomeScreen(
+                            session,
+                            onOpenRoom = open,
+                            onNewChat = { nav.go("newchat") },
+                            onProfile = { nav.go("you") },
+                            onSecurity = { nav.go("security") },
+                            selectedRoomId = selected,
+                        )
+                    }
                 }
             }
             if (!wide) {
-                home(Modifier.fillMaxSize())
+                home(Modifier.fillMaxSize(), showRoom, null)
             } else {
                 Row(Modifier.fillMaxSize()) {
-                    home(Modifier.width(if (LocalConfiguration.current.screenWidthDp >= 840) 380.dp else 320.dp).fillMaxHeight())
+                    home(Modifier.width(if (LocalConfiguration.current.screenWidthDp >= 840) 380.dp else 320.dp).fillMaxHeight(), showRoom, paneRoom)
                     VerticalDivider(color = CtrlColors.Divider)
                     androidx.compose.foundation.layout.Box(Modifier.weight(1f).fillMaxHeight()) {
                         val id = paneRoom

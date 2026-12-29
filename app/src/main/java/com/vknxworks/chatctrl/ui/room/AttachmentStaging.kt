@@ -38,7 +38,6 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -122,16 +121,17 @@ internal fun AttachmentStagingDialog(
     uris: List<Uri>,
     maxUploadSize: Long?,
     replying: Boolean,
+    caption: String,
+    onCaption: (String) -> Unit,
     onRemove: (Int) -> Unit,
     onCancel: () -> Unit,
-    onSend: (caption: String) -> Unit,
+    onSend: () -> Unit,
 ) {
     val context = LocalContext.current
     val infos = remember { mutableStateMapOf<Uri, StagedInfo>() }
     LaunchedEffect(uris) {
         uris.forEach { u -> if (u !in infos) infos[u] = loadStagedInfo(context, u) }
     }
-    var caption by rememberSaveable { mutableStateOf("") }
     val count = uris.size
     val tooBig = uris.count { AttachmentPlan.tooBig(infos[it]?.size, maxUploadSize) }
 
@@ -192,7 +192,7 @@ internal fun AttachmentStagingDialog(
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
                     )
                 }
-                CtrlTextField(caption, { caption = it }, label = { Text(stringResource(R.string.caption_optional)) }, modifier = Modifier.fillMaxWidth())
+                CtrlTextField(caption, onCaption, label = { Text(stringResource(R.string.caption_optional)) }, modifier = Modifier.fillMaxWidth())
                 if (count > 1) {
                     Text(
                         stringResource(if (replying) R.string.staging_first_gets_caption_and_reply else R.string.staging_first_gets_caption),
@@ -202,7 +202,7 @@ internal fun AttachmentStagingDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSend(caption) }, enabled = count > 0 && tooBig == 0) {
+            TextButton(onClick = onSend, enabled = count > 0 && tooBig == 0) {
                 Text(if (count == 1) stringResource(R.string.send) else pluralStringResource(R.plurals.staging_send_n, count, count))
             }
         },
