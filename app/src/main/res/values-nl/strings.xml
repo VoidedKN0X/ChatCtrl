@@ -709,6 +709,8 @@
     <string name="invited_you_to_join">%1$s heeft je uitgenodigd om lid te worden.</string>
     <string name="replying_to">Antwoord aan %1$s</string>
     <string name="editing">Bewerken</string>
+    <string name="edit_not_sent">Je wijziging van een bericht is niet verstuurd.</string>
+    <string name="edit_not_loaded">Het bericht dat je aan het bewerken was, kan niet worden geladen. Als je dit verstuurt, is het een nieuw bericht.</string>
     <string name="attach">Bijvoegen</string>
     <string name="photo_or_video">Foto of video</string>
     <string name="poll">Peiling</string>

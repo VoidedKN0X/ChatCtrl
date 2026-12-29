@@ -737,6 +737,8 @@
     <string name="invited_you_to_join">%1$s invited you to join.</string>
     <string name="replying_to">Replying to %1$s</string>
     <string name="editing">Editing</string>
+    <string name="edit_not_sent">Your change to a message wasn\'t sent.</string>
+    <string name="edit_not_loaded">The message you were editing can\'t be loaded. If you send this, it\'s a new message.</string>
     <string name="attach">Attach</string>
     <string name="photo_or_video">Photo or video</string>
     <string name="poll">Poll</string>

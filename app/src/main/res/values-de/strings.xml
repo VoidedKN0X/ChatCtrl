@@ -707,6 +707,8 @@
     <string name="invited_you_to_join">%1$s hat dich zum Beitreten eingeladen.</string>
     <string name="replying_to">Antwort an %1$s</string>
     <string name="editing">Bearbeiten</string>
+    <string name="edit_not_sent">Deine Änderung an einer Nachricht wurde nicht gesendet.</string>
+    <string name="edit_not_loaded">Die Nachricht, die du bearbeitet hast, kann nicht geladen werden. Wenn du das sendest, ist es eine neue Nachricht.</string>
     <string name="attach">Anhängen</string>
     <string name="photo_or_video">Foto oder Video</string>
     <string name="poll">Umfrage</string>

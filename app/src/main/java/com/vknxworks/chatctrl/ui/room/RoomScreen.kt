@@ -336,9 +336,23 @@ fun RoomScreen(
         if (composer.text.isEmpty()) {
             composer = TextFieldValue(text, TextRange(text.length))
             if (item != null) mode = ComposerMode.Edit(item)
+            else scope.launch { snackbar.showSnackbar(Strings.str(R.string.edit_not_loaded), duration = androidx.compose.material3.SnackbarDuration.Long) }
         }
         pendingEdit = null
         draftLoaded = true
+    }
+    // A refused edit comes back into the message box, once that is free: what is being typed there now goes first.
+    val refusedEdit = timeline.refusedEdits.collectAsStateWithLifecycle().value.firstOrNull()
+    val boxFree = draftLoaded && composer.text.isEmpty() && mode == ComposerMode.Normal && staged.isEmpty()
+    LaunchedEffect(refusedEdit, boxFree) {
+        val edit = refusedEdit ?: return@LaunchedEffect
+        if (!boxFree) return@LaunchedEffect
+        if (edit.queued) return@LaunchedEffect timeline.takeBack(edit)
+        composer = TextFieldValue(edit.text, TextRange(edit.text.length))
+        mentions.clear()
+        mentions.addAll(edit.mentions)
+        mode = ComposerMode.Edit(edit.item)
+        timeline.isBack(edit)
     }
     androidx.compose.runtime.SideEffect {
         if (draftLoaded && focusEventId == null) openComposers.shows(composerKey, page, ComposerNow(composer, mode, mentions.toList(), staged))

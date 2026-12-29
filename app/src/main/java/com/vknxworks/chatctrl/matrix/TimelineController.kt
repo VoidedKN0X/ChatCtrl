@@ -84,6 +84,9 @@ class TimelineController(
     // Written by the diff collector and read by retry/cancel in other coroutines on the IO pool.
     private val failedHandles = java.util.concurrent.ConcurrentHashMap<String, SendHandle>()
     private val requestedReplies = HashSet<String>()
+    private val _refusedEdits = RefusedEdits()
+    /** Edits that were refused for good, waiting for a free message box. */
+    val refusedEdits: StateFlow<List<RefusedEdit>> = _refusedEdits.waiting
 
     private val _entries = MutableStateFlow<List<TimelineEntry>>(emptyList())
     /** Oldest first. */
@@ -343,7 +346,7 @@ class TimelineController(
             }
         }
 
-        return TimelineEntry.Message(
+        val entry = TimelineEntry.Message(
             key = key,
             eventId = eventId,
             transactionId = txnId,
@@ -373,6 +376,16 @@ class TimelineController(
                 .map { ReceiptUi(it.key, it.value.timestamp?.toLong()) }
                 .sortedByDescending { it.timestamp ?: 0L },
         )
+        if (e.isOwn && eventId != null) {
+            val edit = e.editSendState
+            if (edit is EventSendState.SendingFailed && !edit.isRecoverable) {
+                if (_refusedEdits.refused(entry, queued = true)) {
+                    val reason = (edit.error as? org.matrix.rustcomponents.sdk.QueueWedgeError.GenericApiError)?.msg.orEmpty()
+                    _error.value = Strings.str(R.string.edit_not_sent) + if (reason.isBlank()) "" else " (${reason.take(200)})"
+                }
+            } else _refusedEdits.goesOn(key)
+        }
+        return entry
     }
 
     private fun mapMessage(type: MessageType, body: String): UiContent = when (type) {
@@ -504,12 +517,35 @@ class TimelineController(
 
     fun edit(item: TimelineEntry.Message, text: String, mentions: List<String>) = launchAction { t ->
         val id = item.id() ?: return@launchAction
-        val content = messageEventContentFromMarkdown(text).withMentions(Mentions(mentions.distinct(), false))
-        t.edit(id, EditedContent.RoomMessage(content))
+        // Text sent as the edit of a picture or a file would take its place. It can only be the caption.
+        val media = item.content is UiContent.Image || item.content is UiContent.Video || item.content is UiContent.Audio || item.content is UiContent.File
+        _refusedEdits.sending(item.key, text, mentions)
+        runCatching {
+            if (media) t.edit(id, EditedContent.MediaCaption(text.ifBlank { null }, null, null))
+            else t.edit(id, EditedContent.RoomMessage(messageEventContentFromMarkdown(text).withMentions(Mentions(mentions.distinct(), false))))
+        }.onFailure {
+            // Not even queued, so it can't go out later.
+            if (it !is kotlinx.coroutines.CancellationException) _refusedEdits.refused(item, queued = false)
+            throw it
+        }
     }
+
+    /** Takes a refused edit out of the library, so the message shows again what the others see. Its text then waits in [refusedEdits]. */
+    fun takeBack(edit: RefusedEdit) {
+        scope.launch {
+            _refusedEdits.takeBack(edit) {
+                val id = edit.item.id()
+                id != null && runCatching { timeline?.abortSend(id, org.matrix.rustcomponents.sdk.SendTarget.Edit) }.getOrNull() == true
+            }
+        }
+    }
+
+    /** The text of a refused edit is back in the message box. */
+    fun isBack(edit: RefusedEdit) = _refusedEdits.done(edit.item.key)
 
     fun editCaption(item: TimelineEntry.Message, caption: String) = launchAction { t ->
         val id = item.id() ?: return@launchAction
+        _refusedEdits.sending(item.key, caption, emptyList())
         t.edit(id, EditedContent.MediaCaption(caption.ifBlank { null }, null, null))
     }
 
