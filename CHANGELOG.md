@@ -12,6 +12,8 @@ Not checked on a phone yet.
 - **Sharing something into ChatCtrl always shows where to choose the chat.** With a chat open nothing seemed to happen: the list to choose from only came after you went back yourself. If ChatCtrl was locked meanwhile, the chat that was open took the file.
 - **A half-typed message stays when you share something into its chat.** It was lost. A shared text now goes under it.
 - **An edit you started stays an edit when you send a file, a sticker or a location in between.** Its text would have gone out as a new message.
+- **An edit that the server refuses no longer looks sent.** The message showed the new text with a tick, while the others never got it. Now ChatCtrl says so, the message shows its old text again, and what you typed is back in the message box.
+- When ChatCtrl can't load the message you were editing, it says that sending makes a new message.
 - **When the phone changes between light and dark, the page stays as it is.** Until now it started again, and what you had typed in a form was gone: a new group, a poll, a recovery key.
 - **Every question can be read to its end with large text or with the phone on its side.** Title and words scroll together, the question is wider, and long buttons stand under each other.
 - The notice about settings that can't be read looks like ChatCtrl's other questions.
