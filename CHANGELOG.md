@@ -31,6 +31,7 @@ Not checked on a phone yet.
 
 ### Known
 - In an open chat, questions without a text to type, such as the one before deleting a message, close when the phone turns.
+- An edit you begin while your message is still waiting to be sent comes back as a new message if you leave the chat before it's sent.
 
 ## v2.12.8 (2026-12-28)
 
