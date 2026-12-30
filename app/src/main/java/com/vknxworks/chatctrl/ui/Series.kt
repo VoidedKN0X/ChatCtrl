@@ -229,7 +229,9 @@ fun GroupRow(
     showChevron: Boolean = false,
     enabled: Boolean = true,
     onClick: (() -> Unit)? = null,
-    subtitleMaxLines: Int = 4,
+    titleMaxLines: Int = 6,
+    // Explanations are read to their end, also in long translations and large text; only runaway text is cut.
+    subtitleMaxLines: Int = 10,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     GroupDivider()
@@ -248,7 +250,7 @@ fun GroupRow(
             Spacer(Modifier.width(14.dp))
         }
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = titleColor, maxLines = 4, overflow = TextOverflow.Ellipsis)
+            Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = titleColor, maxLines = titleMaxLines, overflow = TextOverflow.Ellipsis)
             if (!subtitle.isNullOrBlank()) {
                 Text(
                     subtitle,
@@ -277,8 +279,8 @@ fun GroupSwitch(
     enabled: Boolean = true,
     onChange: (Boolean) -> Unit,
 ) {
-    // A switch's explanation is read before turning it on or off: never cut short (large text, long translations).
-    GroupRow(title, subtitle, icon, enabled = enabled, onClick = { onChange(!checked) }, subtitleMaxLines = Int.MAX_VALUE) {
+    // A switch's name and explanation are read before turning it on or off: never cut short (large text, long translations).
+    GroupRow(title, subtitle, icon, enabled = enabled, onClick = { onChange(!checked) }, titleMaxLines = Int.MAX_VALUE, subtitleMaxLines = Int.MAX_VALUE) {
         CtrlSwitch(checked, onCheckedChange = onChange, enabled = enabled)
     }
 }
