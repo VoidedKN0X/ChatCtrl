@@ -186,6 +186,24 @@ private sealed interface ComposerMode {
     data class Edit(val item: TimelineEntry.Message) : ComposerMode
 }
 
+private const val EDIT = "edit "
+private const val REPLY = "reply "
+
+/** Which message an edit or a reply is for, as text; empty for a new message. */
+private fun ComposerMode.saved(): String = when (this) {
+    // Without an id (not sent yet when the edit began) it's still an edit; its message won't be found, so nothing goes out as a new one.
+    is ComposerMode.Edit -> EDIT + item.eventId.orEmpty()
+    is ComposerMode.Reply -> item.eventId?.let { REPLY + it }.orEmpty()
+    ComposerMode.Normal -> ""
+}
+
+/** From [saved] or a draft. The message itself may not be loaded yet, or be far back. */
+private fun savedMode(saved: String, text: String): ComposerMode = when {
+    saved.startsWith(EDIT) -> ComposerMode.Edit(com.vknxworks.chatctrl.matrix.standIn(saved.removePrefix(EDIT), text, own = true))
+    saved.startsWith(REPLY) -> ComposerMode.Reply(com.vknxworks.chatctrl.matrix.standIn(saved.removePrefix(REPLY), "", own = false))
+    else -> ComposerMode.Normal
+}
+
 private class ComposerNow(
     val text: TextFieldValue, val mode: ComposerMode, val mentions: List<String>,
     val staged: List<Uri>, val caption: String, val poll: PollDraft?, val question: TextQuestion?,
@@ -266,6 +284,8 @@ fun RoomScreen(
     var islandHeight by remember { mutableStateOf(88.dp) }
     var composer by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue("")) }
     var mode by remember { mutableStateOf<ComposerMode>(ComposerMode.Normal) }
+    /** What the text in the box belongs to, for when Android brings that text back: see [ComposerMode.saved]. Null: not known. */
+    var belongsTo by rememberSaveable { mutableStateOf<String?>(null) }
     // Replying (by swipe or from the menu) puts the cursor in the message box and opens the keyboard.
     val composerFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     LaunchedEffect(mode) { if (mode is ComposerMode.Reply) runCatching { composerFocus.requestFocus() } }
@@ -330,7 +350,7 @@ fun RoomScreen(
     val composerKey = "${session.userId} $roomId ${threadRootId.orEmpty()}"
     LaunchedEffect(Unit) {
         val before = if (focusEventId == null) openComposers.take(composerKey, page) else null
-        // Not empty when Android brought it back, after the app lock or a new start: the text alone, not what it belongs to.
+        // Not empty when Android brought it back, after the app lock or a new start. What it belongs to is in belongsTo.
         val kept = composer.text
         if (before != null) {
             if (newPoll == null) newPoll = before.poll
@@ -343,16 +363,18 @@ fun RoomScreen(
             mentions.addAll(before.mentions)
             staged = before.staged
             caption = before.caption
+        } else if (kept.isNotEmpty() && belongsTo != null) {
+            mode = savedMode(belongsTo.orEmpty(), kept)
         } else if (focusEventId == null) {
             // Until this is read the box takes no typing and Send does nothing (see draftLoaded): the text could be an edit,
             // which must never go out as a new message. If the draft can't be read (the library fails, or doesn't answer in
-            // time), what the text belongs to isn't known: then it stays as the text of a new message.
+            // time), there is nothing to bring back but a text from an older version, and that stays as a new message.
             kotlinx.coroutines.withTimeoutOrNull(3_000) { room.loadDraft(threadRootId) }?.let { d ->
                 if (kept.isEmpty()) composer = TextFieldValue(d.plainText, TextRange(d.plainText.length))
                 // The message itself may not be loaded yet, or be far back.
                 when (val type = d.draftType) {
-                    is org.matrix.rustcomponents.sdk.ComposerDraftType.Edit -> mode = ComposerMode.Edit(com.vknxworks.chatctrl.matrix.standIn(type.eventId, composer.text, own = true))
-                    is org.matrix.rustcomponents.sdk.ComposerDraftType.Reply -> mode = ComposerMode.Reply(com.vknxworks.chatctrl.matrix.standIn(type.eventId, "", own = false))
+                    is org.matrix.rustcomponents.sdk.ComposerDraftType.Edit -> mode = savedMode(EDIT + type.eventId, composer.text)
+                    is org.matrix.rustcomponents.sdk.ComposerDraftType.Reply -> mode = savedMode(REPLY + type.eventId, "")
                     else -> Unit
                 }
             }
@@ -374,12 +396,20 @@ fun RoomScreen(
         timeline.isBack(edit)
     }
     androidx.compose.runtime.SideEffect {
+        if (draftLoaded) belongsTo = mode.saved()
         if (draftLoaded && focusEventId == null) openComposers.shows(composerKey, page, ComposerNow(composer, mode, mentions.toList(), staged, caption, newPoll, question))
     }
     // The message a draft belongs to, once it is loaded.
     LaunchedEffect(mode, entries) {
         val waiting = when (val m = mode) { is ComposerMode.Edit -> m.item; is ComposerMode.Reply -> m.item; ComposerMode.Normal -> null }
-        if (waiting?.isStandIn != true) return@LaunchedEffect
+        if (waiting == null) return@LaunchedEffect
+        // Sent meanwhile: now it has an id.
+        if (waiting.eventId == null) {
+            (entries.firstOrNull { it.key == waiting.key } as? TimelineEntry.Message)?.takeIf { it.eventId != null }?.let {
+                mode = if (mode is ComposerMode.Edit) ComposerMode.Edit(it) else ComposerMode.Reply(it)
+            }
+        }
+        if (!waiting.isStandIn) return@LaunchedEffect
         (entries.firstOrNull { it is TimelineEntry.Message && it.eventId == waiting.eventId } as? TimelineEntry.Message)?.let {
             mode = if (mode is ComposerMode.Edit) ComposerMode.Edit(it) else ComposerMode.Reply(it)
         }
@@ -502,6 +532,23 @@ fun RoomScreen(
     val pickGif = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(com.vknxworks.chatctrl.ui.MAX_FILES_AT_ONCE)) { uris -> picked(uris) }
 
     val egg = rememberEgg()
+    var loadingEdited by remember { mutableStateOf(false) }
+    var editLoaded by remember { mutableStateOf<TimelineEntry.Message?>(null) }
+    fun loadThenSend(eventId: String) {
+        if (loadingEdited) return
+        loadingEdited = true
+        scope.launch {
+            launch { snackbar.showSnackbar(Strings.str(R.string.loading)) }
+            runCatching { timeline.loadBackTo(eventId) ?: throw com.vknxworks.chatctrl.matrix.EditNotLoadedException() }
+                .onSuccess { loadingEdited = false; editLoaded = it }
+                .onFailure {
+                    if (it is kotlinx.coroutines.CancellationException) throw it
+                    loadingEdited = false
+                    snackbar.currentSnackbarData?.dismiss()
+                    snackbar.showSnackbar(it.userMessage())
+                }
+        }
+    }
     fun send() {
         if (!draftLoaded) return
         // Easter eggs, as in Element: /shrug and /tableflip put their face in front of the message.
@@ -513,6 +560,9 @@ fun RoomScreen(
         }.trim()
         if (raw.startsWith("/tableflip")) egg.fire(null, EggKind.Confetti)
         if (text.isEmpty()) return
+        // The message of an edit from a draft can be far back. The text stays in the box, as an edit, until it's loaded:
+        // so it is still there when the chat is left, the phone turns, or the connection goes away meanwhile.
+        (mode as? ComposerMode.Edit)?.item?.takeIf { it.isStandIn }?.let { return loadThenSend(it.eventId.orEmpty()) }
         val usedMentions = mentions.filter { id -> composer.text.contains(id) }
         when (val m = mode) {
             is ComposerMode.Edit -> timeline.edit(m.item, text, usedMentions)
@@ -526,6 +576,15 @@ fun RoomScreen(
         room.onComposerChanged("")
         followLatest = true
         scope.launch { listState.animateScrollToItem(0) }
+    }
+
+    // Loaded: goes out now, if the box still holds that edit.
+    LaunchedEffect(editLoaded) {
+        val item = editLoaded ?: return@LaunchedEffect
+        editLoaded = null
+        if ((mode as? ComposerMode.Edit)?.item?.eventId != item.eventId) return@LaunchedEffect
+        mode = ComposerMode.Edit(item)
+        send()
     }
 
     val pollsBusy by timeline.pollsBusy.collectAsStateWithLifecycle()

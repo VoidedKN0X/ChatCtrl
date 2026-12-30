@@ -542,15 +542,11 @@ class TimelineController(
         if (replyTo != null) t.sendReply(content, replyTo) else t.send(content)
     }
 
-    fun edit(message: TimelineEntry.Message, text: String, mentions: List<String>) = launchAction { t ->
-        var item = message
+    fun edit(item: TimelineEntry.Message, text: String, mentions: List<String>) = launchAction { t ->
         _refusedEdits.sending(item.key, text, mentions)
         runCatching {
-            if (item.isStandIn) {
-                item = loadBackTo(t, item.eventId.orEmpty()) ?: throw EditNotLoadedException()
-                _refusedEdits.sending(item.key, text, mentions)
-            }
-            val id = item.id() ?: return@launchAction
+            // A stand-in doesn't say whether it is a text or a caption: first [loadBackTo].
+            val id = item.id()?.takeUnless { item.isStandIn } ?: throw EditNotLoadedException()
             // Text sent as the edit of a picture or a file would take its place. It can only be the caption.
             val media = item.content is UiContent.Image || item.content is UiContent.Video || item.content is UiContent.Audio || item.content is UiContent.File
             if (media) t.edit(id, EditedContent.MediaCaption(text.ifBlank { null }, null, null))
@@ -563,7 +559,8 @@ class TimelineController(
     }
 
     /** The message with [eventId], for which older messages are loaded until it's there. Null when it doesn't turn up. */
-    private suspend fun loadBackTo(t: Timeline, eventId: String): TimelineEntry.Message? {
+    suspend fun loadBackTo(eventId: String): TimelineEntry.Message? {
+        val t = timeline?.takeIf { eventId.isNotEmpty() } ?: return null
         fun find() = _entries.value.firstOrNull { it is TimelineEntry.Message && it.eventId == eventId } as? TimelineEntry.Message
         var start = false
         repeat(60) {
