@@ -24,6 +24,7 @@ Not checked on a phone yet.
 - **The same when the phone turns:** open questions, what is typed in them, and the search and the filter of the chat list stay. In an open chat a poll you are writing, a caption and the reason of a report stay too.
 - **A voice message goes on recording when you turn the phone.** The screen keeps its direction until you send or discard it. On tablets and unfolded phones Android may turn it all the same, and then the recording ends.
 - **Every question can be read to its end with large text or with the phone on its side.** Title and words scroll together, the question is wider, and long buttons stand under each other.
+- Explanations under settings, such as the one about the battery, are no longer cut short with "…".
 - The notice about settings that can't be read looks like ChatCtrl's other questions.
 
 ### Changed
