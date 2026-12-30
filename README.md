@@ -48,6 +48,7 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks.
 - **Hide in screenshots** and **Hide in recent apps**, two separate switches, both off by default
 - **English, Dutch, French and German**, following the phone's language
 - **The Ctrl series layout**: **Chats** and **Explore** tabs on a floating glass tab bar (a side rail on tablets), and your profile picture at the top right opens the **You** page with your account, **Settings** and **About**
+- **Short vibrations** when you switch tabs, flip a switch or type your PIN; a firmer one when you swipe a message to reply, double-tap one to react and after a wrong PIN. They are Android's own touch feedback, which has its setting in Android
 - Two-pane layout on tablets and foldables
 
 ## Requirements
@@ -322,6 +323,6 @@ ChatCtrl is licensed under the [GNU General Public License v3.0](LICENSE). © VK
 
 ChatCtrl is an independent app and isn't made by or affiliated with Element (New Vector Ltd) or The Matrix.org Foundation. It uses the open-source Matrix Rust SDK.
 
-The bundled [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) font is licensed under the SIL Open Font License 1.1; see `FONT-LICENSE-JetBrainsMono.txt` (also in the APK under `assets/licenses/`).
+The app uses your phone's own fonts; only the built-in Element Call brings its own fonts, for the call screen.
 
 Calls use [Element Call](https://github.com/element-hq/element-call) by Element (AGPL-3.0-only), built from source at release 0.28.0 (commit `9b3c3569ecefbb79cf527ea24e3756ba50553a8f`) with the changes in `element-call/` (build script, patches and replaced files, under the same licence); see [Element Call](#element-call). Its licence and a note of the source are in the APK next to it (`assets/element-call/LICENSE-AGPL-3.0` and `SOURCE.txt`). Background blur isn't available in calls.
