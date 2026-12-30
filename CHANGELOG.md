@@ -4,7 +4,13 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 
 ## v2.12.9 (2026-12-30)
 
-Not checked on a phone yet.
+Checked before this release was published, with a made-up Matrix server on a computer and a made-up account, mostly in encrypted chats, without a crash of ChatCtrl. The test builds could reach nothing but that server.
+
+On a Samsung Galaxy S9, with a build shrunk like the released one: the update from 2.12.8 with the app lock on, where the PIN, the sign-in, the messages and half a message were kept, five wrong PINs and the wait after them. Messages, a photo and files sent and read whole by the other side, with long names, accents, emoji and a path in the name, two at once, and without a connection until it came back. Sharing into ChatCtrl with a chat, its details, a picture or a sheet open, with half a message in the box, locked, and with ChatCtrl not running. An edit, a reply, a poll, a file with its caption, a new caption and the reason of a report: with the app lock coming up over them and with the phone turned; the edit and the reply also after Android had ended ChatCtrl. Votes, reactions, edits, deletions and the end of a poll that the server refused. "Tap to retry" under a photo, a file and a voice message. A voice message recorded from a made-up tone while the phone turned. The chat list, a chat, its details, pictures and questions with the phone turned many times. The privacy line and the settings at twice the text size.
+
+On an Android emulator: the same update; a network whose internet Android can't confirm and flight mode; an edit of a message behind 130 newer ones, and one whose older messages came late, not at all, or while the phone turned; a location on a map; a typed recovery key; settings that can't be read; and signing out from the lock page with a poll half written, where nothing of it was left for the next sign-in.
+
+**Not tried:** a real Matrix server, a real fingerprint, a real microphone, calls, a tablet or an unfolded phone, "Tap to retry" under a video or a location, and signing in another device with a code.
 
 ### Fixed
 - **New messages come again on a network whose internet Android can't confirm**, such as at home with the internet down and your server beside you, or where Android's own check is blocked. Once ChatCtrl had been in the background there, it no longer asked the server for anything when you came back, and didn't say so.
