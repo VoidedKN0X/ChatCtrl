@@ -218,15 +218,9 @@ fun MainNav(session: MatrixSession) {
         }
     }
 
-    // One host for both layouts: when the phone turns, the pages move as they are, with what is typed and open in them.
-    // What depends on the layout comes in as a parameter, so it is never the one of the first layout.
-    val host = remember(nav, session) {
-        androidx.compose.runtime.movableContentOf { wideNow: Boolean, open: (String) -> Unit, select: (Int) -> Unit ->
-            MainHost(nav, session, wideNow, paneRoom, { paneRoom = it }, open, { media = it }, { media }, select)
-        }
-    }
-    if (wide) {
-        Row(Modifier.fillMaxSize().pulseBackground().windowInsetsPadding(sideInsets())) {
+    Shell(
+        wide, showTabs = tabIndex >= 0, selectedIndex = tabIndex, onSelect = ::selectTab,
+        rail = {
             NavigationRail(
                 containerColor = androidx.compose.ui.graphics.Color.Transparent, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.fillMaxHeight().statusBarsPadding(),
@@ -250,10 +244,9 @@ fun MainNav(session: MatrixSession) {
                 }
                 Spacer(Modifier.weight(1f))
             }
-            androidx.compose.foundation.layout.Box(Modifier.weight(1f).fillMaxHeight()) { host(wide, { showRoom(it) }, ::selectTab) }
-        }
-    } else {
-        PhoneShell(showTabs = tabIndex >= 0, selectedIndex = tabIndex, onSelect = ::selectTab) { host(wide, { showRoom(it) }, ::selectTab) }
+        },
+    ) {
+        MainHost(nav, session, wide, paneRoom, { paneRoom = it }, { showRoom(it) }, { media = it }, { media }, ::selectTab)
     }
 
     linkError?.let {
@@ -317,32 +310,48 @@ private val MainTabs = listOf(
 
 /**
  * Phones: the main tabs run edge to edge and scroll under the floating glass tab bar; pushed screens (a chat,
- * the You page, settings) get the full height and the bar slides away.
+ * the You page, settings) get the full height and the bar slides away. In [wide] windows the tabs stand in [rail].
+ *
+ * [content] has the same place in both, so when the phone turns the pages stay as they are, with what is typed and
+ * open in them. Two branches with the content in each would build every page anew. (Don't move it with
+ * movableContentOf: moving the pages while turning has ended the app.)
  */
 @Composable
-private fun PhoneShell(showTabs: Boolean, selectedIndex: Int, onSelect: (Int) -> Unit, content: @Composable () -> Unit) {
+private fun Shell(
+    wide: Boolean,
+    showTabs: Boolean,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    rail: @Composable () -> Unit,
+    content: @Composable () -> Unit,
+) {
     val density = androidx.compose.ui.platform.LocalDensity.current
     var overlayHeight by remember { mutableStateOf(0.dp) }
     CompositionLocalProvider(
-        LocalBottomClearance provides if (showTabs) overlayHeight else 0.dp,
+        LocalBottomClearance provides if (showTabs && !wide) overlayHeight else 0.dp,
     ) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().pulseBackground().windowInsetsPadding(sideInsets())) {
-            androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().islandSource()) { content() }
-            androidx.compose.foundation.layout.Column(
-                Modifier
-                    .align(androidx.compose.ui.Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .onSizeChanged { overlayHeight = with(density) { it.height.toDp() } }
-                    .navigationBarsPadding()
-                    .padding(bottom = 12.dp),
-                horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
-            ) {
-                AnimatedVisibility(
-                    visible = showTabs,
-                    enter = fadeIn() + slideInVertically { it / 2 },
-                    exit = fadeOut() + slideOutVertically { it / 2 },
+            Row(Modifier.fillMaxSize()) {
+                if (wide) rail()
+                androidx.compose.foundation.layout.Box(Modifier.weight(1f).fillMaxHeight().then(if (wide) Modifier else Modifier.islandSource())) { content() }
+            }
+            if (!wide) {
+                androidx.compose.foundation.layout.Column(
+                    Modifier
+                        .align(androidx.compose.ui.Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .onSizeChanged { overlayHeight = with(density) { it.height.toDp() } }
+                        .navigationBarsPadding()
+                        .padding(bottom = 12.dp),
+                    horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
                 ) {
-                    GlassTabBar(items = MainTabs.map { it.item }, selectedIndex = selectedIndex, onSelect = onSelect)
+                    AnimatedVisibility(
+                        visible = showTabs,
+                        enter = fadeIn() + slideInVertically { it / 2 },
+                        exit = fadeOut() + slideOutVertically { it / 2 },
+                    ) {
+                        GlassTabBar(items = MainTabs.map { it.item }, selectedIndex = selectedIndex, onSelect = onSelect)
+                    }
                 }
             }
         }
@@ -364,26 +373,22 @@ private fun MainHost(
 ) {
     NavHost(nav, startDestination = "home") {
         composable("home") {
-            // The list too stays as it is, alone or beside a chat: the search, the filter, the place in it.
-            val home = remember(nav, session) {
-                androidx.compose.runtime.movableContentOf { modifier: Modifier, open: (String) -> Unit, selected: String? ->
-                    androidx.compose.foundation.layout.Box(modifier) {
-                        HomeScreen(
-                            session,
-                            onOpenRoom = open,
-                            onNewChat = { nav.go("newchat") },
-                            onProfile = { nav.go("you") },
-                            onSecurity = { nav.go("security") },
-                            selectedRoomId = selected,
-                        )
-                    }
+            // The list keeps its place here too, alone or beside a chat (see Shell).
+            Row(Modifier.fillMaxSize()) {
+                androidx.compose.foundation.layout.Box(
+                    if (wide) Modifier.width(if (LocalConfiguration.current.screenWidthDp >= 840) 380.dp else 320.dp).fillMaxHeight()
+                    else Modifier.weight(1f).fillMaxHeight(),
+                ) {
+                    HomeScreen(
+                        session,
+                        onOpenRoom = { showRoom(it) },
+                        onNewChat = { nav.go("newchat") },
+                        onProfile = { nav.go("you") },
+                        onSecurity = { nav.go("security") },
+                        selectedRoomId = if (wide) paneRoom else null,
+                    )
                 }
-            }
-            if (!wide) {
-                home(Modifier.fillMaxSize(), showRoom, null)
-            } else {
-                Row(Modifier.fillMaxSize()) {
-                    home(Modifier.width(if (LocalConfiguration.current.screenWidthDp >= 840) 380.dp else 320.dp).fillMaxHeight(), showRoom, paneRoom)
+                if (wide) {
                     VerticalDivider(color = CtrlColors.Divider)
                     androidx.compose.foundation.layout.Box(Modifier.weight(1f).fillMaxHeight()) {
                         val id = paneRoom
