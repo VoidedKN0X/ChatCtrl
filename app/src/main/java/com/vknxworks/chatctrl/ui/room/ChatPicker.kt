@@ -47,8 +47,11 @@ fun ChatPickerSheet(
         val q = query.trim().lowercase()
         rooms.filter { !it.isSpace && !it.isInvite && it.roomId != exceptRoomId && (q.isEmpty() || q in it.searchText) }
     }
-    CtrlSheet(onDismissRequest = onDismiss) {
-        Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
+    CtrlSheet(
+        onDismissRequest = onDismiss,
+        sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
+        if (!com.vknxworks.chatctrl.ui.keyboardOnItsSide()) Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
         CtrlTextField(
             query, { query = it },
             placeholder = { Text(stringResource(R.string.search_chats_hint)) },

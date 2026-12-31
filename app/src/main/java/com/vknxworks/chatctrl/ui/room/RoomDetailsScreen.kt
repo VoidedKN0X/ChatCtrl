@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -323,14 +324,15 @@ fun MembersScreen(session: MatrixSession, roomId: String, onBack: () -> Unit, on
         containerColor = androidx.compose.ui.graphics.Color.Transparent, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground,
         modifier = Modifier.pulseBackground(),
         topBar = {
-            ScreenTopBar(
+            // The invite question opened from here stands outside the title.
+            if (!com.vknxworks.chatctrl.ui.keyboardOnItsSide()) ScreenTopBar(
                 title = stringResource(R.string.filter_people),
                 onBack = onBack,
                 actions = { if (permissions.canInvite) IconButton(onClick = { inviting = true }) { Icon(Icons.Outlined.PersonAdd, stringResource(R.string.invite)) } },
             )
         }
     ) { pad ->
-        LazyColumn(Modifier.fillMaxSize().padding(pad)) {
+        LazyColumn(Modifier.fillMaxSize().padding(pad).imePadding()) {
             item {
                 com.vknxworks.chatctrl.ui.components.CtrlTextField(
                     query, { query = it },
