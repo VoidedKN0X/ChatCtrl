@@ -776,23 +776,28 @@ fun RoomScreen(
                 contentAlignment = Alignment.BottomCenter,
             ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (header?.held == true && membership == Membership.JOINED) HoldCard()
+                val held = header?.held == true && membership == Membership.JOINED
                 val voiceKey = com.vknxworks.chatctrl.matrix.UnsentVoice.key(roomId, threadRootId)
                 val unsentVoice by com.vknxworks.chatctrl.matrix.UnsentVoice.clips.collectAsStateWithLifecycle()
-                unsentVoice[voiceKey].orEmpty().forEach { clip ->
-                    CtrlCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp)) {
-                        val words = @Composable { m: Modifier ->
-                            Text(stringResource(if (clip.unsure) R.string.voice_unsure else R.string.voice_not_sent, clip.durationMs / 60_000, clip.durationMs / 1000 % 60), m)
+                val unsent = unsentVoice[voiceKey].orEmpty()
+                // The message field keeps its place: with large text on a phone on its side these took all of it.
+                if (held || unsent.isNotEmpty()) Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (held) HoldCard()
+                    unsent.forEach { clip ->
+                        CtrlCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp)) {
+                            val words = @Composable { m: Modifier ->
+                                Text(stringResource(if (clip.unsure) R.string.voice_unsure else R.string.voice_not_sent, clip.durationMs / 60_000, clip.durationMs / 1000 % 60), m)
+                            }
+                            val buttons = @Composable {
+                                TextButton(onClick = { com.vknxworks.chatctrl.matrix.UnsentVoice.delete(voiceKey, clip) }) { Text(stringResource(R.string.earlier_delete_confirm)) }
+                                TextButton(onClick = { timeline.sendVoice(clip) }) { Text(stringResource(R.string.lock_try_again)) }
+                            }
+                            // With large text the two buttons leave the words no room beside them.
+                            if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f) {
+                                words(Modifier.fillMaxWidth().padding(top = 8.dp, end = 12.dp))
+                                androidx.compose.foundation.layout.FlowRow { buttons() }
+                            } else Row(verticalAlignment = Alignment.CenterVertically) { words(Modifier.weight(1f)); buttons() }
                         }
-                        val buttons = @Composable {
-                            TextButton(onClick = { com.vknxworks.chatctrl.matrix.UnsentVoice.delete(voiceKey, clip) }) { Text(stringResource(R.string.earlier_delete_confirm)) }
-                            TextButton(onClick = { timeline.sendVoice(clip) }) { Text(stringResource(R.string.lock_try_again)) }
-                        }
-                        // With large text the two buttons leave the words no room beside them.
-                        if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f) {
-                            words(Modifier.fillMaxWidth().padding(top = 8.dp, end = 12.dp))
-                            androidx.compose.foundation.layout.FlowRow { buttons() }
-                        } else Row(verticalAlignment = Alignment.CenterVertically) { words(Modifier.weight(1f)); buttons() }
                     }
                 }
                 when {
