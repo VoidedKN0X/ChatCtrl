@@ -50,6 +50,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -1334,13 +1335,22 @@ private fun Composer(
     val cs = MaterialTheme.colorScheme
     val canSend = value.text.isNotBlank()
 
-    Column(Modifier.widthIn(max = 560.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.widthIn(max = 560.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(if (suggestions.isNotEmpty() && com.vknxworks.chatctrl.ui.keyboardOnItsSide()) 4.dp else 8.dp)) {
         // Mention suggestions and the reply/edit preview sit in their own small island above the input.
         // On its side the keyboard leaves room for the text only: the bar waits until it closes, its icon stands beside the text.
-        val barWaits = mode != ComposerMode.Normal && com.vknxworks.chatctrl.ui.keyboardOnItsSide()
+        val low = com.vknxworks.chatctrl.ui.keyboardOnItsSide()
+        val barWaits = mode != ComposerMode.Normal && low
         if (suggestions.isNotEmpty() || (mode != ComposerMode.Normal && !barWaits)) {
             Column(Modifier.fillMaxWidth().glassIsland(haze, CtrlShapes.Card, elevation = 8)) {
-                suggestions.forEach { m ->
+                // There the names stand beside each other in one low line.
+                if (low && suggestions.isNotEmpty()) {
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+                        suggestions.forEach { m ->
+                            val name = if (suggestions.count { it.name == m.name } > 1) "${m.name} ${m.userId}" else m.name
+                            Text(name, Modifier.clickable { onMention(m) }.padding(horizontal = 14.dp, vertical = 4.dp), style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+                        }
+                    }
+                } else suggestions.forEach { m ->
                     Row(
                         Modifier.fillMaxWidth().clickable { onMention(m) }.padding(horizontal = 14.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
