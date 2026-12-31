@@ -47,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -265,6 +266,8 @@ private fun LocationMiniMap(spot: GeoSpot, modifier: Modifier) {
     }
     Box(modifier.clip(CtrlShapes.Control).border(1.dp, CtrlColors.Border, CtrlShapes.Control)) {
         AndroidView(factory = { map }, modifier = Modifier.fillMaxSize())
+        // Takes the touches instead of the map and leaves them to what it stands in, so a swipe that starts on the map scrolls the question.
+        Box(Modifier.matchParentSize().pointerInput(Unit) {})
     }
 }
 
