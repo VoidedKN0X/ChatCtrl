@@ -12,6 +12,7 @@ Not checked on a phone yet.
 - With the phone on its side, the panels for a message, a chat, a signed-in device and the sound of a call scroll to their last line.
 - Under a map, the coordinates, the buttons and the explanations scroll, and the map stays in sight, also with the phone on its side or with large text.
 - With the phone on its side and the keyboard open, a question with a field to type in shows the field, and its buttons can be scrolled to.
+- When you sign in another device with a code and the phone is on its side, the two digits you type stay above the keyboard.
 - With large text, the words about an unsent voice message stand above its buttons, and buttons in a chat's details that don't fit beside each other go below each other.
 
 ## v2.12.9 (2026-12-30)
