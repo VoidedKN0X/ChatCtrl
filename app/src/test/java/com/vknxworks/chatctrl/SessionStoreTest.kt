@@ -57,13 +57,41 @@ class SessionStoreTest {
     private var store = open()
 
     private fun open() = SessionStore(
-        prefs, box, lock, { sealing },
-        { s -> listOf(s.userId, s.deviceId, s.homeserverUrl, s.accessToken, s.refreshToken, s.oauthData, s.databaseKey, s.directory).joinToString("|") },
-        { t -> t.split('|').takeIf { it.size == 8 }?.let { StoredSession(it[0], it[1], it[2], it[3], it[4], it[5].takeIf { o -> o != "null" }, it[6], it[7]) } },
+        prefs, box, lock, { sealing }, ::write, ::parse,
     )
+
+    private fun write(s: StoredSession) = listOf(s.userId, s.deviceId, s.homeserverUrl, s.accessToken, s.refreshToken, s.oauthData, s.databaseKey, s.directory).joinToString("|")
+    private fun parse(t: String) = t.split('|').takeIf { it.size == 8 }?.let { StoredSession(it[0], it[1], it[2], it[3], it[4], it[5].takeIf { o -> o != "null" }, it[6], it[7]) }
 
     private fun session(device: String, token: String = "t1") = StoredSession("@tester:example.org", device, "https://example.org", token, "r-$token", null, "key-$device", "dir-$device")
     private fun text(key: String = "current") = map[key] as String
+
+    /** The server renews the sign-in after it was unsealed and before the lock is off: sealed again, it would go with the lock's key. */
+    @Test
+    fun aSignInRenewedWhileTheLockGoesOffStaysReadable() {
+        val now = com.vknxworks.chatctrl.data.lock.SealNow { sealing }
+        val asked = mutableListOf<Boolean>()
+        store = SessionStore(prefs, box, lock, { asked += Thread.holdsLock(store); now() }, ::write, ::parse)
+        sealing = true
+        store.signedIn(session("A"))
+        assertTrue(lock.isSealed(text().substringAfter(':')))
+        now.leaving = true
+        store.unseal()
+        store.renewed(session("A", "t2"))
+        assertFalse(lock.isSealed(text().substringAfter(':')))
+        store.reseal()
+        assertFalse(lock.isSealed(text().substringAfter(':')))
+        lock.isOpen = false
+        val s = (store.read() as Saved.Open).session
+        assertEquals("t2", s.accessToken)
+        assertEquals("key-A", s.databaseKey)
+        // The lock stayed on after all.
+        lock.isOpen = true
+        now.leaving = false
+        store.reseal()
+        assertTrue(lock.isSealed(text().substringAfter(':')))
+        assertTrue(asked.size >= 4 && asked.all { it })
+    }
 
     @Test
     fun storageThatFailsOnceAtTheStartChangesNothing() {

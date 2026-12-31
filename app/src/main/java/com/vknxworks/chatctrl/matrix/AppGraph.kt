@@ -75,7 +75,10 @@ class AppGraph(val context: Context) {
      */
     fun sealing(): Boolean = vault.enabled && !prefs.notifications.value
 
-    val store = SessionStore(context, vault, ::sealing)
+    /** What the sign-in is written by: not sealed any more while the lock is being turned off. */
+    private val sealNow = com.vknxworks.chatctrl.data.lock.SealNow(::sealing)
+
+    val store = SessionStore(context, vault) { sealNow() }
     val factory = ClientFactory(context, store) { prefs.verifiedDevicesOnly.value }
     val auth = AuthService(this)
     val redirectScheme: String = context.getString(R.string.login_redirect_scheme)
@@ -223,7 +226,9 @@ class AppGraph(val context: Context) {
     suspend fun disableLock() {
         withContext(Dispatchers.IO) {
             // What the secure storage doesn't open just now may open later, but not without the lock's key: then the lock stays on.
-            vault.turnOff(
+            // The server may renew the sign-in in this very moment: sealed again, it would be lost with the lock's key.
+            sealNow.turnOff(
+                vault,
                 // Still on: sealed again at once. What can't be saved now either is sealed at the next unlock.
                 sealAgain = { withContext(NonCancellable) { runCatching { store.reseal() } } },
             ) { store.unseal() }

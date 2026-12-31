@@ -263,11 +263,14 @@ class SessionStore(
     }
 
     /**
-     * Seals or unseals what is saved to match [seal] and gives it the newest Keystore keys. Only while unlocked.
+     * Seals or unseals what is saved to match [sealed], or [sealing] when that isn't given, and gives it the newest
+     * Keystore keys. Only while unlocked.
      * What can't be opened stays as it is.
      */
     @Synchronized
-    fun reseal(seal: Boolean = sealing()) {
+    fun reseal(sealed: Boolean? = null) {
+        // Asked here, while nobody else writes.
+        val seal = sealed ?: sealing()
         val edit = sp.edit()
         var changed = false
         fun one(key: String, renewedKey: String) {
