@@ -2,6 +2,17 @@
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v2.12.10 (2026-12-31)
+
+Not checked on a phone yet.
+
+### Fixed
+- With the phone on its side, the panels for a message, a chat, a signed-in device and the sound of a call scroll to their last line.
+- Under a map, the coordinates, the buttons and the explanations scroll, and the map stays in sight, also with the phone on its side or with large text.
+- With the phone on its side and the keyboard open, a question with a field to type in shows the field, and its buttons can be scrolled to.
+- With large text, the words about an unsent voice message stand above its buttons, and buttons in a chat's details that don't fit beside each other go below each other.
+- Changing the space while its chats are still loading no longer shows an error.
+
 ## v2.12.9 (2026-12-30)
 
 Checked before this release was published, with a made-up Matrix server on a computer and a made-up account, mostly in encrypted chats, without a crash of ChatCtrl. The test builds could reach nothing but that server.
