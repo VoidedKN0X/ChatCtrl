@@ -689,6 +689,8 @@ fun CtrlSheet(
         containerColor = CtrlColors.Surface,
         contentColor = CtrlColors.Text,
         tonalElevation = 0.dp,
+        // On its side with the keyboard open, a search field needs the handle's room.
+        dragHandle = { if (!com.vknxworks.chatctrl.ui.keyboardOnItsSide()) androidx.compose.material3.BottomSheetDefaults.DragHandle() },
         content = content,
     )
 }
