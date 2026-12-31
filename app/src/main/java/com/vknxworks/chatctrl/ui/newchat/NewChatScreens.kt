@@ -345,13 +345,13 @@ fun ExploreScreen(session: MatrixSession, onBack: () -> Unit, onOpenRoom: (Strin
                     Avatar(r.name ?: r.alias ?: r.roomId, r.avatarUrl, r.roomId, size = 44.dp)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(r.name ?: r.alias ?: r.roomId, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(r.name ?: r.alias ?: r.roomId, style = MaterialTheme.typography.bodyLarge, maxLines = 3, overflow = TextOverflow.Ellipsis)
                         Text(
                             listOfNotNull(r.alias, stringResource(R.string.explore_members, r.joinedMembers.toInt())).joinToString(stringResource(R.string.list_separator)),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        r.topic?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+                        r.topic?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 3, overflow = TextOverflow.Ellipsis) }
                     }
                     if (joining == r.roomId) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                 }

@@ -160,13 +160,13 @@ fun SpaceContentsSheet(
                         Avatar(c.name, c.avatarUrl, c.roomId, size = 40.dp)
                         Spacer(Modifier.width(14.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(c.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(c.name, style = MaterialTheme.typography.bodyLarge, maxLines = 3, overflow = TextOverflow.Ellipsis)
                             val members = pluralStringResource(R.plurals.members_count, c.members.toInt(), c.members.toInt())
                             Text(
                                 if (c.isSpace) stringResource(R.string.spaces_space_line, members) else (c.topic?.let { "$members · $it" } ?: members),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 2,
+                                maxLines = 3,
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
