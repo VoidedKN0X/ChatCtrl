@@ -49,6 +49,8 @@ data class StoredSession(
 
 /** The app lock's vault key. [seal] and [open] give null while locked. */
 interface Sealer {
+    /** There is a lock. Without one, nothing opens later what is sealed. */
+    val isOn: Boolean
     val isOpen: Boolean
     fun isSealed(plain: String): Boolean
     fun seal(plain: String): String?
@@ -85,6 +87,7 @@ fun SessionStore(context: Context, vault: LockVault, sealing: () -> Boolean) = S
     check(!com.vknxworks.chatctrl.AppRestart.isRestartProcess()).let { com.vknxworks.chatctrl.data.lock.TwicePrefs.of(context, "session") },
     SecureBox,
     object : Sealer {
+        override val isOn get() = vault.enabled
         override val isOpen get() = vault.isOpen
         override fun isSealed(plain: String) = LockVault.isSealed(plain)
         override fun seal(plain: String) = vault.seal(plain)
@@ -134,7 +137,7 @@ class SessionStore(
         val sealed = lock.isSealed(plain)
         // Once more: locked and unlocked again in between, it opens after all.
         val json = if (!sealed) plain else lock.open(plain) ?: (if (lock.isOpen) lock.open(plain) else null)
-            ?: return Reading(if (lock.isOpen) Saved.Unreadable(busy = false) else Saved.Locked, sealed = true)
+            ?: return Reading(if (lock.isOpen || !lock.isOn) Saved.Unreadable(busy = false) else Saved.Locked, sealed = true)
         return Reading(parse(json)?.let { Saved.Open(it) } ?: Saved.Unreadable(busy = false), sealed, json)
     }
 

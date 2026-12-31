@@ -39,6 +39,7 @@ class SessionStoreTest {
     }
 
     private class Lock(override var isOpen: Boolean = true) : Sealer {
+        override var isOn = true
         override fun isSealed(plain: String) = plain.startsWith("sealed:")
         override fun seal(plain: String) = if (isOpen) "sealed:$plain" else null
         /** It locks after this many texts. */
@@ -65,6 +66,28 @@ class SessionStoreTest {
 
     private fun session(device: String, token: String = "t1") = StoredSession("@tester:example.org", device, "https://example.org", token, "r-$token", null, "key-$device", "dir-$device")
     private fun text(key: String = "current") = map[key] as String
+
+    /** Sealed by a lock that is gone (ChatCtrl up to 2.12.9 could leave that behind): nothing unlocks any more, so it's said, and a new sign-in goes beside it. */
+    @Test
+    fun aSignInOfALockThatIsGoneIsSaid() {
+        sealing = true
+        store.signedIn(session("ONE"))
+        lock.isOpen = false
+        assertEquals(Saved.Locked, store.read())
+        lock.isOn = false
+        sealing = false
+        assertEquals(Saved.Unreadable(busy = false), store.read())
+        val before = text()
+        store.reseal()
+        store.starting("dir-TWO")
+        assertEquals(before, text())
+        store.signedIn(session("TWO"))
+        assertEquals("TWO", store.load()?.deviceId)
+        assertEquals(listOf(null), store.earlier().map { it.session })
+        // Only the renewed tokens are sealed: what stands beside them still opens.
+        map["renewed"] = "new0:sealed:x"
+        assertEquals("TWO", store.load()?.deviceId)
+    }
 
     /** The server renews the sign-in after it was unsealed and before the lock is off: sealed again, it would go with the lock's key. */
     @Test

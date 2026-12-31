@@ -35,6 +35,7 @@ class SessionTwiceTest {
     }
 
     private object Off : Sealer {
+        override val isOn = false
         override val isOpen = true
         override fun isSealed(plain: String) = false
         override fun seal(plain: String) = plain
