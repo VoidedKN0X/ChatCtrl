@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material3.Icon
@@ -397,7 +399,7 @@ private fun MainHost(
                                 Icons.AutoMirrored.Outlined.Chat,
                                 stringResource(R.string.chats_pick),
                                 stringResource(R.string.chats_pick_body),
-                                Modifier.align(androidx.compose.ui.Alignment.Center),
+                                Modifier.align(androidx.compose.ui.Alignment.Center).verticalScroll(rememberScrollState()),
                             )
                         } else {
                             key(id) {

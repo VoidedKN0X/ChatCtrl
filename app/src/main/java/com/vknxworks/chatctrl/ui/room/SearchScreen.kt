@@ -1,5 +1,7 @@
 package com.vknxworks.chatctrl.ui.room
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import com.vknxworks.chatctrl.ui.pulseBackground
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -100,13 +102,6 @@ fun SearchScreen(session: MatrixSession, roomId: String, roomName: String?, onBa
         },
     ) { pad ->
         Box(Modifier.fillMaxSize().padding(pad).imePadding()) {
-            when {
-                query.isBlank() -> EmptyState(
-                    Icons.Outlined.Search, stringResource(R.string.search_messages),
-                    stringResource(R.string.searches_messages_stored_on_this),
-                )
-                results.isEmpty() && !loading -> EmptyState(Icons.Outlined.Search, stringResource(R.string.no_results), stringResource(R.string.older_messages_may_still_be_indexing))
-            }
             LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
                 items(results, key = { it.eventId }) { hit ->
                     Row(
@@ -131,6 +126,15 @@ fun SearchScreen(session: MatrixSession, roomId: String, roomName: String?, onBa
                         }
                     }
                 }
+            }
+            // Above the empty list, so that it can be scrolled when the keyboard leaves little room.
+            when {
+                query.isBlank() -> EmptyState(
+                    Icons.Outlined.Search, stringResource(R.string.search_messages),
+                    stringResource(R.string.searches_messages_stored_on_this),
+                    Modifier.verticalScroll(rememberScrollState()),
+                )
+                results.isEmpty() && !loading -> EmptyState(Icons.Outlined.Search, stringResource(R.string.no_results), stringResource(R.string.older_messages_may_still_be_indexing), Modifier.verticalScroll(rememberScrollState()))
             }
         }
     }

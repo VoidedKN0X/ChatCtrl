@@ -1,5 +1,7 @@
 package com.vknxworks.chatctrl.ui.room
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import com.vknxworks.chatctrl.ui.pulseBackground
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -159,7 +161,7 @@ fun MediaGalleryScreen(
         },
     ) { pad ->
         if (timeline == null) {
-            EmptyState(Icons.Outlined.PhotoLibrary, stringResource(R.string.not_available_yet), stringResource(R.string.this_chat_may_still_be_syncing), Modifier.fillMaxSize().padding(pad))
+            EmptyState(Icons.Outlined.PhotoLibrary, stringResource(R.string.not_available_yet), stringResource(R.string.this_chat_may_still_be_syncing), Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()))
             return@Scaffold
         }
         val entries by timeline.entries.collectAsStateWithLifecycle()
@@ -185,6 +187,7 @@ fun MediaGalleryScreen(
                     if (tab == 0) Icons.Outlined.Image else Icons.Outlined.FolderOpen,
                     if (tab == 0) stringResource(R.string.no_photos_or_videos_yet) else stringResource(R.string.no_files_yet),
                     if (tab == 0) stringResource(R.string.photos_and_videos_shared_in_this) else stringResource(R.string.files_audio_and_voice_messages),
+                    Modifier.verticalScroll(rememberScrollState()),
                 )
                 shown.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                 tab == 0 -> MediaGrid(media, rememberLazyGridState(), loadingMore = !atStart, onEnd = { timeline.paginateBack() }, onOpen = open)
