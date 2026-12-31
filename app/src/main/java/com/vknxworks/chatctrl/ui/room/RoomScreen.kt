@@ -67,6 +67,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -626,7 +627,9 @@ fun RoomScreen(
         modifier = Modifier.pulseBackground(),
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            CtrlSubBar(
+            // On its side with the keyboard open there is room for the message you type or for the title, not for both.
+            if (com.vknxworks.chatctrl.ui.keyboardOnItsSide()) Spacer(Modifier.statusBarsPadding())
+            else CtrlSubBar(
                 onBack = onBack,
                 title = {
                     Row(
