@@ -6,6 +6,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -17,6 +18,8 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.CircularProgressIndicator
@@ -117,15 +120,17 @@ fun StickerSheet(
         }
         val loaded = packs
         when {
-            loaded == null -> Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+            // The explanation scrolls along: on a phone on its side there is no room for it below the stickers.
+            loaded == null || loaded.all { it.stickers.isEmpty() } -> Column(Modifier.verticalScroll(rememberScrollState())) {
+                if (loaded == null) Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                } else if (loaded.isNotEmpty()) Text(
+                    stringResource(R.string.stickers_empty),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
+                )
+                Footer(Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 24.dp))
             }
-            loaded.isEmpty() -> {}
-            loaded.all { it.stickers.isEmpty() } -> Text(
-                stringResource(R.string.stickers_empty),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
-            )
             else -> LazyVerticalGrid(
                 columns = GridCells.Adaptive(76.dp),
                 modifier = Modifier.heightIn(max = 420.dp),
@@ -151,14 +156,11 @@ fun StickerSheet(
                         )
                     }
                 }
+                item(key = "footer", span = { GridItemSpan(maxLineSpan) }) {
+                    Footer(Modifier.padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 16.dp))
+                }
             }
         }
-        Text(
-            stringResource(R.string.stickers_footer),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 24.dp),
-        )
     }
 
     removing?.let { s ->
@@ -179,3 +181,11 @@ fun StickerSheet(
         )
     }
 }
+
+@Composable
+private fun Footer(modifier: Modifier) = Text(
+    stringResource(R.string.stickers_footer),
+    style = MaterialTheme.typography.bodySmall,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    modifier = modifier,
+)

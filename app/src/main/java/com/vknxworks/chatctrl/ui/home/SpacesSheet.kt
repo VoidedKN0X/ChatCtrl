@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.outlined.Check
@@ -136,11 +138,14 @@ fun SpaceContentsSheet(
         Text(space.name, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
         val list = children
         when {
-            list == null -> Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+            // The explanation scrolls along: on a phone on its side there is no room for it below the list.
+            list == null || failed != null || list.isEmpty() -> Column(Modifier.verticalScroll(rememberScrollState())) {
+                if (list == null) Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                } else if (failed != null) Text(failed.orEmpty(), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp))
+                else Text(stringResource(R.string.spaces_empty), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp))
+                ContentsFooter()
             }
-            failed != null -> Text(failed.orEmpty(), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp))
-            list.isEmpty() -> Text(stringResource(R.string.spaces_empty), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp))
             else -> LazyColumn(Modifier.heightIn(max = 480.dp), contentPadding = PaddingValues(bottom = 8.dp)) {
                 items(list, key = { it.roomId }) { c ->
                     val joined = c.joined || c.roomId in joinedRoomIds
@@ -180,13 +185,16 @@ fun SpaceContentsSheet(
                         }
                     }
                 }
+                item(key = "footer") { ContentsFooter() }
             }
         }
-        Text(
-            stringResource(R.string.spaces_contents_footer),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 24.dp),
-        )
     }
 }
+
+@Composable
+private fun ContentsFooter() = Text(
+    stringResource(R.string.spaces_contents_footer),
+    style = MaterialTheme.typography.bodySmall,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 16.dp),
+)
