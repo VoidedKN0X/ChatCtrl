@@ -7,11 +7,11 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 Not checked on a phone yet.
 
 ### Fixed
+- **Turning the app lock off can no longer cost you your sign-in.** With notifications off, the sign-in is also locked with the app lock's key. If the server renewed it in the very moment the lock was turned off, it was locked again with a key that was about to be deleted, and then neither the sign-in nor the messages saved on the phone could be opened. That moment is very short. It was found by reading the code.
 - With the phone on its side, the panels for a message, a chat, a signed-in device and the sound of a call scroll to their last line.
 - Under a map, the coordinates, the buttons and the explanations scroll, and the map stays in sight, also with the phone on its side or with large text.
 - With the phone on its side and the keyboard open, a question with a field to type in shows the field, and its buttons can be scrolled to.
 - With large text, the words about an unsent voice message stand above its buttons, and buttons in a chat's details that don't fit beside each other go below each other.
-- Changing the space while its chats are still loading no longer shows an error.
 
 ## v2.12.9 (2026-12-30)
 
