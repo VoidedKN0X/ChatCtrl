@@ -112,7 +112,7 @@ fun NewChatScreen(
         containerColor = androidx.compose.ui.graphics.Color.Transparent, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground,
         modifier = Modifier.pulseBackground(),
         snackbarHost = { SnackbarHost(snackbar) },
-        topBar = { ScreenTopBar(stringResource(R.string.chats_new), onBack = onBack) },
+        topBar = { if (!com.vknxworks.chatctrl.ui.keyboardOnItsSide()) ScreenTopBar(stringResource(R.string.chats_new), onBack = onBack) },
     ) { pad ->
         LazyColumn(Modifier.fillMaxSize().padding(pad).imePadding()) {
             item {
@@ -283,7 +283,9 @@ fun ExploreScreen(session: MatrixSession, onBack: () -> Unit, onOpenRoom: (Strin
         contentWindowInsets = if (clearance > 0.dp) androidx.compose.foundation.layout.WindowInsets.statusBars
         else androidx.compose.material3.ScaffoldDefaults.contentWindowInsets,
         topBar = {
-            if (onProfile != null) {
+            if (com.vknxworks.chatctrl.ui.keyboardOnItsSide()) {
+                // The two search fields need the room.
+            } else if (onProfile != null) {
                 com.vknxworks.chatctrl.ui.TabTitle(
                     stringResource(R.string.tab_explore), session, onProfile,
                 )
