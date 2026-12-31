@@ -1,5 +1,6 @@
 package com.vknxworks.chatctrl.ui.room
 
+import androidx.compose.foundation.layout.FlowRow
 import com.vknxworks.chatctrl.ui.pulseBackground
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -149,7 +150,7 @@ fun RoomDetailsScreen(
                     Text(it, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
                 }
                 Spacer(Modifier.height(16.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (permissions.canInvite && !h.isDm) com.vknxworks.chatctrl.ui.components.CtrlSecondaryButton(onClick = { inviting = true }) { Icon(Icons.Outlined.PersonAdd, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.invite)) }
                     com.vknxworks.chatctrl.ui.components.CtrlSecondaryButton(onClick = { scope.launch { room.permalink()?.let { shareText(context, it) } } }) {
                         Icon(Icons.Outlined.Share, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.share))

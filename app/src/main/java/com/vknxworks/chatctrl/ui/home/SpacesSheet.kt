@@ -130,7 +130,7 @@ fun SpaceContentsSheet(
         failed = null
         runCatching { browser.children(space.id) }
             .onSuccess { children = it }
-            .onFailure { children = emptyList(); failed = it.userMessage().ifBlank { context.getString(R.string.spaces_load_failed) } }
+            .onFailure { if (it is kotlin.coroutines.cancellation.CancellationException) throw it; children = emptyList(); failed = it.userMessage().ifBlank { context.getString(R.string.spaces_load_failed) } }
     }
     CtrlSheet(onDismissRequest = onDismiss) {
         Text(space.name, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))

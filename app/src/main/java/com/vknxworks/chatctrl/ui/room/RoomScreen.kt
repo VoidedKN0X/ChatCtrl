@@ -781,11 +781,18 @@ fun RoomScreen(
                 val unsentVoice by com.vknxworks.chatctrl.matrix.UnsentVoice.clips.collectAsStateWithLifecycle()
                 unsentVoice[voiceKey].orEmpty().forEach { clip ->
                     CtrlCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(stringResource(if (clip.unsure) R.string.voice_unsure else R.string.voice_not_sent, clip.durationMs / 60_000, clip.durationMs / 1000 % 60), Modifier.weight(1f))
+                        val words = @Composable { m: Modifier ->
+                            Text(stringResource(if (clip.unsure) R.string.voice_unsure else R.string.voice_not_sent, clip.durationMs / 60_000, clip.durationMs / 1000 % 60), m)
+                        }
+                        val buttons = @Composable {
                             TextButton(onClick = { com.vknxworks.chatctrl.matrix.UnsentVoice.delete(voiceKey, clip) }) { Text(stringResource(R.string.earlier_delete_confirm)) }
                             TextButton(onClick = { timeline.sendVoice(clip) }) { Text(stringResource(R.string.lock_try_again)) }
                         }
+                        // With large text the two buttons leave the words no room beside them.
+                        if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f) {
+                            words(Modifier.fillMaxWidth().padding(top = 8.dp, end = 12.dp))
+                            androidx.compose.foundation.layout.FlowRow { buttons() }
+                        } else Row(verticalAlignment = Alignment.CenterVertically) { words(Modifier.weight(1f)); buttons() }
                     }
                 }
                 when {
@@ -867,131 +874,133 @@ fun RoomScreen(
     // Long-press actions.
     sheetFor?.let { item ->
         CtrlSheet(onDismissRequest = { sheetFor = null }) {
-            if (item.eventId != null && item.content !is UiContent.Redacted) {
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    modifier = Modifier.padding(bottom = 8.dp),
-                ) {
-                    items(quickReactions) { emoji ->
-                        val mine = item.reactions.any { it.key == emoji && it.mine }
-                        Box(
-                            Modifier.size(48.dp).clip(CtrlShapes.Control)
-                                .background(if (mine) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
-                                .clickable { timeline.toggleReaction(item, emoji); sheetFor = null },
-                            contentAlignment = Alignment.Center,
-                        ) { Text(emoji, fontSize = 26.sp) }
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                if (item.eventId != null && item.content !is UiContent.Redacted) {
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.padding(bottom = 8.dp),
+                    ) {
+                        items(quickReactions) { emoji ->
+                            val mine = item.reactions.any { it.key == emoji && it.mine }
+                            Box(
+                                Modifier.size(48.dp).clip(CtrlShapes.Control)
+                                    .background(if (mine) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+                                    .clickable { timeline.toggleReaction(item, emoji); sheetFor = null },
+                                contentAlignment = Alignment.Center,
+                            ) { Text(emoji, fontSize = 26.sp) }
+                        }
+                        item {
+                            Box(
+                                Modifier.size(48.dp).clip(CtrlShapes.Control).clickable { emojiPickerFor = item; sheetFor = null },
+                                contentAlignment = Alignment.Center,
+                            ) { Icon(Icons.Outlined.AddReaction, stringResource(R.string.more_reactions)) }
+                        }
                     }
-                    item {
-                        Box(
-                            Modifier.size(48.dp).clip(CtrlShapes.Control).clickable { emojiPickerFor = item; sheetFor = null },
-                            contentAlignment = Alignment.Center,
-                        ) { Icon(Icons.Outlined.AddReaction, stringResource(R.string.more_reactions)) }
+                    HorizontalDivider()
+                }
+                if (item.status == SendStatus.FAILED) {
+                    SettingRow(Icons.Outlined.Refresh, stringResource(R.string.retry_sending)) { timeline.retry(item); sheetFor = null }
+                    val failedCount = entries.count { it is TimelineEntry.Message && it.status == SendStatus.FAILED }
+                    if (failedCount > 1) {
+                        SettingRow(Icons.Outlined.Refresh, stringResource(R.string.retry_all_failed, failedCount)) { timeline.retryAll(); sheetFor = null }
+                    }
+                    item.sendError?.takeIf { it.isNotBlank() }?.let { reason ->
+                        SettingRow(Icons.Outlined.ContentCopy, stringResource(R.string.copy_send_error)) {
+                            copyText(context, Strings.str(R.string.send_error_label), reason, sensitive = true)
+                            sheetFor = null
+                            scope.launch { snackbar.showSnackbar(Strings.str(R.string.send_error_copied)) }
+                        }
+                    }
+                    SettingRow(Icons.Outlined.Close, stringResource(R.string.cancel_sending)) { timeline.cancelSend(item); sheetFor = null }
+                }
+                if (item.status == SendStatus.SENDING && item.eventId == null && header?.held == true) {
+                    SettingRow(Icons.Outlined.Close, stringResource(R.string.cancel_sending)) { timeline.cancelWaiting(item); sheetFor = null }
+                }
+                if (item.canReply && item.eventId != null) {
+                    SettingRow(Icons.AutoMirrored.Outlined.Reply, stringResource(R.string.reply)) { mode = ComposerMode.Reply(item); sheetFor = null }
+                    if (threadRootId == null) {
+                        SettingRow(Icons.Outlined.Forum, stringResource(R.string.reply_in_thread)) { onOpenThread(item.eventId); sheetFor = null }
                     }
                 }
-                HorizontalDivider()
-            }
-            if (item.status == SendStatus.FAILED) {
-                SettingRow(Icons.Outlined.Refresh, stringResource(R.string.retry_sending)) { timeline.retry(item); sheetFor = null }
-                val failedCount = entries.count { it is TimelineEntry.Message && it.status == SendStatus.FAILED }
-                if (failedCount > 1) {
-                    SettingRow(Icons.Outlined.Refresh, stringResource(R.string.retry_all_failed, failedCount)) { timeline.retryAll(); sheetFor = null }
-                }
-                item.sendError?.takeIf { it.isNotBlank() }?.let { reason ->
-                    SettingRow(Icons.Outlined.ContentCopy, stringResource(R.string.copy_send_error)) {
-                        copyText(context, Strings.str(R.string.send_error_label), reason, sensitive = true)
+                if (item.isOwn && item.isEditable && item.content is UiContent.Text) {
+                    SettingRow(Icons.Outlined.Edit, stringResource(R.string.edit)) {
+                        val body = (item.content as UiContent.Text).body
+                        composer = TextFieldValue(body, TextRange(body.length))
+                        mode = ComposerMode.Edit(item)
                         sheetFor = null
-                        scope.launch { snackbar.showSnackbar(Strings.str(R.string.send_error_copied)) }
                     }
                 }
-                SettingRow(Icons.Outlined.Close, stringResource(R.string.cancel_sending)) { timeline.cancelSend(item); sheetFor = null }
-            }
-            if (item.status == SendStatus.SENDING && item.eventId == null && header?.held == true) {
-                SettingRow(Icons.Outlined.Close, stringResource(R.string.cancel_sending)) { timeline.cancelWaiting(item); sheetFor = null }
-            }
-            if (item.canReply && item.eventId != null) {
-                SettingRow(Icons.AutoMirrored.Outlined.Reply, stringResource(R.string.reply)) { mode = ComposerMode.Reply(item); sheetFor = null }
-                if (threadRootId == null) {
-                    SettingRow(Icons.Outlined.Forum, stringResource(R.string.reply_in_thread)) { onOpenThread(item.eventId); sheetFor = null }
-                }
-            }
-            if (item.isOwn && item.isEditable && item.content is UiContent.Text) {
-                SettingRow(Icons.Outlined.Edit, stringResource(R.string.edit)) {
-                    val body = (item.content as UiContent.Text).body
-                    composer = TextFieldValue(body, TextRange(body.length))
-                    mode = ComposerMode.Edit(item)
-                    sheetFor = null
-                }
-            }
-            if (item.isOwn && item.isEditable && (item.content is UiContent.Image || item.content is UiContent.Video || item.content is UiContent.File)) {
-                SettingRow(Icons.Outlined.Edit, stringResource(R.string.edit_caption)) {
-                    val now = when (val c = item.content) { is UiContent.Image -> c.caption; is UiContent.Video -> c.caption; is UiContent.File -> c.caption; else -> null }
-                    question = TextQuestion(item, caption = true, now.orEmpty())
-                    sheetFor = null
-                }
-            }
-            val copyable = when (val c = item.content) {
-                is UiContent.Text -> c.body
-                is UiContent.Image -> c.caption
-                is UiContent.File -> c.caption
-                else -> null
-            }
-            copyable?.takeIf { it.isNotBlank() }?.let { text ->
-                SettingRow(Icons.Outlined.ContentCopy, stringResource(R.string.copy_text)) { copyText(context, Strings.str(R.string.message), text, sensitive = true); sheetFor = null }
-            }
-            (item.content as? UiContent.Image)?.takeIf { it.isSticker }?.let { sticker ->
-                // Only pictures that sit on the server unencrypted can be pointed at from a pack.
-                val url = remember(sticker.sourceJson) { plainMxcUrl(sticker.sourceJson) }
-                if (url != null) {
-                    SettingRow(Icons.Outlined.EmojiEmotions, stringResource(R.string.stickers_add_to_mine)) {
+                if (item.isOwn && item.isEditable && (item.content is UiContent.Image || item.content is UiContent.Video || item.content is UiContent.File)) {
+                    SettingRow(Icons.Outlined.Edit, stringResource(R.string.edit_caption)) {
+                        val now = when (val c = item.content) { is UiContent.Image -> c.caption; is UiContent.Video -> c.caption; is UiContent.File -> c.caption; else -> null }
+                        question = TextQuestion(item, caption = true, now.orEmpty())
                         sheetFor = null
-                        scope.launch {
-                            runCatching { stickers.addToMine(url, sticker.filename, sticker.width, sticker.height, sticker.mime) }
-                                .onSuccess { snackbar.showSnackbar(Strings.str(R.string.stickers_added)) }
-                                .onFailure { snackbar.showSnackbar(it.userMessage().ifBlank { Strings.str(R.string.stickers_add_failed) }) }
+                    }
+                }
+                val copyable = when (val c = item.content) {
+                    is UiContent.Text -> c.body
+                    is UiContent.Image -> c.caption
+                    is UiContent.File -> c.caption
+                    else -> null
+                }
+                copyable?.takeIf { it.isNotBlank() }?.let { text ->
+                    SettingRow(Icons.Outlined.ContentCopy, stringResource(R.string.copy_text)) { copyText(context, Strings.str(R.string.message), text, sensitive = true); sheetFor = null }
+                }
+                (item.content as? UiContent.Image)?.takeIf { it.isSticker }?.let { sticker ->
+                    // Only pictures that sit on the server unencrypted can be pointed at from a pack.
+                    val url = remember(sticker.sourceJson) { plainMxcUrl(sticker.sourceJson) }
+                    if (url != null) {
+                        SettingRow(Icons.Outlined.EmojiEmotions, stringResource(R.string.stickers_add_to_mine)) {
+                            sheetFor = null
+                            scope.launch {
+                                runCatching { stickers.addToMine(url, sticker.filename, sticker.width, sticker.height, sticker.mime) }
+                                    .onSuccess { snackbar.showSnackbar(Strings.str(R.string.stickers_added)) }
+                                    .onFailure { snackbar.showSnackbar(it.userMessage().ifBlank { Strings.str(R.string.stickers_add_failed) }) }
+                            }
                         }
                     }
                 }
+                if (item.eventId != null && item.status == SendStatus.SENT && item.content.canForward()) {
+                    SettingRow(Icons.AutoMirrored.Outlined.Forward, stringResource(R.string.forward)) { forwarding = item; sheetFor = null }
+                }
+                if (item.content is UiContent.Image || item.content is UiContent.Video || item.content is UiContent.File || item.content is UiContent.Audio) {
+                    SettingRow(Icons.Outlined.Download, stringResource(R.string.save_to_downloads)) {
+                        sheetFor = null
+                        scope.launch { saveMedia(context, session, item, snackbar) }
+                    }
+                    SettingRow(Icons.Outlined.Share, stringResource(R.string.share)) {
+                        sheetFor = null
+                        scope.launch { shareMedia(context, session, item, snackbar) }
+                    }
+                }
+                if (item.eventId != null) {
+                    SettingRow(Icons.Outlined.Link, stringResource(R.string.copy_link)) {
+                        sheetFor = null
+                        scope.launch { room.eventPermalink(item.eventId)?.let { copyText(context, Strings.str(R.string.link), it); snackbar.showSnackbar(Strings.str(R.string.link_copied)) } }
+                    }
+                    if (permissions.canPin) {
+                        val pinned = header?.pinnedEventIds?.contains(item.eventId) == true
+                        SettingRow(Icons.Outlined.PushPin, if (pinned) stringResource(R.string.unpin) else stringResource(R.string.pin)) { timeline.pin(item.eventId, !pinned); sheetFor = null }
+                    }
+                    if (item.content is UiContent.Poll && item.isOwn && !(item.content as UiContent.Poll).ended) {
+                        SettingRow(Icons.Outlined.Stop, stringResource(R.string.end_poll)) { timeline.endPoll(item.eventId); sheetFor = null }
+                    }
+                    SettingRow(Icons.Outlined.Code, stringResource(R.string.view_source)) {
+                        sheetFor = null
+                        scope.launch { source = timeline.source(item.eventId) ?: Strings.str(R.string.source_isn_t_available_for_this) }
+                    }
+                    if (!item.isOwn) {
+                        SettingRow(Icons.Outlined.Flag, stringResource(R.string.report)) { question = TextQuestion(item, caption = false, ""); sheetFor = null }
+                    }
+                }
+                if (item.content !is UiContent.Redacted && item.eventId != null && (item.isOwn || permissions.canRedactOthers)) {
+                    SettingRow(Icons.Outlined.Delete, stringResource(R.string.remove), tint = MaterialTheme.colorScheme.error, titleColor = MaterialTheme.colorScheme.error) {
+                        deleting = item; sheetFor = null
+                    }
+                }
+                Spacer(Modifier.height(24.dp))
             }
-            if (item.eventId != null && item.status == SendStatus.SENT && item.content.canForward()) {
-                SettingRow(Icons.AutoMirrored.Outlined.Forward, stringResource(R.string.forward)) { forwarding = item; sheetFor = null }
-            }
-            if (item.content is UiContent.Image || item.content is UiContent.Video || item.content is UiContent.File || item.content is UiContent.Audio) {
-                SettingRow(Icons.Outlined.Download, stringResource(R.string.save_to_downloads)) {
-                    sheetFor = null
-                    scope.launch { saveMedia(context, session, item, snackbar) }
-                }
-                SettingRow(Icons.Outlined.Share, stringResource(R.string.share)) {
-                    sheetFor = null
-                    scope.launch { shareMedia(context, session, item, snackbar) }
-                }
-            }
-            if (item.eventId != null) {
-                SettingRow(Icons.Outlined.Link, stringResource(R.string.copy_link)) {
-                    sheetFor = null
-                    scope.launch { room.eventPermalink(item.eventId)?.let { copyText(context, Strings.str(R.string.link), it); snackbar.showSnackbar(Strings.str(R.string.link_copied)) } }
-                }
-                if (permissions.canPin) {
-                    val pinned = header?.pinnedEventIds?.contains(item.eventId) == true
-                    SettingRow(Icons.Outlined.PushPin, if (pinned) stringResource(R.string.unpin) else stringResource(R.string.pin)) { timeline.pin(item.eventId, !pinned); sheetFor = null }
-                }
-                if (item.content is UiContent.Poll && item.isOwn && !(item.content as UiContent.Poll).ended) {
-                    SettingRow(Icons.Outlined.Stop, stringResource(R.string.end_poll)) { timeline.endPoll(item.eventId); sheetFor = null }
-                }
-                SettingRow(Icons.Outlined.Code, stringResource(R.string.view_source)) {
-                    sheetFor = null
-                    scope.launch { source = timeline.source(item.eventId) ?: Strings.str(R.string.source_isn_t_available_for_this) }
-                }
-                if (!item.isOwn) {
-                    SettingRow(Icons.Outlined.Flag, stringResource(R.string.report)) { question = TextQuestion(item, caption = false, ""); sheetFor = null }
-                }
-            }
-            if (item.content !is UiContent.Redacted && item.eventId != null && (item.isOwn || permissions.canRedactOthers)) {
-                SettingRow(Icons.Outlined.Delete, stringResource(R.string.remove), tint = MaterialTheme.colorScheme.error, titleColor = MaterialTheme.colorScheme.error) {
-                    deleting = item; sheetFor = null
-                }
-            }
-            Spacer(Modifier.height(24.dp))
         }
     }
 

@@ -1,5 +1,7 @@
 package com.vknxworks.chatctrl.call
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -51,7 +53,7 @@ internal fun AudioOutputSheet(options: List<AudioOutput>, onPick: (String) -> Un
         containerColor = cs.surfaceContainer,
         tonalElevation = 0.dp,
     ) {
-        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 12.dp)) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 12.dp)) {
             Text(
                 stringResource(R.string.call_audio_output),
                 style = MaterialTheme.typography.titleMedium,

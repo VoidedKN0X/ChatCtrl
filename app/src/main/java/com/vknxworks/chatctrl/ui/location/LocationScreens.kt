@@ -1,5 +1,8 @@
 package com.vknxworks.chatctrl.ui.location
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import com.vknxworks.chatctrl.ui.pulseBackground
 import android.content.Context
 import android.content.Intent
@@ -193,7 +196,7 @@ private fun LocationPicker(onDismiss: () -> Unit, onSend: (LocationToSend) -> Un
                 OsmCredit(Modifier.align(Alignment.BottomStart).padding(8.dp))
             }
             Column(
-                Modifier.fillMaxWidth().background(CtrlColors.Surface).padding(16.dp),
+                Modifier.fillMaxWidth().background(CtrlColors.Surface).heightIn(max = underMapHeight()).verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 CtrlButton(
@@ -239,6 +242,12 @@ private fun LocationPicker(onDismiss: () -> Unit, onSend: (LocationToSend) -> Un
         )
     }
 }
+
+/** The part under a map keeps to a bit more than half of the window and scrolls, so the map stays in sight on a phone on its side. */
+@Composable
+private fun underMapHeight() = with(androidx.compose.ui.platform.LocalDensity.current) {
+    androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.height.toDp()
+} * 0.55f
 
 /** A small, still map with a pin, for previews. */
 @Composable
@@ -314,11 +323,11 @@ fun LocationViewerDialog(title: String, geoUri: String, onDismiss: () -> Unit, n
                     OsmCredit(Modifier.align(Alignment.BottomStart).padding(8.dp))
                 }
                 Column(
-                    Modifier.fillMaxWidth().background(CtrlColors.Surface).padding(16.dp),
+                    Modifier.fillMaxWidth().background(CtrlColors.Surface).heightIn(max = underMapHeight()).verticalScroll(rememberScrollState()).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(spot.display(), style = CtrlType.Meta, color = CtrlColors.Text, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(spot.display(), style = CtrlType.Meta, color = CtrlColors.Text, modifier = Modifier.weight(1f), maxLines = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f) 3 else 1, overflow = TextOverflow.Ellipsis)
                         TextButton(onClick = { copyText(context, Strings.str(R.string.location_3), spot.display(), sensitive = true) }) {
                             Icon(Icons.Outlined.ContentCopy, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))

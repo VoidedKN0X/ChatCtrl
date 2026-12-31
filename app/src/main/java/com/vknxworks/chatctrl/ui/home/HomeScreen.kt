@@ -1,5 +1,7 @@
 package com.vknxworks.chatctrl.ui.home
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import com.vknxworks.chatctrl.ui.pulseBackground
 import com.vknxworks.chatctrl.ui.PulseRingHero
 import androidx.compose.animation.AnimatedVisibility
@@ -485,37 +487,39 @@ fun HomeScreen(
 
     menuFor?.let { room ->
         CtrlSheet(onDismissRequest = { menuFor = null }) {
-            Row(Modifier.padding(horizontal = Gutter, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Avatar(room.name, room.avatarUrl, room.roomId, size = 40.dp)
-                Spacer(Modifier.width(12.dp))
-                Text(room.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            HorizontalDivider(color = CtrlColors.Border)
-            fun withRoom(block: suspend (org.matrix.rustcomponents.sdk.Room) -> Unit) {
-                menuFor = null
-                scope.launch {
-                    runCatching { session.getRoom(room.roomId)?.use { block(it) } }
-                    session.refreshRoom(room.roomId)
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Row(Modifier.padding(horizontal = Gutter, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Avatar(room.name, room.avatarUrl, room.roomId, size = 40.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Text(room.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-            }
-            if (room.hasUnread) {
-                SettingRow(Icons.Outlined.MarkChatRead, stringResource(R.string.room_mark_read)) {
-                    withRoom { it.markAsRead(com.vknxworks.chatctrl.matrix.readReceiptType()); it.setUnreadFlag(false) }
+                HorizontalDivider(color = CtrlColors.Border)
+                fun withRoom(block: suspend (org.matrix.rustcomponents.sdk.Room) -> Unit) {
+                    menuFor = null
+                    scope.launch {
+                        runCatching { session.getRoom(room.roomId)?.use { block(it) } }
+                        session.refreshRoom(room.roomId)
+                    }
                 }
-            } else {
-                SettingRow(Icons.Outlined.MarkChatUnread, stringResource(R.string.room_mark_unread)) { withRoom { it.setUnreadFlag(true) } }
+                if (room.hasUnread) {
+                    SettingRow(Icons.Outlined.MarkChatRead, stringResource(R.string.room_mark_read)) {
+                        withRoom { it.markAsRead(com.vknxworks.chatctrl.matrix.readReceiptType()); it.setUnreadFlag(false) }
+                    }
+                } else {
+                    SettingRow(Icons.Outlined.MarkChatUnread, stringResource(R.string.room_mark_unread)) { withRoom { it.setUnreadFlag(true) } }
+                }
+                SettingRow(
+                    if (room.isFavourite) Icons.Outlined.Favorite else Icons.Outlined.FavoriteBorder,
+                    stringResource(if (room.isFavourite) R.string.room_favourite_remove else R.string.room_favourite_add),
+                ) { withRoom { it.setIsFavourite(!room.isFavourite, null) } }
+                SettingRow(Icons.Outlined.SouthEast, stringResource(if (room.isLowPriority) R.string.room_low_priority_remove else R.string.room_low_priority)) {
+                    withRoom { it.setIsLowPriority(!room.isLowPriority, null) }
+                }
+                SettingRow(Icons.AutoMirrored.Outlined.ExitToApp, stringResource(R.string.room_leave), tint = MaterialTheme.colorScheme.error, titleColor = MaterialTheme.colorScheme.error) {
+                    leaving = room; menuFor = null
+                }
+                Spacer(Modifier.height(24.dp))
             }
-            SettingRow(
-                if (room.isFavourite) Icons.Outlined.Favorite else Icons.Outlined.FavoriteBorder,
-                stringResource(if (room.isFavourite) R.string.room_favourite_remove else R.string.room_favourite_add),
-            ) { withRoom { it.setIsFavourite(!room.isFavourite, null) } }
-            SettingRow(Icons.Outlined.SouthEast, stringResource(if (room.isLowPriority) R.string.room_low_priority_remove else R.string.room_low_priority)) {
-                withRoom { it.setIsLowPriority(!room.isLowPriority, null) }
-            }
-            SettingRow(Icons.AutoMirrored.Outlined.ExitToApp, stringResource(R.string.room_leave), tint = MaterialTheme.colorScheme.error, titleColor = MaterialTheme.colorScheme.error) {
-                leaving = room; menuFor = null
-            }
-            Spacer(Modifier.height(24.dp))
         }
     }
 

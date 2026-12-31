@@ -1,5 +1,7 @@
 package com.vknxworks.chatctrl.ui.settings
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import com.vknxworks.chatctrl.ui.pulseBackground
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -196,19 +198,21 @@ fun DevicesScreen(session: MatrixSession, onBack: () -> Unit, onLinkDevice: () -
 
     selected?.let { d ->
         com.vknxworks.chatctrl.ui.components.CtrlSheet(onDismissRequest = { selected = null }) {
-            Text(d.displayName ?: d.deviceId, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 20.dp))
-            Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
-                Text(stringResource(R.string.session_id, d.deviceId), style = MaterialTheme.typography.bodyMedium)
-                d.lastSeenTs?.let { Text(stringResource(R.string.last_active, shortTime(it)), style = MaterialTheme.typography.bodyMedium) }
-                d.lastSeenIp?.let { Text(stringResource(R.string.ip_address, it), style = MaterialTheme.typography.bodyMedium) }
-            }
-            SettingRow(Icons.Outlined.Edit, stringResource(R.string.rename)) { renaming = d; selected = null }
-            if (!d.isCurrent) {
-                SettingRow(Icons.AutoMirrored.Outlined.Logout, stringResource(R.string.sign_out), tint = MaterialTheme.colorScheme.error, titleColor = MaterialTheme.colorScheme.error) {
-                    confirmOut = listOf(d.deviceId); selected = null
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(d.displayName ?: d.deviceId, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 20.dp))
+                Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+                    Text(stringResource(R.string.session_id, d.deviceId), style = MaterialTheme.typography.bodyMedium)
+                    d.lastSeenTs?.let { Text(stringResource(R.string.last_active, shortTime(it)), style = MaterialTheme.typography.bodyMedium) }
+                    d.lastSeenIp?.let { Text(stringResource(R.string.ip_address, it), style = MaterialTheme.typography.bodyMedium) }
                 }
+                SettingRow(Icons.Outlined.Edit, stringResource(R.string.rename)) { renaming = d; selected = null }
+                if (!d.isCurrent) {
+                    SettingRow(Icons.AutoMirrored.Outlined.Logout, stringResource(R.string.sign_out), tint = MaterialTheme.colorScheme.error, titleColor = MaterialTheme.colorScheme.error) {
+                        confirmOut = listOf(d.deviceId); selected = null
+                    }
+                }
+                androidx.compose.foundation.layout.Spacer(Modifier.padding(16.dp))
             }
-            androidx.compose.foundation.layout.Spacer(Modifier.padding(16.dp))
         }
     }
 
