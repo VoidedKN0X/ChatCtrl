@@ -4,7 +4,13 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 
 ## v2.12.10 (2026-12-31)
 
-Not checked on a phone yet.
+Checked before this release was published, with a made-up Matrix server on a computer and a made-up account, without a crash of ChatCtrl. The test builds could reach nothing but that server.
+
+On a Samsung Galaxy S9, with a build shrunk like the released one: the update from 2.12.9 with the app lock on, where the PIN, the sign-in and the messages were kept; the lock turned off and on again, with a new start after each; a message sent and forwarded; with the phone on its side and the keyboard open, a message, a reply and an edit typed, and the search fields; and, with large German text, the explanations in a chat's details and on the search page.
+
+On an Android emulator: a server that renews the sign-in in the very moment the lock is turned off, in a copy that waits eight seconds there on purpose. With 2.12.9 the sign-in was lost after that, with this version it was kept, also when the phone refused to turn the lock off. A sign-in that 2.12.9 had lost: this version says so, a new sign-in works, and the old one can be deleted. A name offered after an @, tapped and sent, also with the phone on its side. The panels for a chat, a message, a device, stickers and the rooms of a space to their last line; a new room and a poll with every field, sent whole; a place sent with a description; every switch in the settings after a new start, and settings saved to a file and opened again; and the pages in German and French with text twice as large.
+
+**Not tried:** a real Matrix server, a real fingerprint, a real microphone, calls and the panel for a call's sound, a tablet or an unfolded phone, a phone whose storage is full, and signing in another device to the end.
 
 ### Fixed
 - **Turning the app lock off can no longer cost you your sign-in.** With notifications off, the sign-in is also locked with the app lock's key. If the server renewed it in the very moment the lock was turned off, it was locked again with a key that was about to be deleted, and then neither the sign-in nor the messages saved on the phone could be opened. That moment is very short. It was found by reading the code, and seen in a copy that waits on purpose at that moment.
@@ -12,11 +18,12 @@ Not checked on a phone yet.
 - With the phone on its side, the panels for a message, a chat, a signed-in device, stickers, the rooms of a space and the sound of a call scroll to their last line.
 - Under a map, the coordinates, the buttons and the explanations scroll, and the map stays in sight, also with the phone on its side or with large text.
 - With the phone on its side and the keyboard open, a question with a field to type in shows the field, and its buttons can be scrolled to.
+- **With the phone on its side, the message you type is in sight.** With the keyboard open, only a strip of it was left under the chat's title, and with large text nothing. The title now makes room while the keyboard is open, and so does the bar above the text when you reply or edit: an icon beside the text shows which of the two it is. The names offered after an @ then stand beside each other in one line.
 - With the phone on its side and the keyboard open, the word you type to search is in sight in Explore, in a chat's list of people and in the panel to forward a message: it stood behind the keyboard. New chat has more room for its search field too.
 - When you sign in another device with a code and the phone is on its side, the two digits you type stay above the keyboard.
 - In the question before a place is sent, a swipe that starts on the small map scrolls the question. With the phone on its side the field for a description was hard to reach.
 - With large text, explanations in a chat's details and on a person's page are no longer cut off after three lines, names and topics of rooms you can join get up to three lines, and the text on an empty page, such as the search with the keyboard open, can be scrolled to its end.
-- With large text, the words about an unsent voice message stand above its buttons, and buttons in a chat's details that don't fit beside each other go below each other.
+- With large text, the words about an unsent voice message stand above its buttons and scroll when they are too long for the screen, and buttons in a chat's details that don't fit beside each other go below each other.
 
 ## v2.12.9 (2026-12-30)
 
