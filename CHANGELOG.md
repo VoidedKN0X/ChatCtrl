@@ -13,6 +13,8 @@ Not checked on a phone yet.
 - Under a map, the coordinates, the buttons and the explanations scroll, and the map stays in sight, also with the phone on its side or with large text.
 - With the phone on its side and the keyboard open, a question with a field to type in shows the field, and its buttons can be scrolled to.
 - When you sign in another device with a code and the phone is on its side, the two digits you type stay above the keyboard.
+- In the question before a place is sent, a swipe that starts on the small map scrolls the question. With the phone on its side the field for a description was hard to reach.
+- With large text, explanations in a chat's details and on a person's page are no longer cut off after three lines, and the text on an empty page, such as the search with the keyboard open, can be scrolled to its end.
 - With large text, the words about an unsent voice message stand above its buttons, and buttons in a chat's details that don't fit beside each other go below each other.
 
 ## v2.12.9 (2026-12-30)
