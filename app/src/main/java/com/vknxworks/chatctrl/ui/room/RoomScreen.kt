@@ -1336,7 +1336,9 @@ private fun Composer(
 
     Column(Modifier.widthIn(max = 560.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // Mention suggestions and the reply/edit preview sit in their own small island above the input.
-        if (suggestions.isNotEmpty() || mode != ComposerMode.Normal) {
+        // On its side the keyboard leaves room for the text only: the bar waits until it closes, its icon stands beside the text.
+        val barWaits = mode != ComposerMode.Normal && com.vknxworks.chatctrl.ui.keyboardOnItsSide()
+        if (suggestions.isNotEmpty() || (mode != ComposerMode.Normal && !barWaits)) {
             Column(Modifier.fillMaxWidth().glassIsland(haze, CtrlShapes.Card, elevation = 8)) {
                 suggestions.forEach { m ->
                     Row(
@@ -1351,8 +1353,8 @@ private fun Composer(
                         }
                     }
                 }
-                if (suggestions.isNotEmpty() && mode != ComposerMode.Normal) HorizontalDivider(color = CtrlColors.Border)
-                when (mode) {
+                if (suggestions.isNotEmpty() && mode != ComposerMode.Normal && !barWaits) HorizontalDivider(color = CtrlColors.Border)
+                if (!barWaits) when (mode) {
                     is ComposerMode.Reply, is ComposerMode.Edit -> {
                         val item = if (mode is ComposerMode.Reply) mode.item else (mode as ComposerMode.Edit).item
                         Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1382,7 +1384,18 @@ private fun Composer(
             verticalAlignment = Alignment.Bottom,
         ) {
             Box(Modifier.height(56.dp).padding(start = 2.dp), contentAlignment = Alignment.Center) {
-                IconButton(onClick = onAttach) { Icon(Icons.Outlined.Add, stringResource(R.string.attach), Modifier.size(22.dp), tint = cs.onSurfaceVariant) }
+                if (barWaits) {
+                    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                        Icon(
+                            if (mode is ComposerMode.Reply) Icons.AutoMirrored.Outlined.Reply else Icons.Outlined.Edit,
+                            if (mode is ComposerMode.Reply) stringResource(R.string.replying_to, mode.item.senderName) else stringResource(R.string.editing),
+                            Modifier.size(22.dp),
+                            tint = cs.primary,
+                        )
+                    }
+                } else {
+                    IconButton(onClick = onAttach) { Icon(Icons.Outlined.Add, stringResource(R.string.attach), Modifier.size(22.dp), tint = cs.onSurfaceVariant) }
+                }
                 com.vknxworks.chatctrl.ui.components.CtrlDropdownMenu(expanded = attachMenu, onDismissRequest = onDismissAttach) {
                     com.vknxworks.chatctrl.ui.components.CtrlMenuItem(stringResource(R.string.photo_or_video), onPickMedia, Icons.Outlined.Image)
                     com.vknxworks.chatctrl.ui.components.CtrlMenuItem(stringResource(R.string.file_2), onPickFile, Icons.Outlined.AttachFile)
